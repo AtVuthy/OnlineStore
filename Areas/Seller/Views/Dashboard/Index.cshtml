@@ -1,0 +1,111 @@
+@model SellerDashboardViewModel
+@{ ViewData["Title"] = L["Seller Center"].Value; }
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <h1 class="h3 mb-0"><i class="bi bi-shop-window"></i> @Model.StoreName <partial name="_Badge" model="Model.Status" /> <span class="badge text-bg-secondary fs-6 fw-normal js-live-status">○ @L["Live"]</span>
+        <span class="badge text-bg-success fs-6 fw-normal js-dashboard-followers" title="@L["Buyers who follow your store get an e-mail when you add products or start a sale."]"><i class="bi bi-people"></i> @L["{0} follower(s)", ViewData["Followers"]!]</span></h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-success" asp-controller="Earnings" asp-action="Index"><i class="bi bi-wallet2"></i> @L["Earnings & payouts"]</a>
+        <a class="btn btn-primary" asp-controller="Products" asp-action="Create"><i class="bi bi-plus-lg"></i> @L["Add product"]</a>
+    </div>
+</div>
+@if (ViewData["ClosedUntil"] is DateOnly closedUntil)
+{
+    <div class="alert alert-warning d-flex justify-content-between align-items-center gap-2 js-dashboard-holiday"><span><i class="bi bi-moon-stars"></i> @L["Your store is closed until {0}. It opens again by itself on {1}.", closedUntil.ToDate(), closedUntil.AddDays(1).ToDate()]</span><a class="btn btn-sm btn-warning" asp-controller="Settings" asp-action="Holiday">@L["Change"]</a></div>
+}
+@if (ViewData["OpenReturns"] is int openReturns && openReturns > 0)
+{
+    <div class="alert alert-warning d-flex justify-content-between align-items-center gap-2 js-open-returns"><span><i class="bi bi-arrow-return-left"></i> @L["{0} return request(s) need your answer.", openReturns]</span><a class="btn btn-sm btn-warning" asp-controller="Returns" asp-action="Index">@L["Open"]</a></div>
+}
+@if (Model.Status == SellerStatus.Pending)
+{
+    <div class="alert alert-warning"><i class="bi bi-hourglass-split"></i> @L["Your store is awaiting approval. Add your products now; buyers will see them as soon as an administrator approves your store."]</div>
+}
+else if (Model.Status == SellerStatus.Suspended)
+{
+    <div class="alert alert-danger"><i class="bi bi-slash-circle"></i> @L["Your store is suspended and its products are hidden. Please contact the marketplace team."]</div>
+}
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4" data-live-region="tiles">
+    @foreach (var (label, value, icon, css) in new[] {
+        (L["Products"].Value, Model.ProductCount.ToString(), "box-seam", "primary"),
+        (L["Listed"].Value, Model.ListedCount.ToString(), "eye", "success"),
+        (L["To ship"].Value, Model.PendingItems.ToString(), "box-arrow-up", "warning"),
+        (L["In transit"].Value, Model.ShippedItems.ToString(), "truck", "info"),
+        (L["Sales this month"].Value, Model.SalesThisMonth.Money(), "graph-up", "success"),
+        (L["Earned (after commission)"].Value, Model.SalesTotal.Money(), "cash-stack", "dark") })
+    {
+        <div class="col">
+            <div class="card stat-card shadow-sm h-100 border-0" style="border-left: 4px solid var(--bs-@css) !important">
+                <div class="card-body">
+                    <div class="text-muted small">@label</div>
+                    <div class="d-flex justify-content-between align-items-center"><span class="fs-4 fw-bold">@value</span><i class="bi bi-@icon fs-4 text-@css"></i></div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+<div class="js-charts" data-kind="seller" data-chart-url="@Url.Action("ChartData")" data-days="30">
+    <div class="row g-4 mb-4">
+        <div class="col-xl-8">
+            <div class="card shadow-sm h-100">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span class="fw-semibold"><i class="bi bi-graph-up"></i> @L["Sales and earnings"]</span>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="@L["Period"]">
+                        <button type="button" class="btn btn-outline-secondary js-chart-days" data-days="7">@L["7 days"]</button>
+                        <button type="button" class="btn btn-outline-secondary js-chart-days active" data-days="30">@L["30 days"]</button>
+                        <button type="button" class="btn btn-outline-secondary js-chart-days" data-days="90">@L["90 days"]</button>
+                    </div>
+                </div>
+                <div class="card-body"><div class="chart-box"><canvas id="chartSales" aria-label="@L["Sales and earnings"]" role="img"></canvas></div></div>
+            </div>
+        </div>
+        <div class="col-xl-4">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header fw-semibold">@L["Items by status"]</div>
+                <div class="card-body"><div class="chart-box small"><canvas id="chartStatus" aria-label="@L["Items by status"]" role="img"></canvas></div></div>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold"><i class="bi bi-trophy"></i> @L["Best sellers (units)"]</div>
+                <div class="card-body"><div class="chart-box small"><canvas id="chartTop" aria-label="@L["Best sellers (units)"]" role="img"></canvas></div></div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row g-4" data-live-region="lists">
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header d-flex justify-content-between"><span class="fw-semibold"><i class="bi bi-box-arrow-up"></i> @L["Items waiting to ship"]</span><a asp-controller="Orders" asp-action="Index" asp-route-status="Pending">@L["All"]</a></div>
+            <ul class="list-group list-group-flush">
+                @foreach (var i in Model.ToShip)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>@i.ProductName &times; @i.Quantity<br /><small class="text-muted font-monospace">@i.Order!.OrderNumber</small> <small class="text-muted">&middot; @i.Order.CreatedAtUtc.ToLocalTime().ToDayMonth()</small></span>
+                        <a class="btn btn-sm btn-primary" asp-controller="Orders" asp-action="Details" asp-route-id="@i.OrderId">@L["Fulfil"]</a>
+                    </li>
+                }
+                @if (!Model.ToShip.Any()) { <li class="list-group-item text-muted">@L["Nothing to ship right now."]</li> }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold"><i class="bi bi-exclamation-triangle"></i> @L["Low stock"]</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var p in Model.LowStock)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>@p.ProductName</span>
+                        <span><span class="badge @(p.Stock == 0 ? "text-bg-danger" : "text-bg-warning")">@L["{0} left", p.Stock]</span>
+                            <a class="btn btn-sm btn-outline-secondary ms-1" asp-controller="Products" asp-action="Edit" asp-route-id="@p.ProductId">@L["Restock"]</a></span>
+                    </li>
+                }
+                @if (!Model.LowStock.Any()) { <li class="list-group-item text-muted">@L["All listed products are well stocked."]</li> }
+            </ul>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/lib/chart.js/chart.umd.js"></script>
+    <script src="~/js/charts.js" asp-append-version="true"></script>
+}

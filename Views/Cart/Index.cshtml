@@ -1,0 +1,70 @@
+@model CartViewModel
+@{ ViewData["Title"] = L["Your Cart"].Value; }
+<h1 class="h3 mb-4"><i class="bi bi-cart3"></i> @L["Your cart"]</h1>
+@if (!Model.Lines.Any())
+{
+    <div class="text-center text-muted py-5 card shadow-sm">
+        <i class="bi bi-cart-x display-4"></i>
+        <p class="mt-2">@L["Your cart is empty."]</p>
+        <div><a class="btn btn-primary" asp-controller="Products" asp-action="Index">@L["Start shopping"]</a></div>
+    </div>
+    return;
+}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <ul class="list-group list-group-flush">
+                @foreach (var line in Model.Lines)
+                {
+                    var p = line.Item.Product!;
+                    <li class="list-group-item py-3 @(line.Problem is not null ? "bg-warning-subtle" : "")">
+                        <div class="d-flex gap-3 align-items-center">
+                            <div class="thumb flex-shrink-0"><partial name="_ProductImage" model="p" /></div>
+                            <div class="flex-grow-1">
+                                <a asp-controller="Products" asp-action="Details" asp-route-id="@p.ProductId" class="fw-semibold text-decoration-none">@p.ProductName</a>
+                                @if (line.Item.Variant is { } v) { <span class="badge text-bg-light border js-cart-variant">@v.Name</span> }
+                                <div class="small text-muted">@p.Seller?.StoreName &middot; @L["{0} each", line.Item.UnitPrice.Money()]</div>
+                                @if (line.PriceChanged) { <div class="small text-info"><i class="bi bi-info-circle"></i> @L["Price changed from {0}", line.Item.UnitPriceAtAdd.Money()]</div> }
+                                @if (line.Problem is not null) { <div class="small text-danger fw-semibold js-line-problem"><i class="bi bi-exclamation-triangle"></i> @line.Problem</div> }
+                            </div>
+                            <form asp-action="Update" asp-route-id="@line.Item.CartItemId" method="post" class="d-flex align-items-center gap-1">
+                                <input type="number" name="quantity" value="@line.Item.Quantity" min="0" max="@Math.Max(line.Item.Available, 1)" class="form-control form-control-sm js-qty" style="width: 4.5rem" aria-label="@L["Quantity"]" />
+                                <button class="btn btn-sm btn-outline-secondary" title="@L["Update"]"><i class="bi bi-arrow-repeat"></i></button>
+                            </form>
+                            <div class="text-end fw-semibold" style="min-width: 5rem">@((line.Item.UnitPrice * line.Item.Quantity).Money())</div>
+                            <form asp-action="Remove" asp-route-id="@line.Item.CartItemId" method="post">
+                                <button class="btn btn-sm btn-outline-danger" title="@L["Remove"]"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </div>
+        <a class="btn btn-link mt-2" asp-controller="Products" asp-action="Index"><i class="bi bi-arrow-left"></i> @L["Continue shopping"]</a>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">@L["Order summary"]</div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between"><span>@L["Subtotal ({0} items)", Model.ItemCount]</span><span>@Model.Subtotal.Money()</span></li>
+                <partial name="_CouponRows" model="Model" />
+                <partial name="_DeliveryRows" model="Model" />
+                <li class="list-group-item d-flex justify-content-between fw-bold fs-5"><span>@L["Total"]</span><span class="text-end">@Model.Total.Money()<riel usd="@Model.Total" class="small fw-normal d-block js-cart-riel" /></span></li>
+            </ul>
+            <div class="card-body border-bottom">
+                <partial name="_CouponBox" model="Model" />
+            </div>
+            <div class="card-body">
+                @if (Model.CanCheckout)
+                {
+                    <a class="btn btn-warning w-100 fw-semibold" asp-controller="Checkout" asp-action="Index">@L["Proceed to checkout"]</a>
+                }
+                else
+                {
+                    <button class="btn btn-warning w-100" disabled>@L["Proceed to checkout"]</button>
+                    <div class="small text-danger mt-2">@L["Remove or update the highlighted items to continue."]</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

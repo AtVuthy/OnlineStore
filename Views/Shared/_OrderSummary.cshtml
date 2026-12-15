@@ -1,0 +1,126 @@
+@model Order
+@{
+    var showSeller = ViewData["ShowSeller"] as bool? ?? true;
+    var showAudit = ViewData["ShowAudit"] as bool? ?? false;
+}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold"><i class="bi bi-bag-check"></i> @L["Order {0}", Model.OrderNumber]</span>
+                <partial name="_Badge" model="Model.Status" />
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light"><tr><th>@L["Item"]</th>@if (showSeller) { <th>@L["Seller"]</th> }<th class="text-center">@L["Qty"]</th><th class="text-end">@L["Price"]</th><th class="text-end">@L["Total"]</th><th>@L["Status"]</th></tr></thead>
+                    <tbody>
+                    @foreach (var i in Model.Items)
+                    {
+                        <tr class="@(i.FulfilmentStatus == FulfilmentStatus.Cancelled ? "text-decoration-line-through text-muted" : "")">
+                            <td>@i.ProductName
+                                <partial name="_ShipmentInfo" model="i" />
+                            </td>
+                            @if (showSeller) { <td class="small">@i.Seller?.StoreName</td> }
+                            <td class="text-center">@i.Quantity</td>
+                            <td class="text-end">@i.UnitPrice.Money()</td>
+                            <td class="text-end">@i.LineTotal.Money()</td>
+                            <td><partial name="_Badge" model="i.FulfilmentStatus" /></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <ul class="list-group list-group-flush border-top">
+                <li class="list-group-item d-flex justify-content-between"><span>@L["Subtotal"]</span><span>@Model.Subtotal.Money()</span></li>
+                @foreach (var d in OrderMoney.Discounts(Model))
+                {
+                    <li class="list-group-item text-success js-discount-row">
+                        <div class="d-flex justify-content-between"><span><i class="bi @(d.Kind == "seller" ? "bi-gift" : "bi-ticket-perforated")"></i> @OrderMoney.Label(d, L)</span><span>&minus;@d.Amount.Money()</span></div>
+                        @if (d.Reason is not null) { <div class="small text-muted">@d.Reason</div> }
+                    </li>
+                }
+                @{
+                    // Orders with a province: one delivery fee per store (shares on the lines). Older orders: one marketplace fee.
+                    var perStore = Model.Province is null ? [] : Model.Items.Where(i => i.FulfilmentStatus != FulfilmentStatus.Cancelled)
+                        .GroupBy(i => i.SellerId).Select(g => (Store: g.First().Seller?.StoreName ?? "", Fee: g.Sum(i => i.DeliveryShare))).ToList();
+                }
+                <li class="list-group-item">
+                    <div class="d-flex justify-content-between"><span>@L["Delivery"]@if (Model.Province is not null) { <small class="text-muted"> &middot; @L[Model.Province]</small> }</span><span>@(Model.DeliveryFee == 0 ? L["Free"].Value : Model.DeliveryFee.Money())</span></div>
+                    @if (perStore.Count > 1)
+                    {
+                        @foreach (var (store, fee) in perStore)
+                        {
+                            <div class="d-flex justify-content-between small text-muted"><span><i class="bi bi-truck"></i> @store</span><span>@(fee == 0 ? L["Free"].Value : fee.Money())</span></div>
+                        }
+                    }
+                </li>
+                <li class="list-group-item d-flex justify-content-between fw-bold fs-5"><span>@L["Total"]</span><span class="text-end">@Model.TotalAmount.Money()<riel usd="@Model.TotalAmount" class="small fw-normal d-block" /></span></li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold"><i class="bi bi-geo-alt"></i> @L["Delivery"]</div>
+            <div class="card-body">
+                <div class="fw-semibold">@Model.RecipientName</div>
+                <div><i class="bi bi-telephone"></i> @Model.Phone</div>
+                <div class="mt-1">@Model.ShippingAddress</div>
+                @if (Model.Province is not null) { <div class="fw-semibold js-order-province"><i class="bi bi-geo"></i> @L[Model.Province]</div> }
+                <div class="mt-1"><partial name="_DeliverySlot" model="Model.DeliverySlot" /></div>
+                @if (Geo.MapUrl(Model.Latitude, Model.Longitude) is { } mapUrl)
+                {
+                    <a class="btn btn-sm btn-outline-primary mt-2 js-map-link" href="@mapUrl" target="_blank" rel="noopener"><i class="bi bi-geo-alt-fill"></i> @L["Open in Google Maps"]</a>
+                }
+                @if (!string.IsNullOrEmpty(Model.Notes)) { <div class="mt-2 small text-muted"><strong>@L["Notes"]:</strong> @Model.Notes</div> }
+                <div class="mt-2 small text-muted">@L["Ordered {0}", Model.CreatedAtUtc.ToLocalTime().ToDateTime()]</div>
+                @if (Model.CancellationReason is not null)
+                {
+                    <div class="alert alert-secondary mt-3 mb-0 small"><strong>@L["Cancelled"]:</strong> @L[Model.CancellationReason ?? ""]</div>
+                }
+            </div>
+        </div>
+        @if (Model.Payment is not null)
+        {
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold d-flex justify-content-between"><span><i class="bi bi-credit-card"></i> @L["Payment"]</span><partial name="_Badge" model="Model.Payment.Status" /></div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between"><span>@L["Method"]</span><span>@Model.Payment.PaymentMethod.Localized(L)</span></li>
+                    <li class="list-group-item d-flex justify-content-between"><span>@L["Amount"]</span><span>@Model.Payment.Amount.Money()</span></li>
+                    @if (!string.IsNullOrEmpty(Model.Payment.ProviderReference))
+                    {
+                        <li class="list-group-item d-flex justify-content-between"><span>@L["Reference"]</span><span class="font-monospace">@Model.Payment.ProviderReference</span></li>
+                    }
+                    @if (Model.Payment.PaidAtUtc.HasValue)
+                    {
+                        <li class="list-group-item d-flex justify-content-between"><span>@L["Paid"]</span><span>@Model.Payment.PaidAtUtc.Value.ToLocalTime().ToDate()</span></li>
+                    }
+                    @if (Model.Payment.RefundDue > 0)
+                    {
+                        <li class="list-group-item d-flex justify-content-between text-danger"><span>@L["Refund due"]</span><span class="js-refund-due">@Model.Payment.RefundDue.Money()</span></li>
+                    }
+                    @if (Model.Payment.RefundedAmount > 0)
+                    {
+                        <li class="list-group-item d-flex justify-content-between"><span>@L["Refunded"]</span><span>@Model.Payment.RefundedAmount.Money()</span></li>
+                    }
+                    @if (showAudit && Model.Payment.ConfirmedBy is not null)
+                    {
+                        <li class="list-group-item small text-muted">@L["Confirmed by {0}", L[Model.Payment.ConfirmedBy]]</li>
+                    }
+                </ul>
+                @if (showAudit && Model.Transactions.Any())
+                {
+                    <div class="card-body border-top small">
+                        <div class="fw-semibold mb-1">@L["Online payment attempts"]</div>
+                        @foreach (var t in Model.Transactions.OrderBy(t => t.CreatedAtUtc))
+                        {
+                            <div class="d-flex justify-content-between border-bottom py-1">
+                                <span><span class="font-monospace">@t.TranId</span> &middot; @t.Method.Localized(L) &middot; @t.Provider<br /><span class="text-muted">@t.CreatedAtUtc.ToLocalTime().ToDateTime() @(t.LastMessage is null ? "" : "· " + t.LastMessage)</span></span>
+                                <span class="badge @(t.Status == TransactionStatus.Approved ? "text-bg-success" : t.Status == TransactionStatus.Pending ? "text-bg-warning" : "text-bg-secondary") align-self-start">@L[t.Status.ToString()]</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

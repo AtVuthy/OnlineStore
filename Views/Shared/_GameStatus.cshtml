@@ -1,0 +1,18 @@
+@model Giveaway
+@{
+    var now = DateTime.UtcNow;
+    var (css, text) = Model.Status switch
+    {
+        GiveawayStatus.Pending when Model.EndsAtUtc <= now => ("secondary", L["Ended without approval"].Value),
+        GiveawayStatus.Pending => ("warning", L["Waiting for approval"].Value),
+        GiveawayStatus.Rejected => ("danger", L["Rejected"].Value),
+        GiveawayStatus.Cancelled => ("secondary", L["Cancelled by the store"].Value),
+        GiveawayStatus.Stopped => ("danger", L["Stopped by the marketplace"].Value),
+        GiveawayStatus.Drawn => ("success", L["Winners picked"].Value),
+        _ when Model.StartsAtUtc > now => ("info", L["Approved – starts {0}", Model.StartsAtUtc.ToLocalTime().ToDate()].Value),
+        _ when Model.EndsAtUtc > now => ("success", L["Running"].Value),
+        _ when Model.Kind == GiveawayKind.LuckyDraw => ("info", L["Picking winners…"].Value),
+        _ => ("secondary", L["Ended"].Value)
+    };
+}
+<span class="badge text-bg-@css js-game-status">@text</span>

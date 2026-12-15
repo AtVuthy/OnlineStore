@@ -1,0 +1,41 @@
+@model List<SavedAddress>
+@{ ViewData["Title"] = L["My addresses"].Value; }
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0"><i class="bi bi-geo-alt"></i> @L["My addresses"]</h1>
+    @if (Model.Count < SavedAddress.MaxPerBuyer)
+    {
+        <a class="btn btn-warning js-address-add" asp-action="Create"><i class="bi bi-plus-lg"></i> @L["Add address"]</a>
+    }
+</div>
+<p class="text-muted small">@L["Pick one of these at checkout instead of typing your address again. You can keep up to {0}.", SavedAddress.MaxPerBuyer]</p>
+@if (Model.Count == 0)
+{
+    <div class="alert alert-light border js-no-addresses">@L["You have no saved addresses yet. Add one here, or tick \"Save this address for next time\" at checkout."]</div>
+}
+<div class="row g-3 js-addresses">
+    @foreach (var a in Model)
+    {
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm js-address @(a.IsDefault ? "border-warning" : "")" data-id="@a.SavedAddressId">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <h2 class="h6 fw-bold mb-1 js-address-label">@a.Label</h2>
+                        @if (a.IsDefault) { <span class="badge text-bg-warning js-address-default">@L["Default"]</span> }
+                    </div>
+                    <div>@a.RecipientName &middot; @a.Phone</div>
+                    <div class="small">@a.ShippingAddress</div>
+                    <div class="small fw-semibold">@L[a.Province]</div>
+                    @if (!string.IsNullOrEmpty(a.Notes)) { <div class="small text-muted">@a.Notes</div> }
+                </div>
+                <div class="card-footer bg-transparent d-flex flex-wrap gap-2">
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@a.SavedAddressId"><i class="bi bi-pencil"></i> @L["Edit"]</a>
+                    @if (!a.IsDefault)
+                    {
+                        <form asp-action="MakeDefault" asp-route-id="@a.SavedAddressId" method="post"><button class="btn btn-sm btn-outline-secondary js-address-make-default">@L["Use first"]</button></form>
+                    }
+                    <form asp-action="Delete" asp-route-id="@a.SavedAddressId" method="post" class="js-confirm ms-auto" data-confirm="@L["Delete this address?"]"><button class="btn btn-sm btn-outline-danger js-address-delete" title="@L["Delete"]"><i class="bi bi-trash"></i></button></form>
+                </div>
+            </div>
+        </div>
+    }
+</div>

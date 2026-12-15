@@ -1,0 +1,17 @@
+@model OnlineStore.Services.GuideStatus?
+@if (Model is not null)
+{
+    var title = Model.Role switch { "Seller" => L["Seller guide"], "Driver" => L["Driver guide"], _ => L["Buyer guide"] };
+    <div class="card shadow-sm mb-4 js-guide-status">
+        <div class="card-body d-flex flex-wrap align-items-center gap-2">
+            <i class="bi bi-play-btn"></i> <strong>@title:</strong>
+            @if (Model.Watched)
+            {
+                <span class="badge text-bg-success">@L["Watched"]</span>
+                @if (Model.WatchedAtUtc is { } at) { <span class="small text-muted">@at.ToLocalTime().ToDateTime()</span> }
+            }
+            else if (Model.Required) { <span class="badge text-bg-warning">@L["Not watched yet – cannot start work"]</span> }
+            else { <span class="badge text-bg-secondary">@L["Not watched (not required)"]</span> }
+        </div>
+    </div>
+}

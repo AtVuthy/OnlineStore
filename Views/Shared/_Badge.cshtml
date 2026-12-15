@@ -1,0 +1,16 @@
+@model Enum
+@{
+    var css = Model switch
+    {
+        OrderStatus s => s.BadgeClass(),
+        FulfilmentStatus s => s.BadgeClass(),
+        PaymentStatus s => s.BadgeClass(),
+        SellerStatus s => s.BadgeClass(),
+        DriverStatus s => s switch { DriverStatus.Approved => "text-bg-success", DriverStatus.Pending => "text-bg-warning", DriverStatus.Suspended => "text-bg-danger", _ => "text-bg-secondary" },
+        JobStatus s => s switch { JobStatus.Delivered => "text-bg-success", JobStatus.Cancelled => "text-bg-secondary", JobStatus.Open => "text-bg-warning", _ => "text-bg-primary" },
+        ReturnStatus s => s switch { ReturnStatus.Refunded => "text-bg-success", ReturnStatus.Requested => "text-bg-warning", ReturnStatus.Approved => "text-bg-info",
+            ReturnStatus.Disputed => "text-bg-danger", ReturnStatus.Rejected => "text-bg-dark", _ => "text-bg-secondary" },
+        _ => "text-bg-light"
+    };
+}
+<span class="badge @css">@Model.Localized(L)</span>

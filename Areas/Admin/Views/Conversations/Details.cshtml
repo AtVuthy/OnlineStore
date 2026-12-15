@@ -1,0 +1,12 @@
+@model OnlineStore.Controllers.ChatPageViewModel
+@{ var c = Model.Current!; ViewData["Title"] = L["Chat: {0} and {1}", c.Buyer?.FullName ?? "", c.Seller?.StoreName ?? ""].Value; }
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h4 mb-0">@ViewData["Title"]</h1>
+    <a class="btn btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-left"></i> @L["Chats"]</a>
+</div>
+<div class="card shadow-sm">
+    <div class="card-body chat-messages" style="height:auto;max-height:75vh">
+        @foreach (var m in Model.Messages) { <partial name="_ChatBubble" model="(m, c.SellerId, true)" /> }
+        @if (!Model.Messages.Any()) { <div class="text-muted">@L["No messages yet."]</div> }
+    </div>
+</div>

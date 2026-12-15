@@ -1,0 +1,39 @@
+@model PaginatedList<Review>
+@{ ViewData["Title"] = L["Reviews"].Value; var hidden = (bool)ViewData["Hidden"]!; var rating = ViewData["Rating"] as int?; }
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0"><i class="bi bi-star"></i> @L["Reviews"]</h1>
+    <form method="get" class="d-flex gap-2">
+        <input type="hidden" name="hidden" value="@hidden.ToString().ToLowerInvariant()" />
+        <select name="rating" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="@L["Rating"]">
+            <option value="">@L["Any rating"]</option>
+            @for (var r = 5; r >= 1; r--) { <option value="@r" selected="@(rating == r)">@r ★</option> }
+        </select>
+        <div class="btn-group btn-group-sm">
+            <a class="btn @(hidden ? "btn-outline-secondary" : "btn-secondary")" asp-action="Index">@L["Visible"]</a>
+            <a class="btn @(hidden ? "btn-secondary" : "btn-outline-secondary")" asp-action="Index" asp-route-hidden="true">@L["Hidden"]</a>
+        </div>
+    </form>
+</div>
+<div class="card shadow-sm">
+    <ul class="list-group list-group-flush">
+        @foreach (var r in Model)
+        {
+            <li class="list-group-item">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <span><partial name="_Stars" model="(decimal)r.Rating" /> <a class="fw-semibold ms-1" asp-area="" asp-controller="Products" asp-action="Details" asp-route-id="@r.ProductId">@r.Product?.ProductName</a> <small class="text-muted">&middot; @r.Product?.Seller?.StoreName</small></span>
+                    <span class="d-flex gap-2 align-items-center">
+                        <small class="text-muted">@r.Buyer?.FullName &middot; @r.UpdatedAtUtc.ToLocalTime().ToDate()</small>
+                        <form asp-action="SetHidden" asp-route-id="@r.ReviewId" method="post">
+                            <input type="hidden" name="hidden" value="@((!hidden).ToString().ToLowerInvariant())" />
+                            <button class="btn btn-sm @(hidden ? "btn-outline-success" : "btn-outline-danger") js-toggle-review">@(hidden ? L["Show"] : L["Hide"])</button>
+                        </form>
+                    </span>
+                </div>
+                @if (!string.IsNullOrEmpty(r.Comment)) { <div class="mt-1" style="white-space:pre-line">@r.Comment</div> }
+                @if (!string.IsNullOrEmpty(r.SellerReply)) { <div class="small text-muted mt-1"><i class="bi bi-reply"></i> @r.SellerReply</div> }
+            </li>
+        }
+        @if (!Model.Any()) { <li class="list-group-item text-muted">@L["No reviews yet."]</li> }
+    </ul>
+</div>
+<partial name="_Pager" model="(Model.PageIndex, Model.TotalPages)" />

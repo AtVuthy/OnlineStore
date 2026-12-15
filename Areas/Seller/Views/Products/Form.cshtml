@@ -1,0 +1,115 @@
+@model ProductFormViewModel
+@{
+    var isEdit = Model.ProductId.HasValue;
+    ViewData["Title"] = isEdit ? L["Edit product"].Value : L["Add product"].Value;
+}
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+<form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.ProductId" method="post" enctype="multipart/form-data" class="card card-body shadow-sm">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    @if (ViewData["Approval"] is ProductApproval.Rejected)
+    {
+        <div class="alert alert-danger js-approval-note"><i class="bi bi-x-circle"></i> @L["The marketplace did not approve this product."]
+            @if (ViewData["ApprovalNote"] is string why) { <div class="small mt-1"><strong>@L["Reason"]:</strong> @why</div> }
+            <div class="small mt-1">@L["Fix it and save: it is sent to the marketplace to check again."]</div></div>
+    }
+    else if (ViewData["Approval"] is ProductApproval.Pending)
+    {
+        <div class="alert alert-warning js-approval-wait"><i class="bi bi-hourglass-split"></i> @L["The marketplace is checking this product. Buyers can see it after it is approved."]</div>
+    }
+    @if (ViewData["HiddenByAdmin"] is string hiddenWhy)
+    {
+        <div class="alert alert-danger js-hidden-by-admin"><i class="bi bi-eye-slash"></i> @L["The marketplace hid this product. Please contact the marketplace to list it again."]
+            @if (hiddenWhy.Length > 0) { <div class="small mt-1"><strong>@L["Reason"]:</strong> @hiddenWhy</div> }
+            <a class="alert-link small" asp-area="" asp-controller="Messages" asp-action="Support">@L["Chat with the marketplace"]</a></div>
+    }
+    <div class="row g-3">
+        <div class="col-md-8"><label asp-for="ProductName" class="form-label"></label><input asp-for="ProductName" class="form-control" /><span asp-validation-for="ProductName" class="text-danger small"></span></div>
+        <div class="col-md-4"><label asp-for="CategoryId" class="form-label"></label>
+            <select asp-for="CategoryId" class="form-select" asp-items="@(ViewData["Categories"] as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)"><option value="0">@L["Choose…"]</option></select>
+            <span asp-validation-for="CategoryId" class="text-danger small"></span></div>
+        <div class="col-md-4"><label asp-for="Price" class="form-label"></label><input asp-for="Price" class="form-control" step="0.01" min="0.01" /><span asp-validation-for="Price" class="text-danger small"></span></div>
+        @if (ViewData["FlashSale"] is FlashSale fs)
+        {
+        <div class="col-md-8"><div class="alert alert-warning small mb-0 js-flash-locked"><i class="bi bi-lightning-charge"></i>
+            @L["This product is in the flash sale “{0}” (-{1}%) from {2} to {3}. The sale price follows your price automatically.", fs.Name, fs.DiscountPercent, fs.StartsAtUtc.ToLocalTime().ToDateTime(), fs.EndsAtUtc.ToLocalTime().ToDateTime()]
+            <a asp-controller="FlashSales" asp-action="Index">@L["Flash sales"]</a></div></div>
+        }
+        else
+        {
+        <div class="col-md-4"><label asp-for="SalePrice" class="form-label"></label><input asp-for="SalePrice" class="form-control js-sale-price" step="0.01" min="0.01" placeholder="@L["optional"]" /><span asp-validation-for="SalePrice" class="text-danger small"></span></div>
+        <div class="col-md-4"><label asp-for="SaleEndsOn" class="form-label"></label><input asp-for="SaleEndsOn" class="form-control js-sale-ends" /><span asp-validation-for="SaleEndsOn" class="text-danger small"></span>
+            <div class="form-text">@L["The normal price comes back by itself after this day."]</div></div>
+        }
+        <div class="col-md-4"><label asp-for="Stock" class="form-label"></label><input asp-for="Stock" class="form-control" min="0" /><span asp-validation-for="Stock" class="text-danger small"></span></div>
+        <div class="col-md-4 d-flex align-items-end"><div class="form-check form-switch mb-2"><input asp-for="IsActive" class="form-check-input" role="switch" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+        <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="4"></textarea></div>
+        <div class="col-12">
+            <div class="border rounded p-3 bg-light js-options">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <div class="fw-semibold"><i class="bi bi-ui-radios-grid"></i> @L["Options (size, colour …)"] <span class="text-muted small fw-normal">@L["optional"]</span></div>
+                </div>
+                <div class="small text-muted mb-2">@L["Add options if buyers must choose, for example a size or a colour. Each option has its own stock and can have its own price. With options, the product's stock is their total."]</div>
+                <span asp-validation-for="Options" class="text-danger small d-block"></span>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-4"><label asp-for="VariantLabel" class="form-label small mb-0"></label><input asp-for="VariantLabel" class="form-control form-control-sm" placeholder="@L["e.g. Size / Colour"]" /></div>
+                    <div class="col-md-3"><label class="form-label small mb-0" for="optSizes">@L["Sizes"]</label><input id="optSizes" class="form-control form-control-sm js-opt-sizes" placeholder="S, M, L, XL" /></div>
+                    <div class="col-md-3"><label class="form-label small mb-0" for="optColours">@L["Colours"]</label><input id="optColours" class="form-control form-control-sm js-opt-colours" placeholder="@L["e.g. Black, White"]" /></div>
+                    <div class="col-md-2 d-flex align-items-end"><button type="button" class="btn btn-sm btn-outline-primary w-100 js-opt-generate">@L["Make options"]</button></div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-2 js-opt-table">
+                        <thead><tr><th>@L["Option"]</th><th style="width:9rem">@L["Price ($)"] <span class="text-muted small fw-normal">@L["empty = product price"]</span></th><th style="width:7rem">@L["Stock"]</th><th style="width:3rem"></th></tr></thead>
+                        <tbody>
+                        @for (var k = 0; k < Model.Options.Count; k++)
+                        {
+                            var o = Model.Options[k];
+                            <tr class="js-opt-row">
+                                <td><input type="hidden" name="Options[@k].Id" value="@o.Id" data-field="Id" /><input name="Options[@k].Name" value="@o.Name" class="form-control form-control-sm" maxlength="80" data-field="Name" /></td>
+                                <td><input name="Options[@k].Price" value="@o.Price?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" type="number" step="0.01" min="0.01" class="form-control form-control-sm" data-field="Price" /></td>
+                                <td><input name="Options[@k].Stock" value="@o.Stock" type="number" min="0" class="form-control form-control-sm" data-field="Stock" /></td>
+                                <td><button type="button" class="btn btn-sm btn-outline-danger js-opt-remove" title="@L["Remove"]"><i class="bi bi-x-lg"></i></button></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary js-opt-add"><i class="bi bi-plus"></i> @L["Add option"]</button>
+                <template class="js-opt-template">
+                    <tr class="js-opt-row">
+                        <td><input type="hidden" data-field="Id" /><input class="form-control form-control-sm" maxlength="80" data-field="Name" /></td>
+                        <td><input type="number" step="0.01" min="0.01" class="form-control form-control-sm" data-field="Price" /></td>
+                        <td><input type="number" min="0" value="0" class="form-control form-control-sm" data-field="Stock" /></td>
+                        <td><button type="button" class="btn btn-sm btn-outline-danger js-opt-remove" title="@L["Remove"]"><i class="bi bi-x-lg"></i></button></td>
+                    </tr>
+                </template>
+            </div>
+        </div>
+        <div class="col-12">
+            <label class="form-label">@L["Photos"] <span class="text-muted small">(@(Model.PhotoLimit == 1 ? L["1 photo"] : L["up to {0}", Model.PhotoLimit]))</span></label>
+            @if (Model.ExistingImages.Any())
+            {
+                <div class="d-flex flex-wrap gap-3 mb-2">
+                    @foreach (var img in Model.ExistingImages)
+                    {
+                        <div class="photo-tile">
+                            <img src="@img.Url" alt="@L["Product photo"]" />
+                            <div class="form-check small mt-1"><input class="form-check-input" type="radio" name="CoverImageId" value="@img.ProductImageId" id="cover@(img.ProductImageId)" checked="@(img.SortOrder == 0)" /><label class="form-check-label" for="cover@(img.ProductImageId)">@L["Cover"]</label></div>
+                            <div class="form-check small"><input class="form-check-input" type="checkbox" name="RemoveImageIds" value="@img.ProductImageId" id="rm@(img.ProductImageId)" /><label class="form-check-label text-danger" for="rm@(img.ProductImageId)">@L["Remove"]</label></div>
+                        </div>
+                    }
+                </div>
+            }
+            <input asp-for="NewImages" type="file" accept="image/jpeg,image/png,image/webp" class="form-control js-images-input" data-preview="#newPhotos" data-limit="@Model.PhotoLimit"
+                   data-limit-error="@(Model.PhotoLimit == 1 ? L["A product can have only 1 photo."] : L["A product can have at most {0} photos.", Model.PhotoLimit])" multiple="@(Model.PhotoLimit > 1)" />
+            <div class="small text-danger d-none js-images-error"></div>
+            <span asp-validation-for="NewImages" class="text-danger small"></span>
+            <div class="form-text">@L["JPG, PNG or WEBP, up to 5 MB each. You can choose several at once. The cover photo is shown first."]</div>
+            <div id="newPhotos" class="d-flex flex-wrap gap-2 mt-2"></div>
+        </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary"><i class="bi bi-save"></i> @L["Save"]</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">@L["Cancel"]</a>
+    </div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

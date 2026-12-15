@@ -1,0 +1,85 @@
+@model List<ReportedProduct>
+@{
+    ViewData["Title"] = L["Reported products"].Value;
+    var handled = ViewData["Handled"] as bool? ?? false;
+}
+<h1 class="h3 mb-3"><i class="bi bi-flag"></i> @L["Reported products"]</h1>
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(!handled ? "active" : "")" asp-action="Index">@L["To check"]</a></li>
+    <li class="nav-item"><a class="nav-link js-reports-handled @(handled ? "active" : "")" asp-action="Index" asp-route-handled="true">@L["Handled"]</a></li>
+</ul>
+@if (!handled)
+{
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-light border js-no-reports">@L["No reports to check."]</div>
+    }
+    @foreach (var g in Model)
+    {
+        var p = g.Product;
+        <div class="card shadow-sm mb-3 js-reported-product" data-product="@p.ProductId">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <a class="fw-semibold" asp-area="" asp-controller="Products" asp-action="Details" asp-route-id="@p.ProductId" target="_blank">@p.ProductName</a>
+                    <span class="text-muted small">&middot; @p.Seller?.StoreName &middot; @p.Price.Money()</span>
+                    @if (!p.IsActive) { <span class="badge text-bg-secondary">@L["Unlisted"]</span> }
+                </div>
+                <span class="badge text-bg-danger js-report-count">@L["{0} report(s)", g.Reports.Count]</span>
+            </div>
+            <div class="card-body">
+                <div class="mb-2 small">
+                    @foreach (var rg in g.Reports.GroupBy(r => r.Reason).OrderByDescending(x => x.Count()))
+                    {
+                        <span class="badge text-bg-light border me-1">@rg.Key.Localized(L) &times; @rg.Count()</span>
+                    }
+                </div>
+                <ul class="list-unstyled small mb-3">
+                    @foreach (var r in g.Reports.Take(10))
+                    {
+                        <li class="border-start border-3 ps-2 mb-2">
+                            <strong>@r.Reason.Localized(L)</strong> <span class="text-muted">&middot; @r.Reporter?.FullName &middot; @r.CreatedAtUtc.ToLocalTime().ToDateTime()</span>
+                            @if (!string.IsNullOrEmpty(r.Details)) { <div class="js-report-details">@r.Details</div> }
+                        </li>
+                    }
+                    @if (g.Reports.Count > 10) { <li class="text-muted">@L["and {0} more", g.Reports.Count - 10]</li> }
+                </ul>
+                <div class="d-flex flex-wrap gap-2 align-items-start">
+                    <form asp-action="Hide" method="post" class="d-flex flex-wrap gap-2 js-confirm" data-confirm="@L["Hide this product from buyers? The store can't list it again by itself."]">
+                        <input type="hidden" name="productId" value="@p.ProductId" />
+                        <input name="note" class="form-control form-control-sm" style="min-width:16rem" maxlength="500" placeholder="@L["Reason shown to the store"]" />
+                        <button class="btn btn-sm btn-danger js-report-hide"><i class="bi bi-eye-slash"></i> @L["Hide product"]</button>
+                    </form>
+                    <form asp-action="Dismiss" method="post">
+                        <input type="hidden" name="productId" value="@p.ProductId" />
+                        <button class="btn btn-sm btn-outline-secondary js-report-dismiss">@L["Nothing wrong – dismiss"]</button>
+                    </form>
+                    <a class="btn btn-sm btn-outline-primary" asp-controller="Support" asp-action="Start" asp-route-id="@p.SellerId"><i class="bi bi-chat"></i> @L["Message the store"]</a>
+                </div>
+            </div>
+        </div>
+    }
+}
+else
+{
+    var list = ViewData["HandledList"] as List<ProductReport> ?? [];
+    <div class="table-responsive">
+        <table class="table table-sm align-middle js-handled-table">
+            <thead><tr><th>@L["Product"]</th><th>@L["Reason"]</th><th>@L["Reported by"]</th><th>@L["Result"]</th><th>@L["Note"]</th><th>@L["Handled by"]</th><th>@L["Date"]</th></tr></thead>
+            <tbody>
+                @foreach (var r in list)
+                {
+                    <tr>
+                        <td>@r.Product?.ProductName</td>
+                        <td>@r.Reason.Localized(L)@if (!string.IsNullOrEmpty(r.Details)) { <div class="small text-muted">@r.Details</div> }</td>
+                        <td>@r.Reporter?.FullName</td>
+                        <td><span class="badge @(r.Status == ReportStatus.Hidden ? "text-bg-danger" : "text-bg-secondary")">@r.Status.Localized(L)</span></td>
+                        <td class="small">@r.AdminNote</td>
+                        <td>@r.HandledBy?.FullName</td>
+                        <td class="small text-nowrap">@r.HandledAtUtc?.ToLocalTime().ToDateTime()</td>
+                    </tr>
+                }
+                @if (list.Count == 0) { <tr><td colspan="7" class="text-muted">@L["Nothing yet."]</td></tr> }
+            </tbody>
+        </table>
+    </div>
+}

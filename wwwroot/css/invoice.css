@@ -1,0 +1,23 @@
+/* Printable invoice: A4 on paper, a centred sheet on screen. */
+@page { size: A4; margin: 12mm; }
+.invoice-body { background: #e9ecef; }
+.invoice-toolbar { max-width: 210mm; margin: 1rem auto .5rem; }
+.invoice-sheet { position: relative; max-width: 210mm; min-height: 270mm; margin: 0 auto 2rem; padding: 14mm 14mm 18mm; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.12); font-size: .9rem; color: #212529; }
+.invoice-sheet h1 { font-size: 1.6rem; letter-spacing: .08em; }
+.invoice-sheet table { font-size: .85rem; }
+.invoice-sheet thead th { background: #f1f3f5; border-bottom: 2px solid #343a40; }
+.invoice-sheet .store-row td { background: #fafafa; font-weight: 600; }
+.invoice-totals { width: 100%; max-width: 20rem; margin-left: auto; }
+.invoice-totals td { padding: .2rem 0; }
+.invoice-totals .grand td { border-top: 2px solid #343a40; font-weight: 700; font-size: 1.05rem; padding-top: .4rem; }
+.invoice-stamp { display: inline-block; margin-right: 6mm; transform: rotate(-14deg); border: 4px solid #198754; color: #198754; font-weight: 800;
+    font-size: 1.8rem; letter-spacing: .15em; padding: .1rem .9rem; border-radius: .4rem; opacity: .75; }
+.invoice-stamp.unpaid { border-color: #dc3545; color: #dc3545; }
+.invoice-foot { position: absolute; left: 14mm; right: 14mm; bottom: 10mm; font-size: .75rem; color: #6c757d; border-top: 1px solid #dee2e6; padding-top: .4rem; }
+@media print {
+    .invoice-body { background: #fff; }
+    .invoice-toolbar { display: none !important; }
+    .invoice-sheet { box-shadow: none; margin: 0; padding: 0; max-width: none; min-height: 0; }
+    .invoice-foot { position: static; margin-top: 2rem; }
+    .invoice-sheet thead th, .invoice-sheet .store-row td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

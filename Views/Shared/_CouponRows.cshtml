@@ -1,0 +1,8 @@
+@model CartViewModel
+@foreach (var c in Model.Coupons.Where(c => c.Amount > 0))
+{
+    <li class="list-group-item d-flex justify-content-between text-success">
+        <span><i class="bi bi-ticket-perforated"></i> @(c.SellerId is null ? L["Coupon {0}", c.Code] : L["{0} coupon {1}", c.StoreName ?? "", c.Code])</span>
+        <span class="js-discount">&minus;@c.Amount.Money()</span>
+    </li>
+}

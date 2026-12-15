@@ -1,0 +1,41 @@
+@model Product
+<div class="card h-100 shadow-sm product-card position-relative">
+    @if (User.Identity?.IsAuthenticated != true || User.IsInRole(Roles.Buyer))
+    {
+        <button type="button" class="wish-btn js-wish" data-id="@Model.ProductId" aria-pressed="false" aria-label="@L["Save to wishlist"]" title="@L["Save to wishlist"]"><i class="bi bi-heart"></i></button>
+    }
+    <a asp-area="" asp-controller="Products" asp-action="Details" asp-route-id="@Model.ProductId" class="text-decoration-none">
+        <partial name="_ProductImage" model="Model" />
+    </a>
+    @if (Model.OnSale) { <span class="badge text-bg-danger position-absolute top-0 start-0 m-2 js-sale-badge">-@Model.SalePercent%</span> }
+    <div class="card-body d-flex flex-column">
+        <a asp-area="" asp-controller="Products" asp-action="Details" asp-route-id="@Model.ProductId" class="text-decoration-none text-body">
+            <h6 class="card-title mb-1 line-clamp-2">@Model.ProductName</h6>
+        </a>
+        <a class="small text-muted text-decoration-none mb-1" asp-area="" asp-controller="Products" asp-action="Index" asp-route-sellerId="@Model.SellerId"><i class="bi bi-shop"></i> @Model.Seller?.StoreName</a>
+        @if (Model.Seller?.ClosedUntilToday is { } back) { <span class="badge text-bg-secondary align-self-start mb-1 js-holiday-badge"><i class="bi bi-moon-stars"></i> @L["On holiday until {0}", back.ToDayMonth()]</span> }
+        @if (Model.RatingCount > 0)
+        {
+            <div class="small mb-2"><partial name="_Stars" model="Model.RatingAverage" /> <span class="text-muted">(@Model.RatingCount)</span></div>
+        }
+        else { <div class="mb-2"></div> }
+        <div class="mt-auto d-flex justify-content-between align-items-end">
+            @if (Model.OnSale)
+            {
+                <span class="js-sale"><span class="fs-5 fw-bold text-danger">@Model.CurrentPrice.Money()</span> <s class="text-muted small">@Model.Price.Money()</s><riel usd="@Model.CurrentPrice" /></span>
+            }
+            else
+            {
+                <span><span class="fs-5 fw-bold text-primary">@Model.Price.Money()</span><riel usd="@Model.Price" /></span>
+            }
+            @if (Model.Stock == 0)
+            {
+                <span class="badge text-bg-secondary">@L["Out of stock"]</span>
+            }
+            else if (Model.Stock <= 5)
+            {
+                <span class="badge text-bg-warning">@L["Only {0} left", Model.Stock]</span>
+            }
+        </div>
+    </div>
+</div>

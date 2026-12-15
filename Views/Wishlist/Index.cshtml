@@ -1,0 +1,87 @@
+@model List<WishlistItem>
+@{ ViewData["Title"] = L["My wishlist"].Value; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-heart text-danger"></i> @L["My wishlist"]</h1>
+    <span class="text-muted small">@L["{0} saved", Model.Count]</span>
+</div>
+@if (Model.Count > 0)
+{
+    <p class="small text-muted js-price-alert-note"><i class="bi bi-bell"></i> @L["We e-mail you when something here gets at least {0}% cheaper.", OnlineStore.Services.ShopperAlertService.MinDropPercent]
+        <a asp-controller="Account" asp-action="Profile">@L["Change in My Profile"]</a></p>
+}
+@if (Model.Count == 0)
+{
+    <div class="text-center text-muted py-5 js-wish-empty">
+        <div class="display-4"><i class="bi bi-heart"></i></div>
+        <p>@L["Nothing saved yet. Tap the heart on any product to keep it here for later."]</p>
+        <a class="btn btn-primary" asp-controller="Products" asp-action="Index">@L["Browse products"]</a>
+    </div>
+}
+else
+{
+    <div class="list-group shadow-sm js-wish-list">
+        @foreach (var w in Model)
+        {
+            var p = w.Product!;
+            var available = p.IsActive && p.Seller?.SellerStatus == SellerStatus.Approved;
+            var hasOptions = p.Variants.Count > 0;
+            <div class="list-group-item d-flex flex-wrap gap-3 align-items-center js-wish-row" data-id="@p.ProductId">
+                <a asp-controller="Products" asp-action="Details" asp-route-id="@p.ProductId" style="width:84px" class="flex-shrink-0"><partial name="_ProductImage" model="p" /></a>
+                <div class="flex-grow-1" style="min-width:12rem">
+                    <a class="fw-semibold text-body text-decoration-none" asp-controller="Products" asp-action="Details" asp-route-id="@p.ProductId">@p.ProductName</a>
+                    <div class="small text-muted"><i class="bi bi-shop"></i> @p.Seller?.StoreName</div>
+                    <div class="mt-1">
+                        <span class="fw-bold text-primary">@(hasOptions && p.Variants.Any(v => v.Price is not null && v.Price != p.Price) ? L["From {0}", p.Variants.Min(v => v.Price ?? p.CurrentPrice).Money()] : p.CurrentPrice.Money())</span>
+                        @if (p.CurrentPrice < w.PriceWhenAdded)
+                        {
+                            <span class="small wish-price-drop ms-2 js-price-drop"><i class="bi bi-arrow-down"></i> @L["Price dropped from {0}", w.PriceWhenAdded.Money()]</span>
+                        }
+                    </div>
+                    @if (!available) { <span class="badge text-bg-secondary js-wish-unavailable">@L["No longer available"]</span> }
+                    else if (p.Stock == 0) { <span class="badge text-bg-secondary js-wish-out">@L["Out of stock"]</span> }
+                    else if (p.Stock <= 5) { <span class="badge text-bg-warning">@L["Only {0} left", p.Stock]</span> }
+                </div>
+                <div class="d-flex gap-2">
+                    @if (available && p.Stock > 0)
+                    {
+                        if (hasOptions)
+                        {
+                            <a class="btn btn-warning btn-sm" asp-controller="Products" asp-action="Details" asp-route-id="@p.ProductId">@L["Choose {0}", p.VariantLabel ?? L["an option"].Value]</a>
+                        }
+                        else
+                        {
+                            <form asp-controller="Cart" asp-action="Add" method="post">
+                                <input type="hidden" name="productId" value="@p.ProductId" /><input type="hidden" name="quantity" value="1" />
+                                <input type="hidden" name="returnUrl" value="@Url.Action("Index")" />
+                                <button class="btn btn-warning btn-sm js-wish-to-cart"><i class="bi bi-cart-plus"></i> @L["Add to cart"]</button>
+                            </form>
+                        }
+                    }
+                    <form asp-action="Remove" method="post"><input type="hidden" name="productId" value="@p.ProductId" />
+                        <button class="btn btn-outline-secondary btn-sm js-wish-remove" title="@L["Remove"]" aria-label="@L["Remove"]"><i class="bi bi-trash"></i></button></form>
+                </div>
+            </div>
+        }
+    </div>
+}
+@{ var waitingFor = ViewData["StockAlerts"] as List<StockAlert> ?? []; }
+@if (waitingFor.Any())
+{
+    <h2 class="h5 mt-5 mb-3"><i class="bi bi-bell"></i> @L["Waiting for stock"]</h2>
+    <div class="card shadow-sm">
+        <ul class="list-group list-group-flush js-stock-alerts">
+            @foreach (var a in waitingFor)
+            {
+                <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span><a asp-controller="Products" asp-action="Details" asp-route-id="@a.ProductId">@a.Product?.ProductName</a>
+                        <small class="text-muted">&middot; @a.Product?.Seller?.StoreName &middot; @L["since {0}", a.CreatedAtUtc.ToLocalTime().ToDate()]</small></span>
+                    <form asp-controller="StockAlerts" asp-action="Toggle" method="post">
+                        <input type="hidden" name="productId" value="@a.ProductId" /><input type="hidden" name="returnUrl" value="/Wishlist" />
+                        <button class="btn btn-sm btn-outline-secondary">@L["Stop waiting"]</button>
+                    </form>
+                </li>
+            }
+        </ul>
+        <div class="card-footer small text-muted">@L["We tell you once by e-mail (and Telegram, if connected) as soon as the product can be bought again."]</div>
+    </div>
+}

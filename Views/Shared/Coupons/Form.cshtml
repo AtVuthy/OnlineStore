@@ -1,0 +1,31 @@
+@model CouponFormViewModel
+@{
+    var isEdit = Model.CouponId.HasValue;
+    ViewData["Title"] = (isEdit ? L["Edit coupon"] : L["New coupon"]).Value;
+}
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+<form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.CouponId" method="post" class="card card-body shadow-sm" style="max-width: 760px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="row g-3">
+        <div class="col-md-5"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control text-uppercase font-monospace" placeholder="SAVE10" /><span asp-validation-for="Code" class="text-danger small"></span></div>
+        <div class="col-md-7"><label asp-for="Description" class="form-label"></label><input asp-for="Description" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="Type" class="form-label"></label>
+            <select asp-for="Type" class="form-select">
+                <option value="@CouponType.Percent">@L["Percentage"] (%)</option>
+                <option value="@CouponType.Fixed">@L["Fixed amount"] ($)</option>
+            </select></div>
+        <div class="col-md-4"><label asp-for="Value" class="form-label"></label><input asp-for="Value" class="form-control" step="0.01" min="0.01" /><span asp-validation-for="Value" class="text-danger small"></span></div>
+        <div class="col-md-4"><label asp-for="MaxDiscount" class="form-label"></label><input asp-for="MaxDiscount" class="form-control" step="0.01" min="0.01" placeholder="@L["no limit"]" /><div class="form-text">@L["For percentage coupons."]</div></div>
+        <div class="col-md-4"><label asp-for="MinSubtotal" class="form-label"></label><input asp-for="MinSubtotal" class="form-control" step="0.01" min="0" /></div>
+        <div class="col-md-4"><label asp-for="StartDate" class="form-label"></label><input asp-for="StartDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="EndDate" class="form-label"></label><input asp-for="EndDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" /><span asp-validation-for="EndDate" class="text-danger small"></span></div>
+        <div class="col-md-4"><label asp-for="UsageLimit" class="form-label"></label><input asp-for="UsageLimit" class="form-control" min="1" placeholder="@L["no limit"]" /></div>
+        <div class="col-md-4"><label asp-for="PerBuyerLimit" class="form-label"></label><input asp-for="PerBuyerLimit" class="form-control" min="1" /></div>
+        <div class="col-md-4 d-flex align-items-end"><div class="form-check form-switch mb-2"><input asp-for="IsActive" class="form-check-input" role="switch" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary"><i class="bi bi-save"></i> @L["Save"]</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">@L["Cancel"]</a>
+    </div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

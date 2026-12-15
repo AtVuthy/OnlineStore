@@ -1,0 +1,57 @@
+@model ReturnRequest
+@{
+    var item = Model.OrderItem!;
+    var photoUrls = Model.PhotoList.Select((_, n) => Url.Action("Photo", new { id = Model.ReturnRequestId, n })!).ToList();
+}
+<div class="card shadow-sm mb-3 js-return-info">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-semibold"><i class="bi bi-arrow-return-left"></i> @L["Return {0}", Model.ReturnNumber]</span>
+        <span class="js-return-status" data-status="@Model.Status"><partial name="_Badge" model="Model.Status" /></span>
+    </div>
+    <div class="card-body">
+        <div class="d-flex gap-3 mb-3">
+            @if (item.Product is not null)
+            {
+                <div style="width:72px" class="flex-shrink-0"><partial name="_ProductImage" model="item.Product" /></div>
+            }
+            <div>
+                <div class="fw-semibold">@item.ProductName @if (!string.IsNullOrEmpty(item.VariantName)) { <span class="text-muted">· @item.VariantName</span> }</div>
+                <div class="small text-muted">@L["Order"] <span class="font-monospace">@item.Order?.OrderNumber</span> · @(Model.Seller?.StoreName)</div>
+                <div class="small">@L["Returning {0} of {1}", Model.Quantity, item.Quantity] · @L["Bought for {0} each", item.UnitPrice.Money()]</div>
+                <div class="small text-muted">@L["Delivered"]: @item.DeliveredAtUtc?.ToLocalTime().ToDateTime() · @L["Requested"]: @Model.CreatedAtUtc.ToLocalTime().ToDateTime()</div>
+            </div>
+        </div>
+        <dl class="row small mb-0">
+            <dt class="col-sm-3">@L["Problem"]</dt><dd class="col-sm-9 js-return-reason">@Model.Reason.Localized(L)</dd>
+            <dt class="col-sm-3">@L["Buyer"]</dt><dd class="col-sm-9">@Model.Buyer?.FullName</dd>
+            <dt class="col-sm-3">@L["Description"]</dt><dd class="col-sm-9" style="white-space: pre-wrap">@Model.Description</dd>
+            @if (photoUrls.Count > 0)
+            {
+                <dt class="col-sm-3">@L["Photos"]</dt>
+                <dd class="col-sm-9 d-flex flex-wrap gap-2">
+                    @foreach (var u in photoUrls)
+                    {
+                        <a href="@u" target="_blank" rel="noopener"><img src="@u" alt="@L["Photo"]" class="rounded border js-return-photo" style="width:96px;height:96px;object-fit:cover" /></a>
+                    }
+                </dd>
+            }
+            @if (!string.IsNullOrEmpty(Model.SellerNote))
+            {
+                <dt class="col-sm-3">@L["Store's answer"]</dt><dd class="col-sm-9 js-seller-note" style="white-space: pre-wrap">@Model.SellerNote</dd>
+            }
+            @if (!string.IsNullOrEmpty(Model.AdminNote))
+            {
+                <dt class="col-sm-3">@L["Marketplace decision"]</dt><dd class="col-sm-9 js-admin-note" style="white-space: pre-wrap">@Model.AdminNote</dd>
+            }
+            @if (Model.Status == ReturnStatus.Refunded)
+            {
+                <dt class="col-sm-3">@L["Refund to the buyer"]</dt>
+                <dd class="col-sm-9 fw-semibold js-refund-amount">@Model.RefundAmount.Money()
+                    @if (Model.KeepItem) { <span class="badge text-bg-light">@L["Buyer keeps the item"]</span> }
+                    @if (Model.Restocked) { <span class="badge text-bg-light">@L["Back in stock"]</span> }
+                </dd>
+                <dt class="col-sm-3">@L["Taken from the store's earnings"]</dt><dd class="col-sm-9 js-seller-deduction">@Model.SellerDeduction.Money()</dd>
+            }
+        </dl>
+    </div>
+</div>

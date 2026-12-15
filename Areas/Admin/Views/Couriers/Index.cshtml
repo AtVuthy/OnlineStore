@@ -1,0 +1,35 @@
+@model List<Courier>
+@{ ViewData["Title"] = L["Delivery companies"].Value; var parcels = (Dictionary<int, int>)ViewData["Parcels"]!; }
+<h1 class="h3 mb-1"><i class="bi bi-truck"></i> @L["Delivery companies"]</h1>
+<p class="text-muted small">@L["Sellers choose one of these when they ship. Put {0} in the tracking page where the tracking number goes, e.g. https://example.com/track?no={0}", "{0}"]</p>
+<div class="card shadow-sm">
+    <ul class="list-group list-group-flush">
+        @foreach (var c in Model.Append(new Courier { IsActive = true, SortOrder = Model.Count + 1 }))
+        {
+            var isNew = c.CourierId == 0;
+            <li class="list-group-item @(isNew ? "bg-light" : "") @(c.IsActive ? "" : "opacity-50")">
+                <form asp-action="Save" method="post" class="row g-2 align-items-end js-courier-form">
+                    <input type="hidden" name="CourierId" value="@c.CourierId" />
+                    <div class="col-md-3"><label class="form-label small mb-0">@(isNew ? L["New delivery company"] : L["Name"])</label><input name="Name" value="@c.Name" class="form-control form-control-sm" maxlength="80" required /></div>
+                    <div class="col-md-2"><label class="form-label small mb-0">@L["Phone"]</label><input name="Phone" value="@c.Phone" class="form-control form-control-sm" maxlength="40" /></div>
+                    <div class="col-md-3"><label class="form-label small mb-0">@L["Tracking page"]</label><input name="TrackingUrl" value="@c.TrackingUrl" class="form-control form-control-sm" maxlength="300" placeholder="https://…{0}" /></div>
+                    <div class="col-md-1"><label class="form-label small mb-0">@L["Order"]</label><input name="SortOrder" type="number" value="@c.SortOrder" class="form-control form-control-sm" /></div>
+                    <div class="col-md-2 small">
+                        <div class="form-check"><input class="form-check-input" type="checkbox" name="IsOwnDelivery" value="true" id="own@(c.CourierId)" checked="@c.IsOwnDelivery" /><label class="form-check-label" for="own@(c.CourierId)">@L["Seller's own driver"]</label></div>
+                        <div class="form-check"><input class="form-check-input" type="checkbox" name="IsActive" value="true" id="act@(c.CourierId)" checked="@c.IsActive" /><label class="form-check-label" for="act@(c.CourierId)">@L["Active"]</label></div>
+                    </div>
+                    <div class="col-md-1 d-flex gap-1">
+                        <button class="btn btn-sm btn-primary" title="@L["Save"]"><i class="bi @(isNew ? "bi-plus-lg" : "bi-save")"></i></button>
+                    </div>
+                </form>
+                @if (!isNew)
+                {
+                    <div class="d-flex justify-content-between small text-muted mt-1">
+                        <span>@L["{0} parcel(s) shipped", parcels.GetValueOrDefault(c.CourierId)]</span>
+                        <form asp-action="Delete" asp-route-id="@c.CourierId" method="post" class="js-confirm"><button class="btn btn-link btn-sm text-danger p-0">@L["Delete"]</button></form>
+                    </div>
+                }
+            </li>
+        }
+    </ul>
+</div>

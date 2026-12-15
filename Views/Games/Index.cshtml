@@ -1,0 +1,121 @@
+@model OnlineStore.Controllers.MyGamesViewModel
+@inject IGiveawayService Games
+@{
+    ViewData["Title"] = L["My games"].Value;
+    string[] colors = ["#f59e0b", "#3b82f6", "#10b981", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316"];
+    var wheels = Model.Spins.GroupBy(s => s.GiveawayId).ToList();
+}
+<h1 class="h3"><i class="bi bi-gift"></i> @L["My games"]</h1>
+<p class="text-muted">@L["Some stores thank you with games. A delivered order can give you a spin on a prize wheel or an entry in a lucky draw."]</p>
+
+<h2 class="h5 mt-4">@L["Spins waiting for you"]</h2>
+@if (wheels.Count == 0) { <div class="alert alert-light border js-no-spins">@L["No spins right now. Order from a store with a prize wheel to get one."]</div> }
+<div class="row g-4">
+@foreach (var w in wheels)
+{
+    var g = w.First().Giveaway!;
+    var slots = g.Prizes.OrderBy(p => p.SortOrder).ToList();
+    var n = slots.Count;
+    var stops = string.Join(", ", slots.Select((p, i) => $"{colors[i % colors.Length]} {i * 360.0 / n:0.##}deg {(i + 1) * 360.0 / n:0.##}deg"));
+    <div class="col-md-6 col-xl-4">
+        <div class="card shadow-sm h-100 js-wheel-card" data-entries="@string.Join(",", w.Select(e => e.GiveawayEntryId))">
+            <div class="card-body text-center">
+                <div class="fw-semibold">@g.Title</div>
+                <div class="small text-muted mb-3"><a asp-controller="Products" asp-action="Index" asp-route-sellerId="@g.SellerId">@g.Seller?.StoreName</a> ·
+                    @L["Use by {0}", g.EndsAtUtc.AddDays(Giveaway.SpinDaysAfterEnd).ToLocalTime().AddDays(-1).ToDate()]</div>
+                <div class="prize-wheel-wrap mx-auto">
+                    <div class="prize-wheel-pointer"></div>
+                    <div class="prize-wheel js-wheel" style="background: conic-gradient(@stops)">
+                        @for (var i = 0; i < n; i++)
+                        {
+                            <div class="prize-wheel-label" style="transform: rotate(@((i + 0.5) * 360.0 / n)deg)"><span>@(slots[i].Type == PrizeType.Nothing ? "🔁" : "🎁") @Games.PrizeLabel(slots[i])</span></div>
+                        }
+                    </div>
+                </div>
+                <button class="btn btn-warning btn-lg mt-3 js-spin" type="button"><i class="bi bi-arrow-repeat"></i> @L["Spin!"] <span class="badge text-bg-light js-spins-left">@w.Count()</span></button>
+                <div class="mt-3 js-spin-result" aria-live="polite"></div>
+            </div>
+        </div>
+    </div>
+}
+</div>
+
+<h2 class="h5 mt-5">@L["Lucky draws you are in"]</h2>
+@if (Model.Draws.Count == 0) { <div class="alert alert-light border js-no-draws">@L["You are not in any lucky draw right now."]</div> }
+<div class="list-group mb-4">
+@foreach (var (g, mine, all) in Model.Draws)
+{
+    <a class="list-group-item list-group-item-action js-draw" asp-action="Details" asp-route-id="@g.GiveawayId">
+        <div class="d-flex justify-content-between flex-wrap gap-2">
+            <div><div class="fw-semibold">@g.Title</div><div class="small text-muted">@g.Seller?.StoreName · @L["You have {0} of {1} entries", mine, all]</div></div>
+            <div class="text-end small">@L["Winners picked in"]<div class="fw-bold font-monospace" data-countdown="@g.EndsAtUtc.ToString("o")">…</div></div>
+        </div>
+    </a>
+}
+</div>
+
+<h2 class="h5 mt-4">@L["Prizes you won"]</h2>
+@if (Model.Prizes.Count == 0) { <div class="alert alert-light border js-no-prizes">@L["No prizes yet – good luck!"]</div> }
+else
+{
+<div class="table-responsive">
+<table class="table align-middle js-my-prizes">
+    <thead><tr><th>@L["Prize"]</th><th>@L["Store"]</th><th>@L["How to use it"]</th><th>@L["Date"]</th></tr></thead>
+    <tbody>
+    @foreach (var e in Model.Prizes)
+    {
+        <tr class="js-my-prize">
+            <td>🎁 @Games.PrizeLabel(e.Prize!)</td>
+            <td><a asp-controller="Products" asp-action="Index" asp-route-sellerId="@e.Giveaway!.SellerId">@e.Giveaway!.Seller?.StoreName</a></td>
+            <td class="small">
+                @if (e.CouponCode is not null) { <span>@L["Code"] <code class="fs-6 js-prize-code">@e.CouponCode</code> – @L["enter it at checkout (only you can use it, valid 30 days)."]</span> }
+                @if (e.PrizeOrderId is not null) { <a asp-controller="Orders" asp-action="Details" asp-route-id="@e.PrizeOrderId">@L["The store sends it to you – see order #{0}", e.PrizeOrderId]</a> }
+                @if (e.Prize!.Type == PrizeType.Points) { <a asp-controller="Points" asp-action="Index">@L["Added to your points"]</a> }
+            </td>
+            <td class="small">@e.UsedAtUtc?.ToLocalTime().ToDate()</td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>
+}
+
+@section Scripts {
+<script>
+(() => {
+    const token = document.querySelector(".js-af input[name=__RequestVerificationToken]")?.value || "";
+    const url = "@Url.Action("Spin", "Games")";
+    const t = @Json.Serialize(new {
+        won = L["You won: {0}!"].Value, lost = L["Not this time – try again next order!"].Value,
+        code = L["Your code:"].Value, order = L["The store will send it to you."].Value, see = L["See it under “Prizes you won” below."].Value,
+        fail = L["Something went wrong. Please try again."].Value });
+    document.querySelectorAll(".js-wheel-card").forEach(card => {
+        const wheel = card.querySelector(".js-wheel"), btn = card.querySelector(".js-spin"), left = card.querySelector(".js-spins-left"), out = card.querySelector(".js-spin-result");
+        let ids = card.dataset.entries.split(",").filter(Boolean), turns = 0;
+        btn.addEventListener("click", async () => {
+            if (!ids.length) return;
+            btn.disabled = true; out.textContent = "";
+            let data;
+            try {
+                const res = await fetch(url, { method: "POST", headers: { "Accept": "application/json", "RequestVerificationToken": token, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ id: ids[0] }) });
+                data = await res.json();
+                if (!res.ok) throw new Error(data.error || t.fail);
+            } catch (e) { out.innerHTML = `<div class="alert alert-danger py-2 mb-0">${(e.message || t.fail).replace(/</g, "&lt;")}</div>`; btn.disabled = false; return; }
+            ids.shift(); left.textContent = ids.length;
+            turns += 5;
+            const seg = 360 / data.slots, jitter = (Math.random() - 0.5) * seg * 0.6;
+            wheel.style.transform = `rotate(${turns * 360 - (data.index + 0.5) * seg + jitter}deg)`;
+            setTimeout(() => {
+                const esc = s => String(s).replace(/</g, "&lt;");
+                out.innerHTML = data.won
+                    ? `<div class="alert alert-success py-2 mb-0 js-win">🎉 ${esc(t.won.replace("{0}", data.label))}`
+                        + (data.couponCode ? `<div>${t.code} <code class="fs-5">${esc(data.couponCode)}</code></div>` : "")
+                        + (data.prizeOrderId ? `<div>${t.order}</div>` : "") + `<div class="small">${t.see}</div></div>`
+                    : `<div class="alert alert-secondary py-2 mb-0 js-lose">${t.lost}</div>`;
+                btn.disabled = ids.length === 0;
+            }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 50 : 4200);
+        });
+    });
+})();
+</script>
+}

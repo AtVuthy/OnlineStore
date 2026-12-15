@@ -1,0 +1,69 @@
+@model Giveaway
+@inject IGiveawayService Games
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["ShowWeights"] = true;
+    var winners = Model.Entries.Where(e => e.PrizeId != null).OrderBy(e => e.UsedAtUtc).ToList();
+    var prizes = Model.Prizes.ToDictionary(p => p.GiveawayPrizeId);
+    var points = Model.Prizes.Where(p => p.Type == PrizeType.Points).Sum(p => p.Value * p.Quantity);
+}
+<a asp-action="Index" class="small">← @L["Store games"]</a>
+<h1 class="h3 my-2">@Model.Title</h1>
+<p class="text-muted">@L["Store"]: <a asp-controller="Users" asp-action="Details" asp-route-id="@Model.SellerId">@(Model.Seller?.StoreName ?? Model.Seller?.FullName)</a>
+    · @L["Sent {0}", Model.CreatedAtUtc.ToLocalTime().ToDateTime()]
+    @if (Model.ReviewedBy is not null) { <span>· @L["Checked by {0} on {1}", Model.ReviewedBy, Model.ReviewedAtUtc?.ToLocalTime().ToDateTime() ?? ""]</span> }</p>
+@if (Model.ReviewNote is not null) { <div class="alert alert-secondary js-review-note"><strong>@L["Note to the store:"]</strong> @Model.ReviewNote</div> }
+<div class="row g-3">
+    <div class="col-lg-6">
+        <partial name="_GameInfo" model="Model" />
+        @if (points > 0)
+        {
+            <div class="alert alert-info small js-points-note"><i class="bi bi-info-circle"></i> @L["Points prizes are paid by the marketplace when the buyer uses them (up to {0} points in this game). Coupons, free delivery and free products are paid by the store.", (int)points]</div>
+        }
+    </div>
+    <div class="col-lg-6">
+        @if (Model.Status == GiveawayStatus.Pending)
+        {
+            <div class="card shadow-sm mb-3 border-warning">
+                <div class="card-body">
+                    <h2 class="h5">@L["Check this game"]</h2>
+                    <form asp-action="Approve" asp-route-id="@Model.GiveawayId" method="post" class="mb-3">
+                        <button class="btn btn-success js-approve"><i class="bi bi-check-circle"></i> @L["Approve"]</button>
+                    </form>
+                    <form asp-action="Reject" asp-route-id="@Model.GiveawayId" method="post">
+                        <label class="form-label small" for="rejectNote">@L["Or reject it – tell the store what to change"]</label>
+                        <textarea class="form-control mb-2" id="rejectNote" name="note" rows="2" maxlength="500" required></textarea>
+                        <button class="btn btn-outline-danger js-reject"><i class="bi bi-x-circle"></i> @L["Reject"]</button>
+                    </form>
+                </div>
+            </div>
+        }
+        else if (Model.Status == GiveawayStatus.Approved)
+        {
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <form asp-action="Stop" asp-route-id="@Model.GiveawayId" method="post">
+                        <label class="form-label small" for="stopNote">@L["Stop this game – reason for the store"]</label>
+                        <textarea class="form-control mb-2" id="stopNote" name="note" rows="2" maxlength="500" required></textarea>
+                        <button class="btn btn-outline-danger js-stop" onclick="return confirm('@L["Stop this game now? Prizes already won stay valid."]')"><i class="bi bi-stop-circle"></i> @L["Stop game"]</button>
+                    </form>
+                </div>
+            </div>
+        }
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between"><strong>@L["Entries and winners"]</strong><span>@L["{0} entries", Model.Entries.Count]</span></div>
+            @if (winners.Count == 0) { <div class="card-body small text-muted">@L["No winners yet."]</div> }
+            else
+            {
+                <ul class="list-group list-group-flush js-winners">
+                @foreach (var e in winners)
+                {
+                    <li class="list-group-item small js-winner">@e.Buyer?.FullName – @(prizes.TryGetValue(e.PrizeId!.Value, out var p) ? Games.PrizeLabel(p) : "")
+                        @if (e.CouponCode is not null) { <code class="ms-1">@e.CouponCode</code> }
+                        @if (e.PrizeOrderId is not null) { <a class="ms-1" asp-controller="Orders" asp-action="Details" asp-route-id="@e.PrizeOrderId">#@e.PrizeOrderId</a> }</li>
+                }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,178 @@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = L["Checkout"].Value;
+    var cart = Model.Cart!;
+    var s = (StoreSettings)ViewData["Settings"]!;
+    var methods = (List<PaymentMethod>)ViewData["Methods"]!;
+    var online = methods.Where(m => m is PaymentMethod.Card or PaymentMethod.Khqr).ToList();
+    var storesLimit = ViewData["StoresLimit"] as bool? ?? false;
+    var saved = ViewData["Addresses"] as List<SavedAddress> ?? [];
+    bool Same(SavedAddress a) => a.ShippingAddress == Model.ShippingAddress && a.Province == Model.Province && a.Phone == Model.Phone && a.RecipientName == Model.RecipientName;
+    var current = saved.FirstOrDefault(Same);
+}
+<h1 class="h3 mb-4"><i class="bi bi-bag-check"></i> @L["Checkout"]</h1>
+<div class="row g-4">
+    <div class="col-lg-7">
+    <form asp-action="Index" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <div class="card card-body shadow-sm mb-4">
+            <h2 class="h5 mb-3">@L["1. Delivery details"]</h2>
+            @if (saved.Count > 0)
+            {
+                <div class="mb-3 js-saved-addresses">
+                    <div class="small text-muted mb-1">@L["Deliver to a saved address"] &middot; <a asp-controller="Addresses" asp-action="Index">@L["Manage"]</a></div>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var a in saved)
+                        {
+                            <input type="radio" class="btn-check js-address-pick" name="pickAddress" id="addr-@a.SavedAddressId" autocomplete="off" checked="@(current?.SavedAddressId == a.SavedAddressId)"
+                                   data-name="@a.RecipientName" data-phone="@a.Phone" data-address="@a.ShippingAddress" data-province="@a.Province" data-notes="@a.Notes" data-lat="@(a.Latitude is { } la ? Geo.Text(la) : "")" data-lng="@(a.Longitude is { } lo ? Geo.Text(lo) : "")" />
+                            <label class="btn btn-outline-secondary btn-sm text-start" for="addr-@a.SavedAddressId"><strong>@a.Label</strong><br /><span class="small">@a.ShippingAddress, @L[a.Province]</span></label>
+                        }
+                        <input type="radio" class="btn-check js-address-pick" name="pickAddress" id="addr-new" autocomplete="off" checked="@(current is null)" data-new="1" />
+                        <label class="btn btn-outline-secondary btn-sm align-self-stretch d-flex align-items-center" for="addr-new"><i class="bi bi-plus-lg me-1"></i> @L["New address"]</label>
+                    </div>
+                </div>
+            }
+            <div class="row g-3">
+                <div class="col-sm-7"><label asp-for="RecipientName" class="form-label"></label><input asp-for="RecipientName" class="form-control" autocomplete="name" /><span asp-validation-for="RecipientName" class="text-danger small"></span></div>
+                <div class="col-sm-5"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" autocomplete="tel" /><span asp-validation-for="Phone" class="text-danger small"></span></div>
+                <div class="col-12"><label asp-for="ShippingAddress" class="form-label"></label><textarea asp-for="ShippingAddress" class="form-control" rows="2" autocomplete="street-address"></textarea><span asp-validation-for="ShippingAddress" class="text-danger small"></span></div>
+                <div class="col-sm-6"><label asp-for="Province" class="form-label"></label>
+                    <select asp-for="Province" class="form-select js-province">
+                        <option value="">@L["Choose…"]</option>
+                        @foreach (var pv in Provinces.All) { <option value="@pv">@L[pv]</option> }
+                    </select>
+                    <span asp-validation-for="Province" class="text-danger small"></span>
+                    <div class="form-text">@L["Delivery fees depend on your province."]</div>
+                </div>
+                <div class="col-12 js-checkout-map"><partial name="_MapPicker" model="@(new MapPickerModel(L["Pin your location (optional)"], L["Tap the map or drag the pin to your door. It helps the driver find you."], Model.Latitude, Model.Longitude))" /></div>
+                <div class="col-12"><label asp-for="Notes" class="form-label"></label><input asp-for="Notes" class="form-control" placeholder="@L["Landmark, house colour, floor..."]" /></div>
+                <div class="col-12 js-delivery-slot">
+                    <label class="form-label d-block">@L["When should we deliver?"]</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var slot in Enum.GetValues<DeliverySlot>())
+                        {
+                            <input type="radio" class="btn-check" asp-for="DeliverySlot" value="@slot" id="slot-@slot" checked="@(Model.DeliverySlot == slot)" />
+                            <label class="btn btn-outline-primary btn-sm" for="slot-@slot"><i class="bi bi-@(slot switch { DeliverySlot.Morning => "sunrise", DeliverySlot.Afternoon => "sun", DeliverySlot.Evening => "moon-stars", _ => "clock" })"></i> @slot.Localized(L)</label>
+                        }
+                    </div>
+                    <div class="form-text">@L["The store and the driver try to come at this time. It is not guaranteed."]</div>
+                </div>
+                <div class="col-12 js-save-address-box @(current is not null ? "d-none" : "")">
+                    <div class="form-check"><input asp-for="SaveAddress" class="form-check-input js-save-address" /><label asp-for="SaveAddress" class="form-check-label"></label></div>
+                    <input asp-for="SaveAddressLabel" class="form-control form-control-sm mt-1 js-save-address-label" style="max-width:16rem" placeholder="@L["Name, e.g. Home or Work"]" />
+                </div>
+            </div>
+        </div>
+        <div class="card card-body shadow-sm mb-4">
+            <h2 class="h5 mb-3">@L["2. Payment"]</h2>
+            <span asp-validation-for="PaymentMethod" class="text-danger small d-block mb-2"></span>
+            @if (methods.Count == 0)
+            {
+                <div class="alert alert-warning js-no-methods"><i class="bi bi-exclamation-triangle"></i> @L["The stores in your cart have no payment method in common. Please order from each store separately."]</div>
+            }
+            else if (storesLimit)
+            {
+                <div class="small text-muted mb-2 js-methods-note"><i class="bi bi-info-circle"></i> @L["Only the payment methods that every store in your cart takes are shown."]</div>
+            }
+            @if (online.Contains(PaymentMethod.Khqr))
+            {
+                <div class="form-check mb-2">
+                    <input class="form-check-input js-payment" type="radio" asp-for="PaymentMethod" value="@PaymentMethod.Khqr" id="payKhqr" />
+                    <label class="form-check-label" for="payKhqr"><strong><span class="khqr-mark">KHQR</span> @L["Pay by KHQR"]</strong> <span class="text-muted small">&middot; @L["scan with ABA, ACLEDA, Wing or any Bakong bank app"]</span></label>
+                </div>
+            }
+            @if (online.Contains(PaymentMethod.Card))
+            {
+                <div class="form-check mb-2">
+                    <input class="form-check-input js-payment" type="radio" asp-for="PaymentMethod" value="@PaymentMethod.Card" id="payCard" />
+                    <label class="form-check-label" for="payCard"><strong><i class="bi bi-credit-card-2-front"></i> @L["Credit / Debit Card"]</strong> <span class="text-muted small">&middot; Visa, Mastercard, UnionPay, JCB</span></label>
+                </div>
+            }
+            @if (methods.Contains(PaymentMethod.CashOnDelivery))
+            {
+                <div class="form-check mb-2">
+                    <input class="form-check-input js-payment" type="radio" asp-for="PaymentMethod" value="@PaymentMethod.CashOnDelivery" id="payCod" />
+                    <label class="form-check-label" for="payCod"><strong>@L["Cash on Delivery"]</strong> <span class="text-muted small">&middot; @L["pay the courier when your order arrives"]</span></label>
+                </div>
+            }
+            @if (methods.Contains(PaymentMethod.BankTransfer))
+            {
+                <div class="form-check">
+                    <input class="form-check-input js-payment" type="radio" asp-for="PaymentMethod" value="@PaymentMethod.BankTransfer" id="payBank" />
+                    <label class="form-check-label" for="payBank"><strong>@L["Bank Transfer"]</strong> <span class="text-muted small">&middot; @L["transfer first, then enter the reference"]</span></label>
+                </div>
+            }
+            <div class="js-bank-fields border rounded p-3 mt-3 bg-light @(Model.PaymentMethod == PaymentMethod.BankTransfer ? "" : "d-none")">
+                <div class="small mb-2"><strong>@Html.Raw(L["Transfer {0} to:", $"<span class=\"js-grand-total\">{cart.Total.Money()}</span>"].Value)</strong><br />
+                    <strong>@s.BankName</strong> &middot; @s.BankAccountName &middot; <span class="font-monospace">@s.BankAccountNumber</span></div>
+                <label asp-for="TransferReference" class="form-label small"></label>
+                <input asp-for="TransferReference" class="form-control" placeholder="@L["e.g. transaction ID from your banking app"]" />
+                <span asp-validation-for="TransferReference" class="text-danger small"></span>
+                <div class="form-text">@L["Our team checks the transfer before your payment is marked as received."]</div>
+            </div>
+        </div>
+        @if (Model.PointsUsable > 0)
+        {
+            <div class="card card-body shadow-sm mb-3 js-points-box">
+                <div class="form-check mb-0">
+                    <input asp-for="UsePoints" class="form-check-input js-use-points" />
+                    <label asp-for="UsePoints" class="form-check-label"><i class="bi bi-gem text-warning"></i> <strong>@L["Use {0} points for {1} off", Model.PointsUsable, Model.PointsValue.Money()]</strong></label>
+                    <div class="small text-muted">@L["You have {0} points. The discount is taken off when you place the order; points come back if the order is cancelled.", Model.PointsBalance]</div>
+                </div>
+            </div>
+        }
+        else if (Model.PointsBalance > 0)
+        {
+            <div class="small text-muted mb-3 js-points-few"><i class="bi bi-gem"></i> @L["You have {0} points – not enough for a discount yet.", Model.PointsBalance]</div>
+        }
+        <div class="form-check mb-3">
+            <input asp-for="Confirm" class="form-check-input" required />
+            <label asp-for="Confirm" class="form-check-label"></label>
+            <span asp-validation-for="Confirm" class="text-danger small d-block"></span>
+        </div>
+        @if (online.Any())
+        {
+            <div class="small text-muted mb-2"><i class="bi bi-shield-lock"></i> @L["Card and KHQR payments are handled by the payment provider. We never see or store your card number."]</div>
+        }
+        <button type="submit" class="btn btn-warning btn-lg fw-semibold w-100" disabled="@(methods.Count == 0)"><i class="bi bi-lock"></i> @L["Place order"] &middot; <span class="js-grand-total">@cart.Total.Money()</span></button>
+    </form>
+    </div>
+    <div class="col-lg-5 js-checkout-summary" data-summary-url="@Url.Action("Summary")">
+        <partial name="_CheckoutSummary" model="cart" />
+    </div>
+</div>
+@section Scripts {
+<partial name="_ValidationScriptsPartial" />
+<script>
+// Saved address picked: fill the form (and re-price delivery for its province).
+document.querySelectorAll(".js-address-pick").forEach(r => r.addEventListener("change", () => {
+    const box = document.querySelector(".js-save-address-box");
+    if (r.dataset.new) {
+        ["ShippingAddress", "Notes"].forEach(n => document.querySelector(`[name=${n}]`).value = "");   // keep name and phone
+        document.querySelector(".js-map-picker")?.mapPin?.clear();
+        box?.classList.remove("d-none");
+        document.querySelector("[name=ShippingAddress]").focus();
+        return;
+    }
+    const set = (n, v) => document.querySelector(`[name=${n}]`).value = v ?? "";
+    set("RecipientName", r.dataset.name); set("Phone", r.dataset.phone); set("ShippingAddress", r.dataset.address); set("Notes", r.dataset.notes);
+    document.querySelector(".js-map-picker")?.mapPin?.set(r.dataset.lat, r.dataset.lng);
+    const pv = document.querySelector(".js-province");
+    if (pv.value !== r.dataset.province) { pv.value = r.dataset.province; pv.dispatchEvent(new Event("change")); }
+    box?.classList.add("d-none");
+    const save = document.querySelector(".js-save-address"); if (save) save.checked = false;
+}));
+// Re-price delivery when the province changes (the server checks it again when the order is placed).
+document.querySelector(".js-province")?.addEventListener("change", async e => {
+    const msg = document.querySelector('[data-valmsg-for="Province"]');
+    if (msg && e.target.value) msg.textContent = "";
+    const box = document.querySelector(".js-checkout-summary");
+    const r = await fetch(`${box.dataset.summaryUrl}?province=${encodeURIComponent(e.target.value)}`);
+    if (!r.ok) return;
+    box.innerHTML = await r.text();
+    const total = box.querySelector(".js-summary-total")?.dataset.total;
+    if (total) document.querySelectorAll(".js-grand-total").forEach(el => el.textContent = total);
+});
+</script>
+}

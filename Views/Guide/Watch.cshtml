@@ -1,0 +1,48 @@
+@model OnlineStore.Controllers.GuideWatchViewModel
+@{
+    var title = Model.Role switch { "Seller" => L["Seller guide"], "Driver" => L["Driver guide"], _ => L["Buyer guide"] };
+    ViewData["Title"] = title.Value;
+}
+<div class="mx-auto" style="max-width:900px">
+    <h1 class="h3"><i class="bi bi-play-btn"></i> @title</h1>
+    @if (Model.Required && !Model.AlreadyWatched)
+    {
+        <div class="alert alert-info js-guide-required"><i class="bi bi-info-circle"></i>
+            @(Model.Role switch
+            {
+                "Seller" => L["Before you start selling, please watch this short guide to the end. It shows how to add products, handle orders and get paid."],
+                "Driver" => L["Before you take delivery jobs, please watch this short guide to the end. It shows how to go online, accept jobs, deliver and hand in cash."],
+                _ => L["Before your first order, please watch this short guide to the end. It shows how to shop, pay and follow your order."]
+            })
+        </div>
+    }
+    @if (string.IsNullOrEmpty(Model.VideoUrl))
+    {
+        <div class="alert alert-warning">@L["The guide video is not available yet."]</div>
+    }
+    else
+    {
+        <div class="ratio ratio-16x9 bg-black rounded overflow-hidden shadow-sm">
+            <video class="js-guide-video" src="@Model.VideoUrl" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
+                   data-free="@(Model.AlreadyWatched || !Model.Required ? "1" : "0")"></video>
+        </div>
+        <div class="progress mt-2" style="height:6px" role="progressbar" aria-label="@L["Watched"]"><div class="progress-bar js-guide-progress" style="width:0%"></div></div>
+    }
+    <form asp-action="Done" method="post" class="mt-3 d-flex flex-wrap align-items-center gap-3 js-guide-form">
+        <input type="hidden" name="role" value="@Model.Role" />
+        <input type="hidden" name="token" value="@Model.Token" />
+        <input type="hidden" name="duration" value="0" class="js-guide-duration" />
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        @if (Model.Required && !Model.AlreadyWatched)
+        {
+            <button class="btn btn-success btn-lg js-guide-done" disabled="@(!string.IsNullOrEmpty(Model.VideoUrl))"><i class="bi bi-check2-circle"></i> @L["I watched the guide – start"]</button>
+            <span class="small text-muted js-guide-hint">@L["The button turns on when the video ends. You cannot skip ahead."]</span>
+        }
+        else
+        {
+            if (Model.AlreadyWatched) { <span class="badge text-bg-success fs-6"><i class="bi bi-check2"></i> @L["You have watched this guide."]</span> }
+            <a class="btn btn-outline-secondary" href="@(Model.ReturnUrl ?? Url.Action("Index"))">@L["Continue"]</a>
+        }
+    </form>
+</div>
+@section Scripts { <script src="~/js/guide.js" asp-append-version="true"></script> }

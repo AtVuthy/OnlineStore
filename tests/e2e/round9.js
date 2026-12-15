@@ -1,0 +1,175 @@
+// Round 9: sale price with an end date, staff roles for admins, map pin for the delivery address.
+const { chromium, BASE, login, check, summary } = require('./lib');
+const { execSync } = require('child_process');
+const fs = require('fs'), path = require('path');
+const sql = q => execSync(`${__dirname}/sql.sh "${q}"`).toString().trim();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const submit = (p, sel) => Promise.all([p.waitForLoadState('load'), p.click(sel)]);
+const alertText = async p => (await p.locator('.alert').allInnerTexts()).join(' | ');
+const MAIL = process.env.MAIL_DIR || path.join(__dirname, '../../App_Data/mail');
+// Oldest first, so .pop() gives the newest e-mail.
+const readMails = () => fs.existsSync(MAIL) ? fs.readdirSync(MAIL).sort((x, y) => fs.statSync(path.join(MAIL, x)).mtimeMs - fs.statSync(path.join(MAIL, y)).mtimeMs).map(f => {
+  const raw = fs.readFileSync(path.join(MAIL, f), 'utf8'); const [head, ...body] = raw.split(/\r?\n\r?\n/);
+  const text = /base64/i.test(head) ? Buffer.from(body.join('').replace(/\s+/g, ''), 'base64').toString('utf8') : body.join('\n');
+  return head + '\n' + text;
+}) : [];
+const local = d => d.toISOString().slice(0, 10);
+const meta = (p, prop) => p.locator(`meta[property="${prop}"]`).first().getAttribute('content');
+async function loginAs(b, email, pw) {
+  const ctx = await b.newContext(); const page = await ctx.newPage();
+  await page.goto(BASE + '/Account/Login');
+  await page.fill('input[name=Email]', email); await page.fill('input[name=Password]', pw);
+  await Promise.all([page.waitForLoadState('load'), page.click('main button[type=submit]:not([name=provider])')]);
+  return { ctx, page };
+}
+const status = async (p, url) => { const r = await p.goto(BASE + url); const s = p.url().includes('AccessDenied') ? 403 : p.url().includes('/Account/Login') ? 401 : r.status(); if (process.env.DEBUG) console.log('    ', url, '->', s, p.url()); return s; };
+async function clearCart() { sql("DELETE ci FROM CartItems ci JOIN Carts c ON c.CartId=ci.CartId JOIN AspNetUsers u ON u.Id=c.BuyerId WHERE u.Email='buyer@onlinestore.local'"); }
+async function addToCart(P, id) { await P.goto(BASE + '/Products/Details/' + id); await P.click('.js-add-to-cart button.btn-warning'); await sleep(800); }
+async function placeOrder(P) {
+  await P.check('#payCod'); await P.check('#Confirm');
+  await Promise.all([P.waitForURL(/Orders\/Details/), P.click('main form button[type=submit].btn-warning')]);
+  return P.url().match(/Details\/(\d+)/)[1];
+}
+
+(async () => {
+  const b = await chromium.launch();
+  sql("UPDATE AspNetUsers SET SellerGuideWatched=99, DriverGuideWatched=99, BuyerGuideWatched=99");
+
+  console.log('1. Sale price');
+  const anon = await (await b.newContext()).newPage();
+  await anon.goto(BASE + '/');
+  check((await anon.locator('.js-deals').count()) === 1 && (await anon.content()).includes('Laptop Backpack'), 'home page shows the deals row');
+  check((await anon.locator('.js-sale-badge').first().innerText()) === '-21%', 'card shows -21%');
+  await anon.goto(BASE + '/Products/Details/5');
+  check((await anon.locator('.js-price').innerText()).includes('$22.90') && (await anon.locator('.js-sale-info').innerText()).includes('$29.00'), 'product page: sale price and old price');
+  check(await meta(anon, 'product:price:amount') === '22.90', 'share preview uses the sale price');
+  await anon.goto(BASE + '/Products?onSale=true');
+  check(await anon.locator('.product-card').count() === 1, '"On sale" filter shows only sale products');
+  await anon.goto(BASE + '/Products?maxPrice=23&categoryId=2');
+  check((await anon.content()).includes('Laptop Backpack'), 'price filter uses the sale price');
+  const buyer = await login(b, 'buyer'); const BP = buyer.page; BP.on('dialog', d => d.accept());
+  await clearCart(); await addToCart(BP, 5);
+  await BP.goto(BASE + '/Checkout'); await BP.selectOption('select[name=Province]', 'Phnom Penh');
+  const o1 = await placeOrder(BP);
+  check(sql(`SELECT UnitPrice FROM OrderItems WHERE OrderId=${o1}`) === '22.90', 'order keeps the sale price');
+  const seller = await login(b, 'seller'); const SP = seller.page;
+  const tomorrow = new Date(Date.now() + 86400000), past = new Date(Date.now() - 2 * 86400000);
+  await SP.goto(BASE + '/Seller/Products/Edit/2');
+  await SP.fill('.js-sale-price', '30'); await SP.fill('.js-sale-ends', local(tomorrow));
+  await submit(SP, 'main form button.btn-primary');
+  check((await SP.content()).includes('must be lower than the price'), 'sale price above the price is refused');
+  await SP.fill('.js-sale-price', '19.99'); await SP.fill('.js-sale-ends', local(past));
+  await submit(SP, 'main form button.btn-primary');
+  check((await SP.content()).includes("can't be in the past"), 'past end date is refused');
+  await SP.fill('.js-sale-ends', local(tomorrow));
+  await submit(SP, 'main form button.btn-primary');
+  check(sql('SELECT SalePrice FROM Products WHERE ProductId=2') === '19.99', 'sale saved');
+  await SP.goto(BASE + '/Seller/Products');
+  check((await SP.locator('.js-on-sale').allInnerTexts()).some(t => t.includes('$19.99')), 'seller list shows the sale');
+  await SP.goto(BASE + '/Seller/Products/Edit/2');
+  check(await SP.inputValue('.js-sale-ends') === local(tomorrow), 'edit form shows the last day');
+  await clearCart(); await addToCart(BP, 2);
+  await BP.goto(BASE + '/Cart');
+  check((await BP.content()).includes('$19.99'), 'cart uses the sale price');
+  sql('UPDATE Products SET SaleEndsAtUtc = DATEADD(minute,-1,SYSUTCDATETIME()) WHERE ProductId=2');
+  await BP.goto(BASE + '/Cart');
+  check((await BP.content()).includes('Price changed from $19.99'), 'after the end the normal price is back (cart tells the buyer)');
+  await anon.goto(BASE + '/Products/Details/2');
+  check(await anon.locator('.js-sale-info').count() === 0 && (await anon.locator('.js-price').innerText()).includes('$24.50'), 'product page back to normal');
+
+  console.log('2. Staff roles');
+  const sup = await loginAs(b, 'support@onlinestore.local', 'Staff@12345'); const U = sup.page;
+  await U.goto(BASE + '/Admin/Dashboard');
+  const menu = await U.locator('.navbar').innerHTML();
+  check(menu.includes('/Admin/Support') && !menu.includes('/Admin/Orders') && !menu.includes('/Admin/Settings') && !menu.includes('/Admin/Team'), 'support staff menu shows only their areas');
+  check(await status(U, '/Admin/Support') === 200 && await status(U, '/Admin/Returns') === 200 && await status(U, '/Admin/Users/Sellers') === 200, 'support pages open');
+  check(await status(U, '/Admin/Orders') === 403 && await status(U, '/Admin/Payouts') === 403 && await status(U, '/Admin/Products') === 403, 'finance and catalogue pages refused');
+  check(await status(U, '/Admin/Settings') === 403 && await status(U, '/Admin/Team') === 403, 'settings and team refused');
+  const techId = sql("SELECT Id FROM AspNetUsers WHERE Email='seller@onlinestore.local'");
+  await U.goto(BASE + '/Admin/Users/Details/' + techId);
+  const tok = await U.locator('input[name=__RequestVerificationToken]').first().getAttribute('value');
+  await U.request.post(BASE + '/Admin/Users/SetCommission/' + techId, { form: { commissionPercent: '1', __RequestVerificationToken: tok } });
+  check(sql(`SELECT ISNULL(CommissionPercent,-1) FROM AspNetUsers WHERE Id='${techId}'`) === '-1.00' || sql(`SELECT ISNULL(CommissionPercent,-1) FROM AspNetUsers WHERE Id='${techId}'`) === '-1', 'support cannot change commission');
+  const admin = await login(b, 'admin'); const A = admin.page; A.on('dialog', d => d.accept());
+  await A.goto(BASE + '/Admin/Team');
+  check(await A.locator('.js-member').count() === 2, 'team page lists 2 members');
+  check(await A.locator('.js-member[data-email="admin@onlinestore.local"] .js-remove').count() === 0, 'no remove button for yourself');
+  await A.fill('#fullName', 'Bopha Finance'); await A.fill('#email', 'finance@onlinestore.local'); await A.check('#new-Finance');
+  await submit(A, '.js-add-save');
+  check((await alertText(A)).includes('was added') && sql("SELECT StaffAreas FROM AspNetUsers WHERE Email='finance@onlinestore.local'") === '2', 'finance staff added');
+  await sleep(1500);
+  const invite = readMails().filter(m => m.includes('finance@onlinestore.local') && m.includes('Choose a password')).pop();
+  check(!!invite, 'invite e-mail sent');
+  const link = (invite || '').match(/href="([^"]*ResetPassword[^"]*)"/)?.[1]?.replace(/&amp;/g, '&');
+  const F0 = await (await b.newContext()).newPage();
+  await F0.goto(link.startsWith('http') ? link : BASE + link);
+  await F0.fill('input[name=Password]', 'Finance@123'); await F0.fill('input[name=ConfirmPassword]', 'Finance@123');
+  await submit(F0, 'main form button[type=submit]');
+  check(sql("SELECT CASE WHEN PasswordHash IS NULL THEN 0 ELSE 1 END FROM AspNetUsers WHERE Email='finance@onlinestore.local'") === '1', 'new staff chose a password from the link');
+  const fin = await loginAs(b, 'finance@onlinestore.local', 'Finance@123'); const F = fin.page;
+  check(await status(F, '/Admin/Orders') === 200 && await status(F, '/Admin/Payouts') === 200, 'finance staff opens orders and payouts');
+  check(await status(F, '/Admin/Support') === 403, 'finance staff cannot open support chat');
+  // Changes work at once (no new login)
+  const supId = sql("SELECT Id FROM AspNetUsers WHERE Email='support@onlinestore.local'");
+  await A.goto(BASE + '/Admin/Team');
+  await A.check(`#a-${supId}-Catalogue`);
+  await submit(A, `.js-member[data-email="support@onlinestore.local"] .js-access-save`);
+  check((await alertText(A)).includes('Access saved') && sql(`SELECT StaffAreas FROM AspNetUsers WHERE Id='${supId}'`) === '5', 'catalogue added to support staff');
+  check(await status(U, '/Admin/Products') === 200, 'new area works at once without logging in again');
+  const adminId = sql("SELECT Id FROM AspNetUsers WHERE Email='admin@onlinestore.local'");
+  const t2 = await A.locator('input[name=__RequestVerificationToken]').first().getAttribute('value');
+  await A.request.post(BASE + '/Admin/Team/SetAccess/' + adminId, { form: { full: 'false', areas: 'Support', __RequestVerificationToken: t2 } });
+  await A.request.post(BASE + '/Admin/Team/Remove/' + adminId, { form: { __RequestVerificationToken: t2 } });
+  check(sql(`SELECT ISNULL(StaffAreas,-1) FROM AspNetUsers WHERE Id='${adminId}'`) === '-1' && await status(A, '/Admin/Team') === 200, 'you cannot change or remove yourself');
+  const finId = sql("SELECT Id FROM AspNetUsers WHERE Email='finance@onlinestore.local'");
+  await A.goto(BASE + '/Admin/Team');
+  await submit(A, `.js-member[data-email="finance@onlinestore.local"] .js-remove`);
+  check((await alertText(A)).includes('Removed from the team'), 'finance staff removed');
+  check(await status(F, '/Admin/Orders') === 403 && await status(F, '/Admin/Dashboard') === 403, 'removed staff loses access at once (before their login runs out)');
+  const again = await loginAs(b, 'finance@onlinestore.local', 'Finance@123');
+  check(!again.page.url().includes('/Admin'), 'removed staff cannot log in');
+
+  console.log('3. Map pin');
+  await clearCart(); await addToCart(BP, 1);
+  await BP.goto(BASE + '/Checkout');
+  check(await BP.locator('.js-map-picker .leaflet-container').count() === 1, 'checkout shows the map');
+  await BP.evaluate(() => document.querySelector('.js-map-picker').mapPin.set(11.556, 104.928));
+  check(await BP.inputValue('.js-lat') === '11.556000' && await BP.locator('.js-pin-set:not(.d-none)').count() === 1, 'pin fills the hidden fields');
+  await BP.selectOption('select[name=Province]', 'Phnom Penh');
+  const o2 = await placeOrder(BP);
+  check(sql(`SELECT CONCAT(Latitude, ',', Longitude) FROM Orders WHERE OrderId=${o2}`) === '11.556000,104.928000', 'order saved with the pin');
+  check(((await BP.locator('.js-map-link').getAttribute('href')) || '').includes('query=11.556,104.928'), 'buyer sees "Open in Google Maps"');
+  check(sql("SELECT COUNT(*) FROM SavedAddresses WHERE Latitude=11.556") === '1', 'saved address keeps the pin');
+  await clearCart(); await addToCart(BP, 1);
+  await BP.goto(BASE + '/Checkout');
+  check(parseFloat(await BP.inputValue('.js-lat')) === 11.556, 'next checkout starts with the saved pin');
+  await BP.evaluate(() => { document.querySelector('.js-lat').value = '48.85'; document.querySelector('.js-lng').value = '2.35'; });
+  const o3 = await placeOrder(BP);
+  check(sql(`SELECT ISNULL(CAST(Latitude AS varchar),'none') FROM Orders WHERE OrderId=${o3}`) === 'none', 'pin outside Cambodia is not saved');
+  await SP.goto(BASE + '/Seller/Orders/Details/' + o2);
+  check(await SP.locator('.js-map-link').count() === 1, 'seller sees the map link');
+  await submit(SP, '.js-request-driver');
+  const driver = await login(b, 'driver'); const DP = driver.page; DP.on('dialog', d => d.accept());
+  await DP.goto(BASE + '/Driver/Jobs');
+  if (await DP.locator('.js-online-toggle.btn-success').count()) await submit(DP, '.js-online-toggle');
+  check(await DP.locator('.js-available-job .js-has-pin').count() === 1, 'job offer says the buyer pinned the location');
+  await submit(DP, '.js-accept');
+  check(((await DP.locator('.js-directions-buyer').getAttribute('href')) || '').includes('destination=11.556,104.928'), 'driver gets directions to the buyer');
+  check(((await DP.locator('.js-directions-store').getAttribute('href')) || '').includes('destination=11.5649,104.921'), 'driver gets directions to the store');
+  // Store location page
+  await SP.goto(BASE + '/Seller/Settings/Location');
+  await SP.evaluate(() => document.querySelector('.js-map-picker').mapPin.set(11.57, 104.9));
+  await submit(SP, '.js-location-save');
+  check(sql(`SELECT StoreLatitude FROM AspNetUsers WHERE Id='${techId}'`) === '11.570000', 'seller saves the store pin');
+  await SP.click('.js-pin-clear'); await submit(SP, '.js-location-save');
+  check(sql(`SELECT ISNULL(CAST(StoreLatitude AS varchar),'none') FROM AspNetUsers WHERE Id='${techId}'`) === 'none', 'seller removes the store pin');
+  await SP.evaluate(() => { document.querySelector('.js-lat').value = '1'; document.querySelector('.js-lng').value = '1'; });
+  await submit(SP, '.js-location-save');
+  check((await alertText(SP)).includes('inside Cambodia'), 'store pin outside Cambodia refused');
+  await buyer.ctx.addCookies([{ name: '.AspNetCore.Culture', value: 'c=km|uic=km', url: BASE }]);
+  await BP.goto(BASE + '/Addresses/Create');
+  check((await BP.locator('.js-locate').innerText()).includes('ទីតាំង'), 'map buttons in Khmer');
+  await BP.goto(BASE + '/Products/Details/5');
+  check((await BP.locator('.js-sale-info').innerText()).includes('បញ្ចុះតម្លៃ'), 'sale text in Khmer');
+  await b.close(); summary();
+})().catch(e => { console.error(e); process.exit(1); });

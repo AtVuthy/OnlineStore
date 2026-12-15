@@ -1,0 +1,24 @@
+@model (ChatMessage Message, string Me, bool ShowName)
+@{ var m = Model.Message; var mine = m.SenderId == Model.Me; }
+<div class="d-flex mb-2 js-msg" data-id="@m.ChatMessageId">
+    <div class="chat-bubble @(mine ? "chat-mine" : "chat-theirs")">
+        @if (Model.ShowName) { <div class="small fw-semibold">@OnlineStore.Controllers.ChatPageViewModel.NameOf(m.Sender)</div> }
+        @if (m.Product is not null) { <div class="chat-context mb-1"><i class="bi bi-box-seam"></i> <a asp-area="" asp-controller="Products" asp-action="Details" asp-route-id="@m.ProductId">@m.Product.ProductName</a></div> }
+        @if (m.Order is not null) { <div class="chat-context mb-1"><i class="bi bi-receipt"></i> @L["Order {0}", m.Order.OrderNumber]</div> }
+        @if (m.IsVoice)
+        {
+            var admin = (string?)ViewContext.RouteData.Values["area"] == "Admin";
+            <div class="js-voice-msg d-flex align-items-center gap-2"><i class="bi bi-mic-fill"></i>
+                <audio controls preload="none" src="@(admin ? Url.Action("Voice", "Conversations", new { area = "Admin", id = m.ChatMessageId }) : Url.Action("Voice", "Messages", new { area = "", id = m.ChatMessageId }))"></audio>
+                <span class="small">@VoiceLength(m.AudioSeconds)</span></div>
+        }
+        else
+        {
+            <div class="js-body">@m.Body</div>
+        }
+        <div class="chat-time text-end" data-utc="@DateTime.SpecifyKind(m.SentAtUtc, DateTimeKind.Utc).ToString("o")">@m.SentAtUtc.ToLocalTime().ToDateTime()</div>
+    </div>
+</div>
+@functions {
+    static string VoiceLength(int? seconds) => $"{(seconds ?? 0) / 60}:{(seconds ?? 0) % 60:00}";
+}

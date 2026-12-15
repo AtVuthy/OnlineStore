@@ -1,0 +1,39 @@
+@model PaginatedList<SellerPayout>
+@{ ViewData["Title"] = L["Seller payouts"].Value; var status = ViewData["Status"] as PayoutStatus?; }
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-send"></i> @L["Seller payouts"]</h1>
+    <partial name="_ExportBox" model='new ExportBox(Url.Action("Export")!, L["Export"], Css: "js-export-payouts", Hidden: new Dictionary<string, string?> { ["status"] = status?.ToString() })' />
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-sm-6 col-lg-3"><div class="card card-body shadow-sm"><div class="small text-muted">@L["Commission earned (all time)"]</div><div class="fs-4 fw-bold">@(((decimal)ViewData["Commission"]!).Money())</div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card card-body shadow-sm"><div class="small text-muted">@L["Owed to sellers (delivered & paid, not yet paid out)"]</div><div class="fs-4 fw-bold">@(((decimal)ViewData["OwedToSellers"]!).Money())</div></div></div>
+</div>
+<div class="btn-group btn-group-sm mb-3">
+    <a class="btn @(status is null ? "btn-secondary" : "btn-outline-secondary")" asp-action="Index">@L["All"]</a>
+    @foreach (var s in Enum.GetValues<PayoutStatus>())
+    {
+        <a class="btn @(status == s ? "btn-secondary" : "btn-outline-secondary")" asp-action="Index" asp-route-status="@s">@s.Localized(L)</a>
+    }
+</div>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light"><tr><th>@L["Requested"]</th><th>@L["Seller"]</th><th>@L["Bank account"]</th><th class="text-end">@L["Amount"]</th><th>@L["Status"]</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var p in Model)
+            {
+                <tr>
+                    <td>@p.RequestedAtUtc.ToLocalTime().ToDateTime()</td>
+                    <td>@(p.Seller?.StoreName ?? p.Seller?.FullName)</td>
+                    <td class="small">@p.BankName &middot; @p.AccountName<br /><span class="font-monospace">@p.AccountNumber</span></td>
+                    <td class="text-end fw-semibold">@p.Amount.Money()</td>
+                    <td><span class="badge @(p.Status == PayoutStatus.Paid ? "text-bg-success" : p.Status == PayoutStatus.Requested ? "text-bg-info" : "text-bg-secondary")">@p.Status.Localized(L)</span></td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@p.PayoutId">@L["Open"]</a></td>
+                </tr>
+            }
+            @if (!Model.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">@L["No payouts yet."]</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
+<partial name="_Pager" model="(Model.PageIndex, Model.TotalPages)" />

@@ -1,0 +1,52 @@
+@model IEnumerable<Order>
+@{
+    var area = ViewData["DetailsArea"] as string ?? "";
+    var showBuyer = ViewData["ShowBuyer"] as bool? ?? false;
+}
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>@L["Order #"]</th>
+                <th>@L["Date"]</th>
+                @if (showBuyer) { <th>@L["Buyer"]</th> }
+                <th class="text-center">@L["Items"]</th>
+                <th class="text-end">@L["Total"]</th>
+                <th>@L["Status"]</th>
+                <th>@L["Payment"]</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var o in Model)
+        {
+            <tr>
+                <td class="font-monospace small">@o.OrderNumber</td>
+                <td>@o.CreatedAtUtc.ToLocalTime().ToDate()</td>
+                @if (showBuyer) { <td>@o.RecipientName<br /><small class="text-muted">@o.Buyer?.Email</small></td> }
+                <td class="text-center">@o.Items.Sum(i => i.Quantity)</td>
+                <td class="text-end">@o.TotalAmount.Money()</td>
+                <td><partial name="_Badge" model="o.Status" /></td>
+                <td>
+                    @if (o.Payment is not null)
+                    {
+                        <partial name="_Badge" model="o.Payment.Status" /><br /><small class="text-muted">@o.Payment.PaymentMethod.Localized(L)</small>
+                    }
+                </td>
+                <td class="text-end text-nowrap">
+                    @if (area == "" && User.IsInRole(Roles.Buyer))
+                    {
+                        <form asp-area="" asp-controller="Orders" asp-action="BuyAgain" asp-route-id="@o.OrderId" method="post" class="d-inline m-0">
+                            <button class="btn btn-sm btn-outline-primary js-buy-again" title="@L["Put these items in my cart again"]"><i class="bi bi-arrow-repeat"></i> @L["Buy again"]</button>
+                        </form>
+                    }
+                    <a class="btn btn-sm btn-outline-secondary" asp-area="@area" asp-controller="Orders" asp-action="Details" asp-route-id="@o.OrderId">@L["Open"]</a></td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="8" class="text-center text-muted py-4">@L["No orders found."]</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

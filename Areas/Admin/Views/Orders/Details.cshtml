@@ -1,0 +1,45 @@
+@model Order
+@{
+    ViewData["Title"] = L["Order {0}", Model.OrderNumber].Value;
+    ViewData["ShowSeller"] = true;
+    ViewData["ShowAudit"] = true;
+    var canCancel = Model.Status is OrderStatus.Pending or OrderStatus.Processing or OrderStatus.Shipped
+                    && !Model.Items.Any(i => i.FulfilmentStatus == FulfilmentStatus.Delivered);
+    var canMarkPaid = Model.Payment?.Status == PaymentStatus.Pending && Model.Status != OrderStatus.Cancelled;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0">@L["Order {0}", Model.OrderNumber]</h1>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-left"></i> @L["Orders"]</a>
+        <a class="btn btn-outline-secondary" asp-controller="Users" asp-action="Details" asp-route-id="@Model.BuyerId"><i class="bi bi-person"></i> @L["Buyer"]</a>
+        <a class="btn btn-outline-secondary js-invoice-link" asp-action="Invoice" asp-route-id="@Model.OrderId" target="_blank"><i class="bi bi-file-earmark-text"></i> @L["Invoice"]</a>
+        @if (canMarkPaid)
+        {
+            <form asp-action="MarkPaid" asp-route-id="@Model.OrderId" method="post" class="js-confirm" data-confirm="@L["Confirm that {0} was received?", Model.Payment!.Amount.Money()]">
+                <button class="btn btn-success"><i class="bi bi-check2-circle"></i> @L["Mark payment received"]</button>
+            </form>
+        }
+        @if (Model.Payment is { RefundDue: > 0 })
+        {
+            <form asp-action="MarkRefunded" asp-route-id="@Model.OrderId" method="post" class="js-confirm" data-confirm="@L["Confirm that {0} was sent back to the buyer?", Model.Payment.RefundDue.Money()]">
+                <button class="btn btn-warning js-mark-refunded"><i class="bi bi-arrow-counterclockwise"></i> @L["Mark refund of {0} sent", Model.Payment.RefundDue.Money()]</button>
+            </form>
+        }
+        @if (canCancel)
+        {
+            <button class="btn btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#cancelForm"><i class="bi bi-x-circle"></i> @L["Cancel order"]</button>
+        }
+    </div>
+</div>
+@if (canCancel)
+{
+    <div class="collapse mb-3" id="cancelForm">
+        <form asp-action="Cancel" asp-route-id="@Model.OrderId" method="post" class="card card-body border-danger">
+            <label class="form-label" for="reason">@L["Reason (shown to the buyer)"]</label>
+            <textarea id="reason" name="reason" class="form-control mb-2" rows="2" maxlength="500" required></textarea>
+            <div><button class="btn btn-danger">@L["Cancel order and restore stock"]</button></div>
+        </form>
+    </div>
+}
+<partial name="_JobInfo" model="Model" />
+<partial name="_OrderSummary" model="Model" view-data="ViewData" />

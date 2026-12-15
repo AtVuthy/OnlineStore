@@ -1,0 +1,95 @@
+@model DeliveryFeesViewModel
+@{ ViewData["Title"] = (Model.IsSeller ? L["Delivery fees"] : L["Marketplace delivery fees"]).Value; }
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <h1 class="h3 mb-0"><i class="bi bi-truck"></i> @ViewData["Title"]</h1>
+    @if (Model.IsSeller && !Model.UsingMarketplace)
+    {
+        <form asp-action="UseMarketplace" method="post" class="js-confirm" data-confirm="@L["Delete your prices and use the marketplace delivery fees?"]">
+            <button class="btn btn-sm btn-outline-secondary">@L["Use marketplace prices instead"]</button>
+        </form>
+    }
+</div>
+<p class="text-muted small">@(Model.IsSeller
+    ? L["You ship your own items, so the delivery fee is paid to you (no commission is taken on it). If one order has items from several stores, each store charges its own fee."]
+    : L["These prices apply to every seller who has not set their own delivery fees."])</p>
+@if (Model.UsingMarketplace)
+{
+    <div class="alert alert-info small js-using-marketplace"><i class="bi bi-info-circle"></i> @L["You use the marketplace prices below. Change anything and save to set your own."]</div>
+}
+<form asp-action="Index" method="post" class="js-delivery-form">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card card-body shadow-sm">
+                <div class="mb-3">
+                    <label asp-for="DefaultFee" class="form-label"></label>
+                    <div class="input-group"><span class="input-group-text">$</span><input asp-for="DefaultFee" class="form-control" step="0.01" min="0" /></div>
+                    <span asp-validation-for="DefaultFee" class="text-danger small"></span>
+                    <div class="form-text">@L["Used for every province where you leave the price empty."]</div>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="FreeOver" class="form-label"></label>
+                    <div class="input-group"><span class="input-group-text">$</span><input asp-for="FreeOver" class="form-control" step="0.01" min="0.01" placeholder="@L["never free"]" /></div>
+                    <span asp-validation-for="FreeOver" class="text-danger small"></span>
+                    <div class="form-text">@(Model.IsSeller ? L["Delivery is free when a buyer orders at least this amount from your store. Leave empty to always charge."] : L["Free delivery when a buyer orders at least this amount from one store. Leave empty to always charge."])</div>
+                </div>
+                <button class="btn btn-primary"><i class="bi bi-save"></i> @L["Save delivery fees"]</button>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light"><tr><th>@L["Province / City"]</th><th style="width:11rem">@L["Fee ($)"]</th><th class="text-center">@L["No delivery"]</th></tr></thead>
+                        <tbody>
+                        @for (var i = 0; i < Model.Rows.Count; i++)
+                        {
+                            var row = Model.Rows[i];
+                            <tr class="@(row.NoDelivery ? "table-secondary" : "")">
+                                <td>@L[row.Province]<input type="hidden" name="Rows[@i].Province" value="@row.Province" /></td>
+                                <td><div class="input-group input-group-sm"><span class="input-group-text">$</span>
+                                    <input type="number" name="Rows[@i].Fee" value="@row.Fee?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" step="0.01" min="0" max="1000" class="form-control js-fee" data-province="@row.Province" placeholder="@Model.DefaultFee.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" aria-label="@L["Fee for {0}", L[row.Province]]" /></div></td>
+                                <td class="text-center"><input type="checkbox" name="Rows[@i].NoDelivery" value="true" checked="@row.NoDelivery" class="form-check-input js-no-delivery" aria-label="@L["No delivery to {0}", L[row.Province]]" /></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer small text-muted">@L["Leave a price empty to use the default fee. Tick “No delivery” for provinces you can't reach; buyers there can't order your items."]</div>
+            </div>
+        </div>
+    </div>
+</form>
+@if (Model.IsSeller && ViewData["AllCouriers"] is List<Courier> all && all.Any())
+{
+    var my = (List<SellerCourier>)ViewData["MyCouriers"]!;
+    <form asp-action="Couriers" method="post" class="card shadow-sm mt-4 js-courier-choice">
+        <div class="card-header fw-semibold"><i class="bi bi-box-seam"></i> @L["Delivery companies you use"]</div>
+        <div class="card-body">
+            <p class="small text-muted">@L["Tick the companies you work with: only these appear when you mark an item as shipped. Choose one as the default. Tick none to see them all."]</p>
+            <div class="row row-cols-1 row-cols-md-3 g-2">
+                @foreach (var c in all)
+                {
+                    var mine = my.FirstOrDefault(x => x.CourierId == c.CourierId);
+                    <div class="col"><div class="border rounded p-2 d-flex justify-content-between align-items-center">
+                        <div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="courierIds" value="@c.CourierId" id="uc@(c.CourierId)" checked="@(mine is not null)" /><label class="form-check-label" for="uc@(c.CourierId)">@L[c.Name]</label></div>
+                        <div class="form-check mb-0 small"><input class="form-check-input" type="radio" name="defaultCourierId" value="@c.CourierId" id="dc@(c.CourierId)" checked="@(mine?.IsDefault == true)" /><label class="form-check-label" for="dc@(c.CourierId)">@L["Default"]</label></div>
+                    </div></div>
+                }
+            </div>
+            <button class="btn btn-outline-primary btn-sm mt-3">@L["Save delivery companies"]</button>
+        </div>
+    </form>
+}
+@section Scripts {
+<partial name="_ValidationScriptsPartial" />
+<script>
+// Placeholders follow the default fee; "No delivery" greys out the row.
+const def = document.getElementById("DefaultFee");
+def?.addEventListener("input", () => document.querySelectorAll(".js-fee").forEach(f => f.placeholder = Number(def.value || 0).toFixed(2)));
+document.querySelectorAll(".js-no-delivery").forEach(c => c.addEventListener("change", () => {
+    const tr = c.closest("tr"); tr.classList.toggle("table-secondary", c.checked); tr.querySelector(".js-fee").disabled = c.checked;
+}));
+document.querySelectorAll(".js-no-delivery:checked").forEach(c => c.closest("tr").querySelector(".js-fee").disabled = true);
+</script>
+}

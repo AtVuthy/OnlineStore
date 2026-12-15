@@ -1,0 +1,34 @@
+@model string
+@inject OnlineStore.Data.ApplicationDbContext Db
+@inject UserManager<ApplicationUser> Users
+@using Microsoft.EntityFrameworkCore
+@* Follow / Following button for a store (model = the seller's id), with the number of followers. *@
+@{
+    var followers = await Db.StoreFollows.CountAsync(f => f.SellerId == Model);
+    var isBuyer = User.IsInRole(Roles.Buyer);
+    var myId = Users.GetUserId(User);
+    var following = isBuyer && await Db.StoreFollows.AnyAsync(f => f.SellerId == Model && f.BuyerId == myId);
+    var compact = ViewData["Compact"] is true;
+}
+<span class="d-inline-flex align-items-center gap-2 js-follow">
+    @if (isBuyer && myId != Model)
+    {
+        <form asp-area="" asp-controller="Follows" asp-action="Toggle" method="post" class="m-0 d-inline">
+            <input type="hidden" name="sellerId" value="@Model" />
+            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+            @if (following)
+            {
+                <button class="btn btn-sm btn-success js-following" title="@L["Stop following"]"><i class="bi bi-check-lg"></i> @L["Following"]</button>
+            }
+            else
+            {
+                <button class="btn btn-sm btn-outline-success js-follow-btn"><i class="bi bi-plus-lg"></i> @L["Follow"]</button>
+            }
+        </form>
+    }
+    else if (User.Identity?.IsAuthenticated != true && !compact)
+    {
+        <a class="btn btn-sm btn-outline-success js-follow-login" asp-area="" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)"><i class="bi bi-plus-lg"></i> @L["Follow"]</a>
+    }
+    @if (!compact) { <span class="small text-muted js-followers">@L["{0} follower(s)", followers]</span> }
+</span>

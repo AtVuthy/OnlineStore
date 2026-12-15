@@ -1,0 +1,315 @@
+@using Microsoft.AspNetCore.Authorization
+@inject ICartService CartService
+@inject OnlineStore.Data.ApplicationDbContext Db
+@using Microsoft.EntityFrameworkCore
+@inject IChatService Chat
+@inject IWishlistService Wishlist
+@inject IProductReportService Reports
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Auth
+@inject UserManager<ApplicationUser> UserManager
+@inject Microsoft.Extensions.Options.IOptions<StoreSettings> Store
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @Store.Value.StoreName</title>
+    @{
+        // Link previews on Facebook, Telegram, Messenger, LINE …: pages can set OgDescription / OgImage / OgType / OgPrice.
+        var ogBase = !string.IsNullOrWhiteSpace(Store.Value.PublicBaseUrl) ? Store.Value.PublicBaseUrl.TrimEnd('/') : $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}";
+        string OgAbs(string u) => u.StartsWith("http://") || u.StartsWith("https://") ? u : ogBase + (u.StartsWith('/') ? u : "/" + u);
+        var ogTitle = ViewData["Title"] is string t && t.Length > 0 ? $"{t} - {Store.Value.StoreName}" : Store.Value.StoreName;
+        var ogDesc = ViewData["OgDescription"] as string ?? L["Shop from stores across Cambodia. Pay by KHQR, card or cash on delivery. Delivery to all provinces."].Value;
+        if (ogDesc.Length > 200) { ogDesc = ogDesc[..197] + "…"; }
+        var ogImage = ViewData["OgImage"] as string ?? "/img/share.png"; // default picture when a page has no photo of its own
+        var ogLocale = System.Globalization.CultureInfo.CurrentUICulture.Name switch { var c when c.StartsWith("km") => "km_KH", var c when c.StartsWith("zh") => "zh_CN", _ => "en_US" };
+    }
+    <meta name="description" content="@ogDesc" />
+    <meta property="og:site_name" content="@Store.Value.StoreName" />
+    <meta property="og:title" content="@ogTitle" />
+    <meta property="og:description" content="@ogDesc" />
+    <meta property="og:type" content="@(ViewData["OgType"] as string ?? "website")" />
+    <meta property="og:url" content="@(ogBase + Context.Request.Path + Context.Request.QueryString)" />
+    <meta property="og:locale" content="@ogLocale" />
+    @if (!string.IsNullOrEmpty(ogImage))
+    {
+        <meta property="og:image" content="@OgAbs(ogImage)" />
+        <meta property="og:image:alt" content="@(ViewData["Title"])" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="@OgAbs(ogImage)" />
+    }
+    else { <meta name="twitter:card" content="summary" /> }
+    <meta name="twitter:title" content="@ogTitle" />
+    <meta name="twitter:description" content="@ogDesc" />
+    @if (ViewData["OgPrice"] is decimal ogPrice)
+    {
+        <meta property="product:price:amount" content="@ogPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
+        <meta property="product:price:currency" content="USD" />
+        <meta property="product:availability" content="@(ViewData["OgInStock"] as bool? == false ? "out of stock" : "in stock")" />
+    }
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&display=swap" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+@{
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var isSeller = User.IsInRole(Roles.Seller);
+    var isBuyer = User.IsInRole(Roles.Buyer);
+    var isDriver = User.IsInRole(Roles.Driver);
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var myId = signedIn ? UserManager.GetUserId(User) : null;
+    var cartCount = isBuyer ? await CartService.CountAsync(myId!) : 0;
+    var wishCount = isBuyer ? await Wishlist.CountAsync(myId!) : 0;
+    var unread = (isBuyer || isSeller || isDriver) ? await Chat.UnreadCountAsync(myId!) : 0;
+    async Task<bool> Can(string policy) => isAdmin && (await Auth.AuthorizeAsync(User, policy)).Succeeded;
+    var canSupport = await Can(StaffPolicies.Support);
+    var canFinance = await Can(StaffPolicies.Finance);
+    var canCatalogue = await Can(StaffPolicies.Catalogue);
+    var isFullAdmin = await Can(StaffPolicies.FullAdmin);
+    var supportUnread = canSupport ? await Chat.SupportUnreadCountAsync() : 0;
+    var openReports = canSupport || canCatalogue ? await Reports.OpenCountAsync() : 0;
+    var productsToApprove = canCatalogue ? await Db.Products.CountAsync(p => p.Approval == ProductApproval.Pending) : 0;
+    var questionsToAnswer = isSeller ? await Db.ProductQuestions.CountAsync(q => q.Product!.SellerId == myId && q.AnsweredAtUtc == null && !q.IsHidden) : 0;
+    var area = ViewContext.RouteData.Values["area"]?.ToString();
+}
+<body data-user-id="@myId" data-admin="@(isAdmin ? "1" : "0")" data-wishlist="@(isBuyer ? "buyer" : signedIn ? "off" : "anon")" data-wish-ids="@Url.Action("Ids", "Wishlist", new { area = "" })" data-wish-toggle="@Url.Action("Toggle", "Wishlist", new { area = "" })" data-login-url="@Url.Action("Login", "Account", new { area = "" })">
+<div class="d-none js-af">@Html.AntiForgeryToken()</div>
+<header>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index"><i class="bi bi-shop text-warning"></i> @Store.Value.StoreName</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="@L["Toggle navigation"]">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <form class="d-flex my-2 my-lg-0 mx-lg-3 flex-grow-1 position-relative js-search-form" role="search" asp-area="" asp-controller="Products" asp-action="Index" method="get"
+                      data-suggest="@Url.Action("Suggest", "Products", new { area = "" })" data-l-products="@L["Products"]" data-l-stores="@L["Stores"]" data-l-categories="@L["Categories"]"
+                      data-l-all="@L["See all results"]" data-l-none="@L["No suggestions"]" data-l-mean="@L["Did you mean"]">
+                    <input class="form-control form-control-sm js-search-input" type="search" name="search" placeholder="@L["Search products or stores"]" aria-label="@L["Search"]" value="@Context.Request.Query["search"]" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchSuggest" />
+                    <div id="searchSuggest" class="search-suggest list-group shadow d-none js-suggest" role="listbox"></div>
+                </form>
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Products" asp-action="Index"><i class="bi bi-grid"></i> @L["Shop"]</a></li>
+                    @if (isBuyer)
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Orders" asp-action="Index"><i class="bi bi-receipt"></i> @L["My Orders"]</a></li>
+                    }
+                    @if (isSeller)
+                    {
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle @(area == "Seller" ? "active" : "")" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-shop-window"></i> @L["Seller Center"]</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" asp-area="Seller" asp-controller="Dashboard" asp-action="Index">@L["Dashboard"]</a></li>
+                                <li><a class="dropdown-item" asp-area="Seller" asp-controller="Products" asp-action="Index">@L["My Products"]</a></li>
+                                <li><a class="dropdown-item" asp-area="Seller" asp-controller="Orders" asp-action="Index">@L["Orders to Fulfil"]</a></li>
+                                <li><a class="dropdown-item" asp-area="Seller" asp-controller="Returns" asp-action="Index">@L["Returns"]</a></li>
+                                <li><a class="dropdown-item" asp-area="Seller" asp-controller="Earnings" asp-action="Index">@L["Earnings & payouts"]</a></li>
+                                <li><a class="dropdown-item" asp-area="Seller" asp-controller="Delivery" asp-action="Index">@L["Delivery fees"]</a></li>
+                                <li><a class="dropdown-item" asp-area="Seller" asp-controller="Coupons" asp-action="Index">@L["My coupons"]</a></li>
+                                <li><a class="dropdown-item js-nav-seller-flash" asp-area="Seller" asp-controller="FlashSales" asp-action="Index">@L["Flash sales"]</a></li>
+                                <li><a class="dropdown-item js-nav-seller-games" asp-area="Seller" asp-controller="Giveaways" asp-action="Index">@L["Games & prizes"]</a></li>
+                                <li><a class="dropdown-item" asp-area="Seller" asp-controller="Reviews" asp-action="Index">@L["Product reviews"]</a></li>
+                                <li><a class="dropdown-item js-nav-seller-questions" asp-area="Seller" asp-controller="Questions" asp-action="Index">@L["Questions from buyers"] @if (questionsToAnswer > 0) { <span class="badge rounded-pill text-bg-danger js-questions-badge">@questionsToAnswer</span> }</a></li>
+                                <li><a class="dropdown-item js-nav-holiday" asp-area="Seller" asp-controller="Settings" asp-action="Holiday">@L["Store holiday"]</a></li>
+                                <li><a class="dropdown-item js-nav-seller-reminder" asp-area="Seller" asp-controller="Settings" asp-action="CartReminder">@L["Cart reminder"]</a></li>
+                                <li><a class="dropdown-item" asp-area="Seller" asp-controller="Settings" asp-action="Payments">@L["Payment methods"]</a></li>
+                                <li><a class="dropdown-item js-nav-location" asp-area="Seller" asp-controller="Settings" asp-action="Location">@L["Store location"]</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Messages" asp-action="Support"><i class="bi bi-headset"></i> @L["Chat with the marketplace"]</a></li>
+                            </ul>
+                        </li>
+                    }
+                    @if (isDriver)
+                    {
+                        <li class="nav-item"><a class="nav-link @(area == "Driver" ? "active" : "")" asp-area="Driver" asp-controller="Jobs" asp-action="Index"><i class="bi bi-scooter"></i> @L["Delivery jobs"]</a></li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-person-badge"></i> @L["Driver"]</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" asp-area="Driver" asp-controller="Jobs" asp-action="History">@L["Delivery history"]</a></li>
+                                <li><a class="dropdown-item" asp-area="Driver" asp-controller="Earnings" asp-action="Index">@L["Earnings & payouts"]</a></li>
+                                <li><a class="dropdown-item" asp-area="Driver" asp-controller="Profile" asp-action="Index">@L["Vehicle & provinces"]</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Messages" asp-action="Support"><i class="bi bi-headset"></i> @L["Chat with the marketplace"]</a></li>
+                            </ul>
+                        </li>
+                    }
+                    @if (isAdmin)
+                    {
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle @(area == "Admin" ? "active" : "")" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-gear"></i> @L["Admin"]</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-speedometer2"></i> @L["Dashboard"]</a></li>
+                                @if (canFinance) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Orders" asp-action="Index"><i class="bi bi-receipt"></i> @L["Orders"]</a></li>
+                                }
+                                @if (canCatalogue) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Products" asp-action="Index"><i class="bi bi-box-seam"></i> @L["Products"]</a></li>
+                                <li><a class="dropdown-item js-nav-approvals" asp-area="Admin" asp-controller="Products" asp-action="Approvals"><i class="bi bi-patch-check"></i> @L["Products to approve"] @if (productsToApprove > 0) { <span class="badge rounded-pill text-bg-danger js-approvals-badge">@productsToApprove</span> }</a></li>
+                                }
+                                @if (canCatalogue) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Categories" asp-action="Index"><i class="bi bi-tags"></i> @L["Categories"]</a></li>
+                                }
+                                @if (canCatalogue) {
+                                <li><a class="dropdown-item js-nav-banners" asp-area="Admin" asp-controller="Banners" asp-action="Index"><i class="bi bi-image"></i> @L["Home page banners"]</a></li>
+                                }
+                                @if (canCatalogue) {
+                                <li><a class="dropdown-item js-nav-flash" asp-area="Admin" asp-controller="FlashSales" asp-action="Index"><i class="bi bi-lightning-charge"></i> @L["Flash sales"]</a></li>
+                                }
+                                @if (canCatalogue) {
+                                <li><a class="dropdown-item js-nav-games" asp-area="Admin" asp-controller="Giveaways" asp-action="Index"><i class="bi bi-gift"></i> @L["Store games"]</a></li>
+                                }
+                                @if (canCatalogue) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Delivery" asp-action="Index"><i class="bi bi-truck"></i> @L["Delivery fees"]</a></li>
+                                }
+                                @if (canCatalogue) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Couriers" asp-action="Index"><i class="bi bi-box-seam"></i> @L["Delivery companies"]</a></li>
+                                }
+                                @if (canFinance) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Coupons" asp-action="Index"><i class="bi bi-ticket-perforated"></i> @L["Coupons"]</a></li>
+                                }
+                                @if (canSupport) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Returns" asp-action="Index"><i class="bi bi-arrow-return-left"></i> @L["Returns"]</a></li>
+                                }
+                                @if (canFinance) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Payouts" asp-action="Index"><i class="bi bi-send"></i> @L["Seller payouts"]</a></li>
+                                }
+                                @if (canCatalogue) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Reviews" asp-action="Index"><i class="bi bi-star"></i> @L["Reviews"]</a></li>
+                                }
+                                @if (canSupport || canCatalogue) {
+                                <li><a class="dropdown-item js-nav-questions" asp-area="Admin" asp-controller="Questions" asp-action="Index"><i class="bi bi-question-circle"></i> @L["Product questions"]</a></li>
+                                }
+                                @if (canSupport || canCatalogue) {
+                                <li><a class="dropdown-item js-nav-reports" asp-area="Admin" asp-controller="Reports" asp-action="Index"><i class="bi bi-flag"></i> @L["Reported products"] @if (openReports > 0) { <span class="badge rounded-pill text-bg-danger js-reports-badge">@openReports</span> }</a></li>
+                                }
+                                @if (canSupport) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Support" asp-action="Index"><i class="bi bi-headset"></i> @L["Support chat"] <span class="badge rounded-pill text-bg-danger js-support-unread @(supportUnread > 0 ? "" : "d-none")">@supportUnread</span></a></li>
+                                }
+                                @if (canSupport) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Conversations" asp-action="Index"><i class="bi bi-chat-dots"></i> @L["Chats"]</a></li>
+                                }
+                                @if (canSupport || canFinance) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Users" asp-action="Sellers"><i class="bi bi-shop-window"></i> @L["Sellers"]</a></li>
+                                }
+                                @if (canSupport || canFinance) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Users" asp-action="Buyers"><i class="bi bi-people"></i> @L["Customers"]</a></li>
+                                }
+                                @if (canSupport || canFinance) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Drivers" asp-action="Index"><i class="bi bi-scooter"></i> @L["Drivers"]</a></li>
+                                }
+                                @if (isFullAdmin) {
+                                <li><a class="dropdown-item" asp-area="Admin" asp-controller="Settings" asp-action="Index"><i class="bi bi-gear"></i> @L["Settings"]</a></li>
+                                }
+                                @if (isFullAdmin) {
+                                <li><a class="dropdown-item js-nav-team" asp-area="Admin" asp-controller="Team" asp-action="Index"><i class="bi bi-person-gear"></i> @L["Team & access"]</a></li>
+                                }
+                                @if (isFullAdmin) {
+                                <li><a class="dropdown-item js-nav-activity" asp-area="Admin" asp-controller="Activity" asp-action="Index"><i class="bi bi-journal-text"></i> @L["Activity log"]</a></li>
+                                }
+                            </ul>
+                        </li>
+                    }
+                </ul>
+                <ul class="navbar-nav align-items-lg-center">
+                    @if (isBuyer || isSeller || isDriver)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link position-relative me-2" asp-area="" asp-controller="Messages" asp-action="Index" aria-label="@L["Messages"]" title="@L["Messages"]">
+                                <i class="bi bi-chat-dots fs-5"></i>
+                                <span class="badge rounded-pill text-bg-danger cart-badge js-unread @(unread == 0 ? "d-none" : "")">@unread</span>
+                            </a>
+                        </li>
+                    }
+                    @if (isBuyer)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link position-relative me-2 js-wish-link" asp-area="" asp-controller="Wishlist" asp-action="Index" aria-label="@L["Wishlist"]" title="@L["Wishlist"]">
+                                <i class="bi bi-heart fs-5"></i>
+                                <span class="badge rounded-pill text-bg-danger cart-badge js-wish-count @(wishCount == 0 ? "d-none" : "")">@wishCount</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link position-relative me-2" asp-area="" asp-controller="Cart" asp-action="Index" aria-label="@L["Cart"]">
+                                <i class="bi bi-cart3 fs-5"></i>
+                                <span class="badge rounded-pill text-bg-warning cart-badge js-cart-count @(cartCount == 0 ? "d-none" : "")">@cartCount</span>
+                            </a>
+                        </li>
+                    }
+                    @{
+                        var currentCulture = System.Globalization.CultureInfo.CurrentUICulture;
+                        var currentLang = Languages.All.FirstOrDefault(l => l.Culture == currentCulture.Name || l.Culture == currentCulture.Parent.Name);
+                        if (currentLang.Culture is null) { currentLang = Languages.All[0]; }
+                        var here = Context.Request.Path + Context.Request.QueryString;
+                    }
+                    <li class="nav-item dropdown me-lg-1">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="@L["Language"]" id="langMenu">
+                            <i class="bi bi-translate"></i> @currentLang.Short
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            @foreach (var lang in Languages.All)
+                            {
+                                <li>
+                                    <form asp-area="" asp-controller="Language" asp-action="Set" method="post">
+                                        <input type="hidden" name="culture" value="@lang.Culture" />
+                                        <input type="hidden" name="returnUrl" value="@here" />
+                                        <button type="submit" class="dropdown-item @(lang.Culture == currentLang.Culture ? "active" : "")" lang="@lang.Culture" data-lang="@lang.Culture">@lang.Native</button>
+                                    </form>
+                                </li>
+                            }
+                        </ul>
+                    </li>
+                    <partial name="_LoginPartial" />
+                </ul>
+            </div>
+        </div>
+    </nav>
+</header>
+<main class="container py-4">
+    <partial name="_Alerts" />
+    @RenderBody()
+</main>
+<footer class="border-top bg-light py-3 mt-auto">
+    <div class="container d-flex flex-wrap justify-content-between small text-muted gap-2">
+        <span>&copy; @DateTime.UtcNow.Year @Store.Value.StoreName</span>
+        <span>
+            <a class="text-muted" asp-area="" asp-controller="Account" asp-action="Register" asp-route-seller="true">@L["Sell on {0}", Store.Value.StoreName]</a>
+            &middot; @L["Delivery to all provinces of Cambodia"]
+            &middot; <a class="text-muted" asp-area="" asp-controller="Guide" asp-action="Index"><i class="bi bi-play-btn"></i> @L["Guide videos"]</a>
+        </span>
+    </div>
+</footer>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    window.i18n = {
+        added: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Added to cart"].Value)),
+        inStock: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["In stock"].Value)),
+        onlyLeft: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Only {0} left"].Value)),
+        viewCart: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["View cart"].Value)),
+        confirm: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Are you sure?"].Value)),
+        live: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Live"].Value)),
+        reconnecting: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Reconnecting…"].Value)),
+        orderPlaced: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["New order"].Value)),
+        orderPaid: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Order paid"].Value)),
+        orderShipped: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Item shipped"].Value)),
+        orderDelivered: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Order delivered"].Value)),
+        orderCancelled: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Order cancelled"].Value)),
+        newMessage: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["New message"].Value)),
+        jobUpdate: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Deliveries updated"].Value)),
+        orderUpdated: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Order updated"].Value)),
+        sending: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Sending…"].Value)),
+        today: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Today"].Value))
+    };
+</script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@if (signedIn)
+{
+    <script src="~/lib/signalr/signalr.min.js"></script>
+    <script src="~/js/live.js" asp-append-version="true"></script>
+}
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

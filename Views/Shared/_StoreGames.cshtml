@@ -1,0 +1,26 @@
+@model string
+@inject OnlineStore.Data.ApplicationDbContext Db
+@using Microsoft.EntityFrameworkCore
+@{
+    var now = DateTime.UtcNow;
+    var live = await Db.Giveaways.AsNoTracking()
+        .Where(g => g.SellerId == Model && g.Status == GiveawayStatus.Approved && g.StartsAtUtc <= now && g.EndsAtUtc > now)
+        .OrderBy(g => g.EndsAtUtc).Take(2).ToListAsync();
+    var compact = ViewData["Compact"] is true;
+}
+@foreach (var g in live)
+{
+    var wheel = g.Kind == GiveawayKind.SpinWheel;
+    if (compact)
+    {
+        <div class="mt-2 small js-store-game"><a class="text-decoration-none" asp-area="" asp-controller="Games" asp-action="Details" asp-route-id="@g.GiveawayId"><span class="badge text-bg-warning"><i class="bi bi-gift"></i> @g.Kind.Localized(L)</span> @g.Title – @(wheel ? L["order to get a spin"] : L["order to enter"])</a></div>
+    }
+    else
+    {
+        <a class="game-hero d-flex flex-wrap justify-content-between align-items-center gap-2 rounded-4 px-4 py-3 mb-3 text-white text-decoration-none shadow-sm js-store-game" asp-area="" asp-controller="Games" asp-action="Details" asp-route-id="@g.GiveawayId">
+            <div><div class="small opacity-75"><i class="bi bi-@(wheel ? "life-preserver" : "trophy")"></i> @g.Kind.Localized(L)</div><div class="fw-bold">@g.Title</div>
+                <div class="small opacity-75">@(wheel ? L["Every delivered order gives you one spin."] : L["Every delivered order is one entry."])</div></div>
+            <div class="text-end"><div class="small opacity-75">@L["Ends in"]</div><div class="fw-bold font-monospace" data-countdown="@g.EndsAtUtc.ToString("o")">…</div></div>
+        </a>
+    }
+}

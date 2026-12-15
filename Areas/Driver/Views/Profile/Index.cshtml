@@ -1,0 +1,21 @@
+@model ApplicationUser
+@{ ViewData["Title"] = L["Vehicle & provinces"].Value; var mine = Model.DriverProvinceList; }
+<div class="row justify-content-center"><div class="col-lg-7">
+<h1 class="h3 mb-3"><i class="bi bi-scooter"></i> @L["Vehicle & provinces"]</h1>
+<form asp-action="Index" method="post" class="card card-body shadow-sm">
+    <div class="row g-3 mb-3">
+        <div class="col-sm-6"><label class="form-label" for="vehicleType">@L["Vehicle"]</label>
+            <select id="vehicleType" name="vehicleType" class="form-select">@foreach (var v in Enum.GetValues<VehicleType>()) { <option value="@v" selected="@(Model.VehicleType == v)">@v.Localized(L)</option> }</select></div>
+        <div class="col-sm-6"><label class="form-label" for="vehiclePlate">@L["Plate number"]</label><input id="vehiclePlate" name="vehiclePlate" value="@Model.VehiclePlate" class="form-control text-uppercase" maxlength="20" required /></div>
+    </div>
+    <label class="form-label">@L["Provinces you deliver in"]</label>
+    <div class="row row-cols-2 row-cols-md-3 g-1 mb-3">
+        @foreach (var pv in Provinces.All)
+        {
+            <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="provinces" value="@pv" id="p-@pv.Replace(" ", "")" checked="@mine.Contains(pv)" /><label class="form-check-label" for="p-@pv.Replace(" ", "")">@L[pv]</label></div></div>
+        }
+    </div>
+    <div class="form-text mb-3">@L["Your name and phone number are in My Profile. Buyers and sellers see them when you take a delivery."]</div>
+    <div><button class="btn btn-primary">@L["Save"]</button></div>
+</form>
+</div></div>

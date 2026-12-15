@@ -1,0 +1,125 @@
+@model ProfileViewModel
+@inject Microsoft.Extensions.Options.IOptions<OnlineStore.Services.TelegramSettings> Telegram
+@{ ViewData["Title"] = L["My Profile"].Value; }
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="h3 mb-3">@L["My Profile"]</h1>
+        <form asp-action="Profile" method="post" class="card card-body shadow-sm">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" disabled /></div>
+            <div class="row g-3 mb-3">
+                <div class="col-sm-7"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" /><span asp-validation-for="FullName" class="text-danger small"></span></div>
+                <div class="col-sm-5"><label asp-for="PhoneNumber" class="form-label"></label><input asp-for="PhoneNumber" class="form-control" /><span asp-validation-for="PhoneNumber" class="text-danger small"></span></div>
+            </div>
+            <div class="mb-3"><label asp-for="Address" class="form-label"></label><textarea asp-for="Address" class="form-control" rows="2"></textarea></div>
+            <div class="mb-3"><label asp-for="Province" class="form-label"></label>
+                <select asp-for="Province" class="form-select"><option value="">@L["Choose…"]</option>@foreach (var pv in Provinces.All) { <option value="@pv">@L[pv]</option> }</select>
+                <div class="form-text">@L["Used to show delivery fees and filled in at checkout."]</div></div>
+            @if (Model.IsBuyer)
+            {
+                <div class="form-check form-switch mb-3"><input asp-for="CartReminders" class="form-check-input js-cart-reminders" role="switch" /><label asp-for="CartReminders" class="form-check-label"></label></div>
+                <div class="form-check form-switch mb-3"><input asp-for="PriceAlerts" class="form-check-input js-price-alerts" role="switch" /><label asp-for="PriceAlerts" class="form-check-label"></label></div>
+            }
+            @if (Model.IsSeller)
+            {
+                <input type="hidden" asp-for="IsSeller" />
+                <h2 class="h6 mt-2">@L["Store"]</h2>
+                <div class="mb-3"><label asp-for="StoreName" class="form-label"></label><input asp-for="StoreName" class="form-control" /><span asp-validation-for="StoreName" class="text-danger small"></span></div>
+                <div class="mb-3"><label asp-for="StoreDescription" class="form-label"></label><textarea asp-for="StoreDescription" class="form-control" rows="3"></textarea></div>
+            }
+            <button class="btn btn-primary">@L["Save changes"]</button>
+        </form>
+        @if (Telegram.Value.Enabled)
+        {
+            var connected = ViewData["TelegramConnected"] as bool? == true;
+            var link = TempData["TelegramLink"] as string;
+            <div class="card card-body shadow-sm mt-3 js-telegram" id="telegram" data-status-url="@Url.Action("Status", "TelegramAccount")">
+                <h2 class="h6"><i class="bi bi-telegram text-primary"></i> @L["Telegram notifications"]</h2>
+                @if (connected)
+                {
+                    <div class="text-success mb-2 js-telegram-connected"><i class="bi bi-check-circle-fill"></i> @L["Connected. Your notifications also come to Telegram."]</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <form asp-controller="TelegramAccount" asp-action="Test" method="post"><button class="btn btn-sm btn-outline-primary js-telegram-test">@L["Send a test message"]</button></form>
+                        <form asp-controller="TelegramAccount" asp-action="Disconnect" method="post"><button class="btn btn-sm btn-outline-danger js-telegram-disconnect">@L["Turn off"]</button></form>
+                    </div>
+                }
+                else if (link is not null)
+                {
+                    <p class="small mb-2">@L["1. Open our bot in Telegram. 2. Press Start. This page updates by itself when it is done. The link works for 30 minutes."]</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-primary js-telegram-open" href="@link" target="_blank" rel="noopener"><i class="bi bi-telegram"></i> @L["Open Telegram"]</a>
+                        @if (Telegram.Value.IsSimulator)
+                        {
+                            <form asp-controller="TelegramAccount" asp-action="SimulateStart" method="post"><button class="btn btn-outline-secondary js-telegram-simulate">@L["Simulate pressing Start (test mode)"]</button></form>
+                        }
+                    </div>
+                    <script>
+                        (() => { const box = document.querySelector(".js-telegram"); let n = 0;
+                          const t = setInterval(async () => { if (++n > 400) return clearInterval(t);
+                            try { const j = await (await fetch(box.dataset.statusUrl)).json(); if (j.connected) { clearInterval(t); location.reload(); } } catch { } }, 3000); })();
+                    </script>
+                }
+                else
+                {
+                    <p class="small text-muted mb-2">@L["Get order updates, payments and messages about your account in Telegram, as well as by e-mail."]</p>
+                    <form asp-controller="TelegramAccount" asp-action="Connect" method="post"><button class="btn btn-primary js-telegram-connect"><i class="bi bi-telegram"></i> @L["Connect Telegram"]</button></form>
+                }
+            </div>
+        }
+        @{
+            var twoOn = ViewData["TwoFactorEnabled"] as bool? == true;
+            var twoRequired = ViewData["TwoFactorRequired"] as bool? == true;
+            var hasPassword = ViewData["HasPassword"] as bool? == true;
+            var logins = ViewData["Logins"] as IList<Microsoft.AspNetCore.Identity.UserLoginInfo> ?? [];
+            var providers = ViewData["Providers"] as List<Microsoft.AspNetCore.Authentication.AuthenticationScheme> ?? [];
+        }
+        <div class="card card-body shadow-sm mt-3 js-2fa-card" id="security">
+            <h2 class="h6"><i class="bi bi-shield-lock"></i> @L["Two-step login"]</h2>
+            @if (twoOn)
+            {
+                <div class="text-success mb-2 js-2fa-status-on"><i class="bi bi-check-circle-fill"></i> @L["On. When you log in, we ask for a code from your authenticator app."]</div>
+                <div><a class="btn btn-sm btn-outline-primary" asp-controller="TwoFactor" asp-action="Index">@L["Manage"]</a></div>
+            }
+            else
+            {
+                <p class="small @(twoRequired ? "text-danger" : "text-muted") mb-2 js-2fa-status-off">@(twoRequired
+                    ? L["Your account must use two-step login. Turn it on to open your dashboard."]
+                    : L["Off. Protect your account with a code from your phone as well as your password."])</p>
+                <div><a class="btn btn-sm btn-primary js-2fa-turn-on" asp-controller="TwoFactor" asp-action="Setup">@L["Turn on two-step login"]</a></div>
+            }
+        </div>
+        @if (providers.Count > 0)
+        {
+            <div class="card card-body shadow-sm mt-3 js-logins" id="logins">
+                <h2 class="h6"><i class="bi bi-box-arrow-in-right"></i> @L["Log in with Google or Facebook"]</h2>
+                <ul class="list-group list-group-flush">
+                    @foreach (var p in providers)
+                    {
+                        var login = logins.FirstOrDefault(l => l.LoginProvider == p.Name);
+                        var google = p.Name == "Google";
+                        <li class="list-group-item px-0 d-flex align-items-center gap-2 js-login-@p.Name.ToLowerInvariant()">
+                            <i class="bi @(google ? "bi-google text-danger" : "bi-facebook text-primary") fs-5"></i>
+                            <span class="flex-grow-1">@(p.DisplayName ?? p.Name)
+                                @if (login is not null) { <span class="badge text-bg-success ms-1 js-login-connected">@L["Connected"]</span> }</span>
+                            @if (login is null)
+                            {
+                                <form asp-action="LinkLogin" method="post"><input type="hidden" name="provider" value="@p.Name" /><button class="btn btn-sm btn-outline-primary js-login-connect">@L["Connect"]</button></form>
+                            }
+                            else if (hasPassword || logins.Count > 1)
+                            {
+                                <form asp-action="RemoveLogin" method="post" class="js-confirm" data-confirm="@L["Stop logging in with {0}?", p.DisplayName ?? p.Name]">
+                                    <input type="hidden" name="provider" value="@login.LoginProvider" /><input type="hidden" name="providerKey" value="@login.ProviderKey" />
+                                    <button class="btn btn-sm btn-outline-danger js-login-remove">@L["Remove"]</button></form>
+                            }
+                        </li>
+                    }
+                </ul>
+                @if (!hasPassword)
+                {
+                    <p class="small text-muted mb-0 mt-2 js-no-password">@L["Your account has no password. To also log in with your e-mail and a password, use \"Forgot your password?\" on the log-in page."]</p>
+                }
+            </div>
+        }
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

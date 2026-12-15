@@ -1,0 +1,25 @@
+@model List<Order>
+@{
+    ViewData["Title"] = L["My Orders"].Value;
+    var current = ViewData["Status"] as OrderStatus?;
+}
+<h1 class="h3 mb-3"><i class="bi bi-receipt"></i> @L["My orders"]</h1>
+<ul class="nav nav-pills mb-3 flex-wrap">
+    <li class="nav-item"><a class="nav-link @(current is null ? "active" : "")" asp-action="Index">@L["All"]</a></li>
+    @foreach (var s in Enum.GetValues<OrderStatus>())
+    {
+        <li class="nav-item"><a class="nav-link @(current == s ? "active" : "")" asp-action="Index" asp-route-status="@s">@s.Localized(L)</a></li>
+    }
+</ul>
+@if (!Model.Any() && current is null)
+{
+    <div class="text-center text-muted py-5 card shadow-sm">
+        <i class="bi bi-bag display-4"></i>
+        <p class="mt-2">@L["You haven't ordered anything yet."]</p>
+        <div><a class="btn btn-primary" asp-controller="Products" asp-action="Index">@L["Start shopping"]</a></div>
+    </div>
+}
+else
+{
+    <div class="card shadow-sm" data-live-region="orders"><partial name="_OrderTable" model="Model" /></div>
+}

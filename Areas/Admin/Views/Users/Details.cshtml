@@ -1,0 +1,173 @@
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Auth
+@model ApplicationUser
+@{
+    var isSeller = ViewData["IsSeller"] as bool? ?? false;
+    var isLocked = ViewData["IsLocked"] as bool? ?? false;
+    var orders = ViewData["Orders"] as List<Order> ?? [];
+    var products = ViewData["Products"] as List<Product> ?? [];
+    var guide = ViewData["Guide"] as OnlineStore.Services.GuideStatus;
+    ViewData["Title"] = isSeller ? Model.StoreName : Model.FullName;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0">@(isSeller ? Model.StoreName : Model.FullName)
+        @if (isSeller) { <partial name="_Badge" model="Model.SellerStatus" /> }
+        @if (isLocked) { <span class="badge text-bg-danger fs-6 align-middle">@L["Locked"]</span> }
+    </h1>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" asp-action="@(isSeller ? "Sellers" : "Buyers")"><i class="bi bi-arrow-left"></i> @L["Back"]</a>
+        @if (isSeller)
+        {
+            if (Model.SellerStatus != SellerStatus.Approved)
+            {
+                <form asp-action="SetSellerStatus" asp-route-id="@Model.Id" asp-route-status="@SellerStatus.Approved" method="post">
+                    <button class="btn btn-success"><i class="bi bi-check-lg"></i> @L["Approve store"]</button>
+                </form>
+            }
+            if (Model.SellerStatus == SellerStatus.Approved)
+            {
+                <form asp-action="SetSellerStatus" asp-route-id="@Model.Id" asp-route-status="@SellerStatus.Suspended" method="post" class="js-confirm" data-confirm="@L["Suspend this store? All its products will be hidden from buyers."]">
+                    <button class="btn btn-warning"><i class="bi bi-slash-circle"></i> @L["Suspend store"]</button>
+                </form>
+            }
+        }
+        @if (isSeller)
+        {
+            <a class="btn btn-outline-primary js-admin-message" asp-controller="Support" asp-action="Start" asp-route-id="@Model.Id"><i class="bi bi-chat-dots"></i> @L["Message"]</a>
+        }
+        <form asp-action="ToggleLock" asp-route-id="@Model.Id" method="post" class="js-confirm" data-confirm="@(isLocked ? L["Unlock this account?"] : L["Lock this account? The user is signed out and cannot log in."])">
+            <button class="btn @(isLocked ? "btn-success" : "btn-outline-danger")"><i class="bi bi-@(isLocked ? "unlock" : "lock")"></i> @(isLocked ? L["Unlock account"] : L["Lock account"])</button>
+        </form>
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">@L["Profile"]</div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><i class="bi bi-person"></i> @Model.FullName</li>
+                <li class="list-group-item js-admin-email"><i class="bi bi-envelope"></i> @Model.Email
+                    @if (Model.EmailConfirmed) { <span class="badge text-bg-success">@L["Confirmed"]</span> }
+                    else
+                    {
+                        <span class="badge text-bg-warning js-admin-unconfirmed">@L["Not confirmed"]</span>
+                        <form asp-action="ConfirmEmail" asp-route-id="@Model.Id" method="post" class="d-inline js-confirm" data-confirm="@L["Mark this e-mail address as confirmed? Only do this if you are sure it belongs to this person."]">
+                            <button class="btn btn-link btn-sm p-0 js-admin-confirm-email">@L["Mark as confirmed"]</button></form>
+                    }
+                </li>
+                <li class="list-group-item js-admin-2fa"><i class="bi bi-shield-lock"></i> @L["Two-step login"]:
+                    @if (Model.TwoFactorEnabled)
+                    {
+                        <span class="badge text-bg-success">@L["On"]</span>
+                        <form asp-action="ResetTwoFactor" asp-route-id="@Model.Id" method="post" class="d-inline js-confirm" data-confirm="@L["Turn off two-step login for this person? Only do this after checking who they are, e.g. when they lost their phone."]">
+                            <button class="btn btn-link btn-sm p-0 js-admin-reset-2fa">@L["Turn off"]</button></form>
+                    }
+                    else { <span class="badge text-bg-secondary">@L["Off"]</span> }
+                </li>
+                @if (ViewData["Logins"] is IList<Microsoft.AspNetCore.Identity.UserLoginInfo> { Count: > 0 } logins)
+                {
+                    <li class="list-group-item"><i class="bi bi-box-arrow-in-right"></i> @L["Logs in with"]: @string.Join(", ", logins.Select(l => l.ProviderDisplayName ?? l.LoginProvider))</li>
+                }
+                <li class="list-group-item"><i class="bi bi-telephone"></i> @(Model.PhoneNumber ?? "—")</li>
+                <li class="list-group-item"><i class="bi bi-geo-alt"></i> @(Model.Address ?? "—")</li>
+                <li class="list-group-item"><i class="bi bi-calendar-plus"></i> @L["Joined {0}", Model.CreatedAtUtc.ToLocalTime().ToDate()]</li>
+                @if (isSeller && !string.IsNullOrEmpty(Model.StoreDescription)) { <li class="list-group-item small">@Model.StoreDescription</li> }
+                @if (isSeller)
+                {
+                    <li class="list-group-item">
+                        <form asp-action="SetCommission" asp-route-id="@Model.Id" method="post" class="d-flex align-items-end gap-2">
+                            <div class="flex-grow-1"><label class="form-label small mb-1" for="commissionPercent">@L["Commission (%)"]</label>
+                                <input id="commissionPercent" name="commissionPercent" type="number" min="0" max="100" step="0.01" class="form-control form-control-sm" value="@Model.CommissionPercent?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" placeholder="@L["Default {0}%", ((decimal)ViewData["DefaultCommission"]!).ToString("0.##")]" /></div>
+                            <button class="btn btn-sm btn-outline-primary">@L["Save"]</button>
+                        </form>
+                        @if (!string.IsNullOrEmpty(Model.PayoutAccountNumber)) { <div class="small text-muted mt-2"><i class="bi bi-bank"></i> @Model.PayoutBankName &middot; @Model.PayoutAccountName &middot; <span class="font-monospace">@Model.PayoutAccountNumber</span></div> }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        @if (!isSeller && ViewData["Points"] is int points)
+        {
+            var history = ViewData["PointsHistory"] as List<PointsTransaction> ?? [];
+            <div class="card shadow-sm mb-4 js-admin-points">
+                <div class="card-header fw-semibold d-flex justify-content-between"><span><i class="bi bi-gem"></i> @L["Loyalty points"]</span><span class="js-admin-points-balance">@points</span></div>
+                <div class="card-body">
+                    @if ((await Auth.AuthorizeAsync(User, StaffPolicies.Finance)).Succeeded)
+                    {
+                        <form asp-action="AdjustPoints" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end mb-3">
+                            <div class="col-sm-3"><label class="form-label small mb-0" for="points">@L["Points (+ or -)"]</label><input class="form-control form-control-sm" type="number" id="points" name="points" required /></div>
+                            <div class="col-sm-6"><label class="form-label small mb-0" for="note">@L["Reason (the buyer sees it)"]</label><input class="form-control form-control-sm" id="note" name="note" maxlength="200" required /></div>
+                            <div class="col-sm-3"><button class="btn btn-sm btn-outline-primary w-100 js-points-adjust">@L["Change points"]</button></div>
+                        </form>
+                    }
+                    @if (history.Count > 0)
+                    {
+                        <ul class="list-unstyled small mb-0">
+                        @foreach (var t in history)
+                        {
+                            <li class="d-flex justify-content-between border-bottom py-1"><span>@t.CreatedAtUtc.ToLocalTime().ToDateTime() · @t.Reason.Localized(L) @if (!string.IsNullOrEmpty(t.Note)) { <span class="text-muted">· @t.Note</span> }</span>
+                                <span class="@(t.Points >= 0 ? "text-success" : "text-danger")">@(t.Points > 0 ? "+" : "")@t.Points</span></li>
+                        }
+                        </ul>
+                    }
+                </div>
+            </div>
+        }
+        @if (isSeller)
+        {
+            var allowed = OnlineStore.Services.StorePayments.Allowed(Model);
+            var enabled = OnlineStore.Services.StorePayments.Enabled(Model);
+            <div class="card shadow-sm mb-4 js-store-rules">
+                <div class="card-header fw-semibold"><i class="bi bi-sliders"></i> @L["Store rules"]</div>
+                <form asp-action="SetStoreRules" asp-route-id="@Model.Id" method="post" class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label" for="maxProductPhotos">@L["Photos per product"]</label>
+                            <select id="maxProductPhotos" name="maxProductPhotos" class="form-select">
+                                <option value="">@L["Marketplace setting ({0})", ViewData["DefaultPhotos"]!]</option>
+                                @for (var n = 1; n <= MarketplaceSetting.PhotoLimitMax; n++)
+                                {
+                                    <option value="@n" selected="@(Model.MaxProductPhotos == n)">@n</option>
+                                }
+                            </select>
+                            <div class="form-text">@L["Photos already saved stay; only new uploads are limited."]</div>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="form-label">@L["Payment methods this store can take"]</div>
+                            @foreach (var pm in OnlineStore.Services.StorePayments.All)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="allowedMethods" value="@pm" id="pm-@pm" checked="@allowed.Contains(pm)" />
+                                    <label class="form-check-label" for="pm-@pm">@pm.Localized(L)
+                                        @if (allowed.Contains(pm) && !enabled.Contains(pm)) { <span class="badge text-bg-secondary">@L["Switched off by the seller"]</span> }
+                                    </label>
+                                </div>
+                            }
+                            <div class="form-text">@L["The seller can switch off methods you allow, but cannot switch on others. A cart with several stores can only use the methods all of them take."]</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary mt-3"><i class="bi bi-check-lg"></i> @L["Save store rules"]</button>
+                </form>
+            </div>
+            <partial name="_GuideStatus" model="guide" />
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header fw-semibold">@L["Products ({0})", products.Count]</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var p in products)
+                    {
+                        <li class="list-group-item d-flex justify-content-between"><span>@p.ProductName <small class="text-muted">&middot; @L[p.Category?.CategoryName ?? ""]</small></span>
+                            <span>@p.Price.Money() &middot; stock @p.Stock @if (!p.IsActive) { <span class="badge text-bg-secondary">@L["Hidden"]</span> }</span></li>
+                    }
+                    @if (!products.Any()) { <li class="list-group-item text-muted">@L["No products yet."]</li> }
+                </ul>
+            </div>
+        }
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">@(isSeller ? L["Orders with this seller's items (latest 20)"] : L["Orders (latest 20)"])</div>
+            @{ ViewData["DetailsArea"] = "Admin"; ViewData["ShowBuyer"] = isSeller; }
+            <partial name="_OrderTable" model="orders" view-data="ViewData" />
+        </div>
+    </div>
+</div>

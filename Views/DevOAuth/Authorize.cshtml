@@ -1,0 +1,22 @@
+@{ ViewData["Title"] = L["Test sign-in"].Value; var provider = ViewData["Provider"] as string; }
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm border-warning">
+            <div class="card-body p-4">
+                <div class="badge text-bg-warning mb-2">@L["Test mode"]</div>
+                <h1 class="h4 mb-2"><i class="bi @(provider == "Google" ? "bi-google" : "bi-facebook")"></i> @L["Pretend to log in with {0}", provider ?? ""]</h1>
+                <p class="small text-muted">@L["This page stands in for {0} while the site runs in development. Type any e-mail address; with real keys, the real {0} page opens instead.", provider ?? ""]</p>
+                <form method="post" class="js-sim-oauth">
+                    <input type="hidden" name="redirectUri" value="@ViewData["RedirectUri"]" />
+                    <input type="hidden" name="state" value="@ViewData["State"]" />
+                    <div class="mb-2"><label class="form-label" for="simEmail">@L["Email"]</label><input class="form-control" id="simEmail" name="email" type="email" required value="dara.google@example.com" /></div>
+                    <div class="mb-3"><label class="form-label" for="simName">@L["Full Name"]</label><input class="form-control" id="simName" name="name" value="Dara Sok" /></div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary flex-grow-1 js-sim-continue">@L["Continue"]</button>
+                        <button class="btn btn-outline-secondary js-sim-cancel" name="cancel" value="true" formnovalidate>@L["Cancel"]</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

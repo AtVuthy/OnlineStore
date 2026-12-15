@@ -1,0 +1,38 @@
+@model List<CouponRow>
+@{
+    var isSeller = (bool)ViewData["IsSeller"]!;
+    ViewData["Title"] = (isSeller ? L["My coupons"] : L["Marketplace coupons"]).Value;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0"><i class="bi bi-ticket-perforated"></i> @ViewData["Title"]</h1>
+    <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg"></i> @L["New coupon"]</a>
+</div>
+<p class="text-muted small">@(isSeller
+    ? L["Your coupons only discount your own products, and the discount is taken from your earnings."]
+    : L["Marketplace coupons discount every product. The marketplace pays the discount; sellers still earn their full price."])</p>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light"><tr><th>@L["Code"]</th><th>@L["Discount"]</th><th>@L["Minimum spend"]</th><th>@L["Valid"]</th><th class="text-center">@L["Used"]</th><th>@L["Status"]</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var (c, uses) in Model)
+            {
+                var expired = c.EndsAtUtc <= DateTime.UtcNow;
+                <tr>
+                    <td><span class="font-monospace fw-semibold">@c.Code</span>@if (!string.IsNullOrEmpty(c.Description)) { <br /><small class="text-muted">@c.Description</small> }</td>
+                    <td>@(c.Type == CouponType.Percent ? $"{c.Value:0.##}%" : c.Value.Money())@if (c.MaxDiscount is { } max) { <small class="text-muted"> (@L["max {0}", max.Money()])</small> }</td>
+                    <td>@(c.MinSubtotal > 0 ? c.MinSubtotal.Money() : "—")</td>
+                    <td class="small">@(c.StartsAtUtc?.ToLocalTime().ToDate() ?? "…") – @(c.EndsAtUtc?.ToLocalTime().AddDays(-1).ToDate() ?? "…")</td>
+                    <td class="text-center">@uses@(c.UsageLimit is { } lim ? $" / {lim}" : "")</td>
+                    <td>@if (!c.IsActive) { <span class="badge text-bg-secondary">@L["Off"]</span> } else if (expired) { <span class="badge text-bg-secondary">@L["Expired"]</span> } else { <span class="badge text-bg-success">@L["Active"]</span> }</td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@c.CouponId"><i class="bi bi-pencil"></i></a>
+                        <form asp-action="Delete" asp-route-id="@c.CouponId" method="post" class="d-inline js-confirm"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Any()) { <tr><td colspan="7" class="text-muted text-center py-4">@L["No coupons yet."]</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>

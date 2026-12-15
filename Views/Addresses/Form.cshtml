@@ -1,0 +1,32 @@
+@model SavedAddress
+@{
+    var isEdit = Model.SavedAddressId > 0;
+    ViewData["Title"] = isEdit ? L["Edit address"].Value : L["Add address"].Value;
+}
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+<form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? Model.SavedAddressId : null)" method="post" class="card card-body shadow-sm" style="max-width:44rem">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="row g-3">
+        <div class="col-sm-6"><label asp-for="Label" class="form-label"></label><input asp-for="Label" class="form-control" placeholder="@L["e.g. Home, Work, Mum's house"]" list="addrLabels" />
+            <datalist id="addrLabels"><option value="@L["Home"]"></option><option value="@L["Work"]"></option></datalist>
+            <span asp-validation-for="Label" class="text-danger small"></span></div>
+        <div class="col-sm-6"></div>
+        <div class="col-sm-7"><label asp-for="RecipientName" class="form-label"></label><input asp-for="RecipientName" class="form-control" autocomplete="name" /><span asp-validation-for="RecipientName" class="text-danger small"></span></div>
+        <div class="col-sm-5"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" autocomplete="tel" /><span asp-validation-for="Phone" class="text-danger small"></span></div>
+        <div class="col-12"><label asp-for="ShippingAddress" class="form-label"></label><textarea asp-for="ShippingAddress" class="form-control" rows="2" autocomplete="street-address"></textarea><span asp-validation-for="ShippingAddress" class="text-danger small"></span></div>
+        <div class="col-sm-6"><label asp-for="Province" class="form-label"></label>
+            <select asp-for="Province" class="form-select">
+                <option value="">@L["Choose…"]</option>
+                @foreach (var pv in Provinces.All) { <option value="@pv">@L[pv]</option> }
+            </select>
+            <span asp-validation-for="Province" class="text-danger small"></span></div>
+        <div class="col-12"><label asp-for="Notes" class="form-label"></label><input asp-for="Notes" class="form-control" placeholder="@L["Landmark, house colour, floor..."]" /></div>
+        <div class="col-12"><partial name="_MapPicker" model="@(new MapPickerModel(L["Pin on the map (optional)"], L["Tap the map or drag the pin to the door. It helps the driver find it."], Model.Latitude, Model.Longitude))" /></div>
+        <div class="col-12"><div class="form-check"><input asp-for="IsDefault" class="form-check-input" /><label asp-for="IsDefault" class="form-check-label"></label></div></div>
+    </div>
+    <div class="mt-3 d-flex gap-2">
+        <button class="btn btn-warning js-address-save">@L["Save"]</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">@L["Cancel"]</a>
+    </div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

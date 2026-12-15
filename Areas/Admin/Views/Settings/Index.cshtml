@@ -1,0 +1,141 @@
+@model OnlineStore.Areas.Admin.Controllers.SettingsPageViewModel
+@{
+    ViewData["Title"] = L["Settings"].Value;
+    var s = Model.Settings;
+    string RoleTitle(string r) => r switch { "Seller" => L["Sellers"].Value, "Driver" => L["Drivers"].Value, _ => L["Customers"].Value };
+    string LangName(string l) => l switch { "km" => "ខ្មែរ", "zh" => "中文", _ => "English" };
+}
+<h1 class="h3 mb-3"><i class="bi bi-gear"></i> @L["Settings"]</h1>
+<form asp-action="Save" method="post" class="js-settings-form">
+    <div class="card shadow-sm mb-4">
+        <div class="card-header fw-semibold"><i class="bi bi-images"></i> @L["Product photos"]</div>
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-sm-4 col-md-3">
+                    <label class="form-label" for="maxProductPhotos">@L["Photos per product"]</label>
+                    <select id="maxProductPhotos" name="maxProductPhotos" class="form-select">
+                        @for (var n = 1; n <= MarketplaceSetting.PhotoLimitMax; n++) { <option value="@n" selected="@(s.MaxProductPhotos == n)">@n</option> }
+                    </select>
+                </div>
+                <div class="col">
+                    <div class="form-text">@L["How many photos a seller can attach to one product. Photos already saved stay; only new uploads are limited."]</div>
+                    <div class="form-text">@L["A store can have its own limit: Sellers → open the store → Store rules. Stores with their own limit: {0}.", Model.StoresWithOwnPhotoLimit]</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card shadow-sm mb-4">
+        <div class="card-header fw-semibold"><i class="bi bi-credit-card"></i> @L["Payment methods per store"]</div>
+        <div class="card-body small">
+            @L["Which payment methods each store can take is set on the store's page (Sellers → open the store → Store rules). Sellers can switch off methods you allow. Stores with their own payment rules: {0}.", Model.StoresWithPaymentRules]
+            <a asp-controller="Users" asp-action="Sellers">@L["Sellers"] →</a>
+        </div>
+    </div>
+    <div class="card shadow-sm mb-4">
+        <div class="card-header fw-semibold"><i class="bi bi-play-btn"></i> @L["Guide videos"]</div>
+        <div class="card-body">
+            <p class="small text-muted">@L["People who must watch their guide cannot start work until they have watched it to the end: sellers cannot use the Seller Center, drivers cannot take jobs, buyers cannot check out."]</p>
+            @foreach (var g in Model.Guides)
+            {
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" name="@(g.Role.ToLowerInvariant())GuideRequired" id="req-@g.Role" value="true" checked="@g.Required" />
+                    <label class="form-check-label" for="req-@g.Role">@L["{0} must watch their guide", RoleTitle(g.Role)]</label>
+                </div>
+            }
+        </div>
+    </div>
+    <button class="btn btn-primary mb-4 js-settings-save"><i class="bi bi-check-lg"></i> @L["Save settings"]</button>
+</form>
+
+<form asp-action="SaveLoyalty" method="post" class="card shadow-sm mb-4 js-loyalty-form">
+    <div class="card-header fw-semibold"><i class="bi bi-gem"></i> @L["Loyalty points and invite rewards"]</div>
+    <div class="card-body">
+        <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" id="loyaltyEnabled" name="loyaltyEnabled" value="true" checked="@Model.Settings.LoyaltyEnabled" /><label class="form-check-label" for="loyaltyEnabled">@L["Loyalty points are on"]</label></div>
+        <div class="row g-3">
+            <div class="col-sm-4"><label class="form-label" for="pointsPerDollar">@L["Points per $1 spent"]</label><input class="form-control" type="number" id="pointsPerDollar" name="pointsPerDollar" min="0" max="100" value="@Model.Settings.PointsPerDollar" /></div>
+            <div class="col-sm-4"><label class="form-label" for="pointsForOneDollar">@L["Points for $1 off"]</label><input class="form-control" type="number" id="pointsForOneDollar" name="pointsForOneDollar" min="1" max="100000" value="@Model.Settings.PointsForOneDollar" /></div>
+            <div class="col-sm-4"><label class="form-label" for="maxRedeemPercent">@L["Points can pay up to (% of items)"]</label><input class="form-control" type="number" id="maxRedeemPercent" name="maxRedeemPercent" min="1" max="100" value="@Model.Settings.MaxRedeemPercent" /></div>
+            <div class="col-sm-4"><label class="form-label" for="referralBonusPoints">@L["Invite bonus (points each)"]</label><input class="form-control" type="number" id="referralBonusPoints" name="referralBonusPoints" min="0" max="100000" value="@Model.Settings.ReferralBonusPoints" /></div>
+            <div class="col-sm-4"><label class="form-label" for="referralMinOrder">@L["Smallest first order for the bonus ($)"]</label><input class="form-control" type="number" step="0.01" id="referralMinOrder" name="referralMinOrder" min="0" value="@Model.Settings.ReferralMinOrder.ToString(System.Globalization.CultureInfo.InvariantCulture)" /></div>
+        </div>
+        <div class="form-text mt-2">@L["The discount from points is paid by the marketplace, so stores still earn their full price. Points are earned when items are delivered."]</div>
+        <button class="btn btn-primary mt-3 js-loyalty-save"><i class="bi bi-check-lg"></i> @L["Save loyalty settings"]</button>
+    </div>
+</form>
+
+<form asp-action="SaveShopRules" method="post" class="card shadow-sm mb-4 js-shop-rules-form">
+    <div class="card-header fw-semibold"><i class="bi bi-patch-check"></i> @L["New products and cart reminders"]</div>
+    <div class="card-body">
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="requireProductApproval" name="requireProductApproval" value="true" checked="@Model.Settings.RequireProductApproval" /><label class="form-check-label" for="requireProductApproval">@L["New products need approval"]</label></div>
+        <div class="form-text mb-3">@L["When this is on, a new product from a store is shown to buyers only after someone with the Catalogue role approves it under Products to approve. Products already on sale are not affected."]</div>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="cartRemindersEnabled" name="cartRemindersEnabled" value="true" checked="@Model.Settings.CartRemindersEnabled" /><label class="form-check-label" for="cartRemindersEnabled">@L["Cart reminder e-mails are on"]</label></div>
+        <div class="row g-3 mt-0">
+            <div class="col-sm-4"><label class="form-label" for="cartReminderHours">@L["Send the reminder after (hours)"]</label><input class="form-control" type="number" id="cartReminderHours" name="cartReminderHours" min="1" max="168" value="@Model.Settings.CartReminderHours" /></div>
+        </div>
+        <div class="form-text mt-2">@L["A buyer who leaves items in the cart gets one e-mail after this time. A store can add a small coupon to it (Seller Center → Cart reminder). Buyers can switch the e-mails off in My Profile."]</div>
+        <button class="btn btn-primary mt-3 js-shop-rules-save"><i class="bi bi-check-lg"></i> @L["Save"]</button>
+    </div>
+</form>
+
+<form asp-action="SaveRiel" method="post" class="card shadow-sm mb-4 js-riel-form">
+    <div class="card-header fw-semibold"><i class="bi bi-cash-coin"></i> @L["Prices in Riel"]</div>
+    <div class="card-body">
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="showRielPrices" name="showRielPrices" value="true" checked="@Model.Settings.ShowRielPrices" /><label class="form-check-label" for="showRielPrices">@L["Show prices in Riel too"]</label></div>
+        <div class="row g-3 mt-0">
+            <div class="col-sm-4"><label class="form-label" for="rielPerDollar">@L["Riel for 1 US dollar"]</label><input class="form-control" type="number" id="rielPerDollar" name="rielPerDollar" min="@MarketplaceSetting.RielRateMin" max="@MarketplaceSetting.RielRateMax" value="@Model.Settings.RielPerDollar" /></div>
+        </div>
+        <div class="form-text mt-2">@L["Buyers see the Riel price under the $ price on products, the cart, checkout and their orders, rounded to 100 Riel. It is only a guide: orders are still charged in US dollars. Update the rate when the market rate changes."]</div>
+        <button class="btn btn-primary mt-3 js-riel-save"><i class="bi bi-check-lg"></i> @L["Save"]</button>
+    </div>
+</form>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header fw-semibold"><i class="bi bi-collection-play"></i> @L["Guide videos per role"]</div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>@L["Role"]</th><th>@L["Watched"]</th><th>@L["Videos"]</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var g in Model.Guides)
+            {
+                <tr class="js-guide-row" data-role="@g.Role">
+                    <td><strong>@RoleTitle(g.Role)</strong><br />
+                        @if (g.Required) { <span class="badge text-bg-warning">@L["Required"]</span> } else { <span class="badge text-bg-secondary">@L["Optional"]</span> }
+                    </td>
+                    <td class="text-nowrap"><span class="js-guide-count">@g.Watched / @g.Members</span><br />
+                        <a class="small" asp-action="Watched" asp-route-role="@g.Role" asp-route-missing="true">@L["Who has not watched"]</a></td>
+                    <td>
+                        @foreach (var (lang, v) in g.Videos)
+                        {
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span class="badge text-bg-light border" style="min-width:4.5rem">@LangName(lang)</span>
+                                @if (string.IsNullOrEmpty(v.Url)) { <span class="text-danger small">@L["Missing"]</span> }
+                                else { <a class="small" href="@v.Url" target="_blank" rel="noopener">@L["Play"]</a> }
+                                <span class="small text-muted">@(v.Uploaded ? L["Your upload"] : L["Original"])</span>
+                                <form asp-action="UploadGuide" method="post" enctype="multipart/form-data" class="d-flex gap-1 js-guide-upload">
+                                    <input type="hidden" name="role" value="@g.Role" /><input type="hidden" name="lang" value="@lang" />
+                                    <input type="file" name="video" accept="video/mp4" class="form-control form-control-sm" style="max-width:14rem" required aria-label="@L["Replace video"]" />
+                                    <button class="btn btn-sm btn-outline-primary">@L["Replace"]</button>
+                                </form>
+                                @if (v.Uploaded)
+                                {
+                                    <form asp-action="RemoveGuide" method="post" class="js-confirm" data-confirm="@L["Remove your upload and use the original guide again?"]">
+                                        <input type="hidden" name="role" value="@g.Role" /><input type="hidden" name="lang" value="@lang" />
+                                        <button class="btn btn-sm btn-link text-danger p-0">@L["Use original"]</button>
+                                    </form>
+                                }
+                            </div>
+                        }
+                    </td>
+                    <td>
+                        <form asp-action="AskToRewatch" method="post" class="js-confirm" data-confirm="@L["Ask everyone with this role to watch the guide again?"]">
+                            <input type="hidden" name="role" value="@g.Role" />
+                            <button class="btn btn-sm btn-outline-warning text-nowrap js-rewatch"><i class="bi bi-arrow-repeat"></i> @L["Ask everyone to watch again"]</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer small text-muted">@L["MP4 (H.264) videos up to 100 MB. If a language has no video, the English one is shown."]</div>
+</div>

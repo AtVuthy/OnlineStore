@@ -1,0 +1,132 @@
+@inject Microsoft.Extensions.Options.IOptions<StoreSettings> Store
+@model ProductSearchViewModel
+@{
+    ViewData["Title"] = Model.Seller?.StoreName ?? L["Shop"].Value;
+    if (Model.Seller is not null)
+    {
+        ViewData["OgDescription"] = string.IsNullOrWhiteSpace(Model.Seller.StoreDescription) ? L["Shop {0} on {1}.", Model.Seller.StoreName ?? "", Store.Value.StoreName].Value : Model.Seller.StoreDescription;
+        ViewData["OgImage"] = Model.Results.FirstOrDefault(p => p.ImageUrl is not null)?.ImageUrl;
+    }
+    var results = Model.Results!;
+    var currentCategory = Model.Categories.FirstOrDefault(c => c.CategoryId == Model.CategoryId);
+}
+@if (Model.Seller is not null)
+{
+    <div class="card card-body shadow-sm mb-4 d-flex flex-row align-items-center gap-3">
+        <i class="bi bi-shop-window display-6 text-warning"></i>
+        <div>
+            <h1 class="h4 mb-0">@Model.Seller.StoreName</h1>
+            <div class="text-muted small">@Model.Seller.StoreDescription</div>
+        </div>
+        <div class="ms-auto"><partial name="_FollowButton" model="Model.Seller.Id" /></div>
+    </div>
+    @if (Model.Seller.ClosedUntilToday is { } back)
+    {
+        <div class="alert alert-warning js-holiday-alert"><i class="bi bi-moon-stars"></i> @L["{0} is on holiday until {1}. You can order again from {2}.", Model.Seller.StoreName ?? "", back.ToDate(), back.AddDays(1).ToDate()]
+            @if (!string.IsNullOrEmpty(Model.Seller.HolidayMessage)) { <div class="small mt-1 fst-italic js-holiday-note">“@Model.Seller.HolidayMessage”</div> }</div>
+    }
+    <partial name="_StoreGames" model="Model.SellerId" />
+}
+@if (Model.FlashSale is { } fs)
+{
+    ViewData["Title"] = fs.Name;
+    <div class="flash-hero rounded-4 p-4 mb-4 text-white shadow js-flash-hero">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="small text-uppercase fw-semibold opacity-75"><i class="bi bi-lightning-charge-fill"></i> @L["Flash sale"]</div>
+                <h1 class="h3 fw-bold mb-1">@fs.Name <span class="badge text-bg-light text-danger">-@fs.DiscountPercent%</span></h1>
+                @if (!string.IsNullOrEmpty(fs.Description)) { <div class="opacity-75">@fs.Description</div> }
+            </div>
+            <div class="text-center">
+                @if (fs.IsRunning) { <div class="small opacity-75">@L["Ends in"]</div><div class="fs-3 fw-bold font-monospace js-flash-timer" data-countdown="@fs.EndsAtUtc.ToString("o")">…</div> }
+                else if (fs.IsUpcoming) { <div class="small opacity-75">@L["Starts in"]</div><div class="fs-3 fw-bold font-monospace js-flash-timer" data-countdown="@fs.StartsAtUtc.ToString("o")">…</div> }
+                else { <div class="fs-5 fw-bold js-flash-over">@L["This sale is over"]</div> }
+            </div>
+        </div>
+    </div>
+}
+@if (Model.CorrectedSearch is not null)
+{
+    <div class="alert alert-info js-did-you-mean">
+        @L["No results for “{0}”. Showing results for “{1}” instead.", Model.Search ?? "", Model.CorrectedSearch]
+        <a class="alert-link js-search-exact" asp-action="Index" asp-route-search="@Model.Search" asp-route-exact="true">@L["Search only for “{0}”", Model.Search ?? ""]</a>
+    </div>
+}
+<div class="row g-4">
+    <aside class="col-lg-3">
+        <form method="get" class="card card-body shadow-sm">
+            <h5 class="mb-3"><i class="bi bi-sliders"></i> @L["Filters"]</h5>
+            @if (!string.IsNullOrEmpty(Model.SellerId)) { <input type="hidden" name="sellerId" value="@Model.SellerId" /> }
+            @if (Model.FlashSaleId is not null) { <input type="hidden" name="flashSaleId" value="@Model.FlashSaleId" /> }
+            <div class="mb-2">
+                <label class="form-label small" for="search">@L["Search"]</label>
+                <input id="search" name="search" value="@Model.Search" class="form-control" placeholder="@L["Product or store"]" />
+            </div>
+            <div class="mb-2">
+                <label class="form-label small" for="categoryId">@L["Category"]</label>
+                <select id="categoryId" name="categoryId" class="form-select">
+                    <option value="">@L["All categories"]</option>
+                    @foreach (var c in Model.Categories)
+                    {
+                        <option value="@c.CategoryId" selected="@(Model.CategoryId == c.CategoryId)">@L[c.CategoryName]</option>
+                    }
+                </select>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label small" for="minPrice">@L["Min $"]</label><input type="number" min="0" step="0.01" id="minPrice" name="minPrice" value="@Model.MinPrice" class="form-control" /></div>
+                <div class="col-6"><label class="form-label small" for="maxPrice">@L["Max $"]</label><input type="number" min="0" step="0.01" id="maxPrice" name="maxPrice" value="@Model.MaxPrice" class="form-control" /></div>
+            </div>
+            <label class="form-label small" for="minRating">@L["Customer rating"]</label>
+            <select id="minRating" name="minRating" class="form-select form-select-sm mb-2">
+                <option value="">@L["Any rating"]</option>
+                @foreach (var r in new[] { 4, 3, 2 })
+                {
+                    <option value="@r" selected="@(Model.MinRating == r)">@L["{0}★ & up", r]</option>
+                }
+            </select>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="inStock" name="inStock" value="true" checked="@Model.InStock" />
+                <label class="form-check-label" for="inStock">@L["In stock only"]</label>
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input js-filter-sale" type="checkbox" id="onSale" name="onSale" value="true" checked="@Model.OnSale" />
+                <label class="form-check-label" for="onSale"><i class="bi bi-tag text-danger"></i> @L["On sale"]</label>
+            </div>
+            <input type="hidden" name="sort" value="@Model.Sort" />
+            <button class="btn btn-primary w-100"><i class="bi bi-search"></i> @L["Apply"]</button>
+            <a asp-action="Index" class="btn btn-link btn-sm mt-1">@L["Clear filters"]</a>
+        </form>
+    </aside>
+    <section class="col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+                <h1 class="h4 mb-0">@(currentCategory is not null ? L[currentCategory.CategoryName] : Model.FlashSale is not null ? L["Products in this sale"] : string.IsNullOrWhiteSpace(Model.Search) ? L["All products"] : L["Results for \"{0}\"", Model.CorrectedSearch ?? Model.Search])</h1>
+                <small class="text-muted">@L["{0} product(s)", results.TotalCount]</small>
+            </div>
+            <form method="get" class="d-flex align-items-center gap-2">
+                @foreach (var kv in Context.Request.Query.Where(q => q.Key is not ("sort" or "page")))
+                {
+                    <input type="hidden" name="@kv.Key" value="@kv.Value" />
+                }
+                <label class="small text-muted text-nowrap" for="sort">@L["Sort by"]</label>
+                <select id="sort" name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+                    @foreach (var (val, text) in new[] { ("newest", L["Newest"].Value), ("popular", L["Best selling"].Value), ("price", L["Price: low to high"].Value), ("price_desc", L["Price: high to low"].Value), ("rating", L["Top rated"].Value), ("name", L["Name"].Value) })
+                    {
+                        <option value="@val" selected="@(Model.Sort == val)">@text</option>
+                    }
+                </select>
+            </form>
+        </div>
+        <div class="row row-cols-2 row-cols-md-3 g-3">
+            @foreach (var p in results)
+            {
+                <div class="col"><partial name="_ProductCard" model="p" /></div>
+            }
+        </div>
+        @if (!results.Any())
+        {
+            <div class="text-center text-muted py-5"><i class="bi bi-search display-4"></i><p class="mt-2">@L["No products match your search."]</p></div>
+        }
+        <div class="mt-4"><partial name="_Pager" model="(results.PageIndex, results.TotalPages)" /></div>
+    </section>
+</div>

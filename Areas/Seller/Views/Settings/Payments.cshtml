@@ -1,0 +1,37 @@
+@{
+    ViewData["Title"] = L["Payment methods"].Value;
+    var allowed = (HashSet<PaymentMethod>)ViewData["Allowed"]!;
+    var enabled = (HashSet<PaymentMethod>)ViewData["Enabled"]!;
+    var photoLimit = (int)ViewData["PhotoLimit"]!;
+}
+<h1 class="h3 mb-3"><i class="bi bi-credit-card"></i> @L["Payment methods"]</h1>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form asp-action="Payments" method="post" class="card shadow-sm">
+            <div class="card-body">
+                <p class="text-muted small">@L["Choose how buyers can pay for your products. The marketplace decides which methods your store can use; you can switch any of them off."]</p>
+                @foreach (var pm in OnlineStore.Services.StorePayments.All)
+                {
+                    var ok = allowed.Contains(pm);
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" role="switch" name="enabled" value="@pm" id="pm-@pm" checked="@(ok && enabled.Contains(pm))" disabled="@(!ok)" />
+                        <label class="form-check-label @(ok ? "" : "text-muted")" for="pm-@pm">@pm.Localized(L)
+                            @if (!ok) { <span class="badge text-bg-light border">@L["Not allowed by the marketplace"]</span> }
+                        </label>
+                    </div>
+                }
+                <div class="form-text">@L["When a buyer orders from several stores at once, only the methods all those stores take can be used."]</div>
+            </div>
+            <div class="card-footer"><button class="btn btn-primary js-save-payments"><i class="bi bi-check-lg"></i> @L["Save"]</button></div>
+        </form>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">@L["Rules for your store"]</div>
+            <ul class="list-group list-group-flush small">
+                <li class="list-group-item js-photo-limit"><i class="bi bi-images"></i> @(photoLimit == 1 ? L["1 photo per product"] : L["Up to {0} photos per product", photoLimit])</li>
+                <li class="list-group-item"><i class="bi bi-headset"></i> @L["Need another payment method or more photos?"] <a asp-area="" asp-controller="Messages" asp-action="Support">@L["Chat with the marketplace"]</a></li>
+            </ul>
+        </div>
+    </div>
+</div>

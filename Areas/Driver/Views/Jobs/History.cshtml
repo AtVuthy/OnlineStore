@@ -1,0 +1,18 @@
+@model List<DeliveryJob>
+@{ ViewData["Title"] = L["Delivery history"].Value; }
+<h1 class="h3 mb-3"><i class="bi bi-clock-history"></i> @L["Delivery history"]</h1>
+<div class="card shadow-sm">
+    <ul class="list-group list-group-flush">
+        @foreach (var j in Model)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span><span class="font-monospace">@j.Order?.OrderNumber</span> &middot; @j.Seller?.StoreName &rarr; @L[j.Province]<br />
+                    <small class="text-muted">@((j.DeliveredAtUtc ?? j.CancelledAtUtc)?.ToLocalTime().ToDateTime())@if (j.CashCollected > 0) { <span> &middot; @L["cash {0}", j.CashCollected.Money()] @(j.CashSettledAtUtc is null ? L["(not handed in)"] : L["(handed in)"])</span> }</small></span>
+                <span class="text-end">@(j.Status == JobStatus.Delivered ? j.Fee.Money() : "") <br /><span class="badge @(j.Status == JobStatus.Delivered ? "text-bg-success" : "text-bg-secondary")">@j.Status.Localized(L)</span>
+                    @if (j.DriverRating is { } st) { <br /><partial name="_Stars" model="(decimal)st" /> }
+                    @if (!string.IsNullOrEmpty(j.DriverRatingComment)) { <br /><small class="fst-italic">“@j.DriverRatingComment”</small> }</span>
+            </li>
+        }
+        @if (!Model.Any()) { <li class="list-group-item text-muted">@L["No deliveries yet."]</li> }
+    </ul>
+</div>

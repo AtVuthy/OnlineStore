@@ -1,0 +1,75 @@
+@model EarningsSummary
+@{
+    ViewData["Title"] = L["Earnings & payouts"].Value;
+    var user = (ApplicationUser)ViewData["User"]!;
+    var s = (StoreSettings)ViewData["Settings"]!;
+    var rate = (decimal)ViewData["Rate"]!;
+    var hasBank = !string.IsNullOrWhiteSpace(user.PayoutAccountNumber);
+    var open = Model.Payouts.Any(p => p.Status == PayoutStatus.Requested);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+    <h1 class="h3 mb-0"><i class="bi bi-wallet2"></i> @L["Earnings & payouts"]</h1>
+    <div class="d-flex gap-2">
+        <partial name="_ExportBox" model='new ExportBox(Url.Action("Export", "Orders")!, L["Export my sales"], Css: "js-export-sales")' />
+        <partial name="_ExportBox" model='new ExportBox(Url.Action("ExportPayouts")!, L["Export payouts"], Css: "js-export-payouts")' />
+    </div>
+</div>
+<p class="text-muted small">@L["You earn the item price minus a {0}% marketplace commission (and minus your own coupons). Sales can be paid out {1} days after delivery once the buyer has paid.", rate.ToString("0.##"), s.PayoutHoldDays]</p>
+<div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
+    @foreach (var (label, value, icon, css, cls) in new[] {
+        (L["Available"].Value, Model.Available, "wallet2", "success", "js-available"),
+        (L["Pending"].Value, Model.Pending, "hourglass-split", "warning", "js-pending"),
+        (L["Requested"].Value, Model.Requested, "send", "info", "js-requested"),
+        (L["Paid out"].Value, Model.PaidOut, "bank", "dark", "js-paid-out") })
+    {
+        <div class="col"><div class="card stat-card shadow-sm h-100 border-0" style="border-left: 4px solid var(--bs-@css) !important"><div class="card-body">
+            <div class="text-muted small">@label</div>
+            <div class="d-flex justify-content-between align-items-center"><span class="fs-4 fw-bold @cls">@value.Money()</span><i class="bi bi-@icon fs-4 text-@css"></i></div>
+        </div></div></div>
+    }
+</div>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold"><i class="bi bi-send"></i> @L["Request a payout"]</div>
+            <div class="card-body">
+                @if (open) { <p class="small mb-0">@L["Your payout request is being processed."]</p> }
+                else if (!hasBank) { <p class="small text-danger mb-0">@L["Add your bank account below first."]</p> }
+                else if (Model.Available < s.MinimumPayout) { <p class="small text-muted mb-0">@L["You need at least {0} available to request a payout.", s.MinimumPayout.Money()]</p> }
+                else
+                {
+                    <form asp-action="RequestPayout" method="post" class="js-confirm" data-confirm="@L["Request a payout of {0} to {1}?", Model.Available.Money(), user.PayoutAccountNumber ?? ""]">
+                        <button class="btn btn-success w-100 js-request-payout"><i class="bi bi-send"></i> @L["Request {0}", Model.Available.Money()]</button>
+                    </form>
+                }
+            </div>
+        </div>
+        <form asp-action="SaveBank" method="post" class="card shadow-sm">
+            <div class="card-header fw-semibold"><i class="bi bi-bank"></i> @L["Payout account"]</div>
+            <div class="card-body">
+                <div class="mb-2"><label class="form-label small" for="bankName">@L["Bank"]</label><input id="bankName" name="bankName" class="form-control" maxlength="100" value="@user.PayoutBankName" placeholder="ABA Bank" /></div>
+                <div class="mb-2"><label class="form-label small" for="accountName">@L["Account name"]</label><input id="accountName" name="accountName" class="form-control" maxlength="100" value="@user.PayoutAccountName" /></div>
+                <div class="mb-3"><label class="form-label small" for="accountNumber">@L["Account number"]</label><input id="accountNumber" name="accountNumber" class="form-control font-monospace" maxlength="50" value="@user.PayoutAccountNumber" /></div>
+                <button class="btn btn-outline-primary btn-sm">@L["Save"]</button>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold">@L["Payout history"]</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var p in Model.Payouts)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>@p.RequestedAtUtc.ToLocalTime().ToDate() &middot; @p.BankName @p.AccountNumber
+                            @if (!string.IsNullOrEmpty(p.Note)) { <br /><small class="text-muted">@(p.Status == PayoutStatus.Paid ? L["Reference"] : L["Reason"]): @p.Note</small> }</span>
+                        <span class="text-end"><strong>@p.Amount.Money()</strong><br /><span class="badge @(p.Status == PayoutStatus.Paid ? "text-bg-success" : p.Status == PayoutStatus.Requested ? "text-bg-info" : "text-bg-secondary")">@p.Status.Localized(L)</span></span>
+                    </li>
+                }
+                @if (!Model.Payouts.Any()) { <li class="list-group-item text-muted">@L["No payouts yet."]</li> }
+            </ul>
+        </div>
+        @await Html.PartialAsync("_EarningLines", (L["Available for payout"].Value, Model.AvailableLines))
+        @await Html.PartialAsync("_EarningLines", (L["Not payable yet"].Value, Model.PendingLines))
+    </div>
+</div>

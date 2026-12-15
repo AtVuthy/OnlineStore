@@ -1,0 +1,55 @@
+@model FlashSale
+@{
+    var isEdit = Model.FlashSaleId > 0;
+    ViewData["Title"] = isEdit ? Model.Name : L["New flash sale"].Value;
+    var locked = isEdit && Model.IsOver;
+}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <h1 class="h3 mb-3"><i class="bi bi-lightning-charge"></i> @ViewData["Title"]</h1>
+        <form asp-action="Save" method="post" class="card card-body shadow-sm js-flash-form">
+            @if (isEdit) { <input type="hidden" name="id" value="@Model.FlashSaleId" /> }
+            <fieldset disabled="@locked">
+            <div class="mb-3"><label class="form-label" for="name">@L["Name"]</label><input class="form-control" id="name" name="name" value="@Model.Name" maxlength="100" required placeholder="@L["e.g. Khmer New Year sale"]" /></div>
+            <div class="mb-3"><label class="form-label" for="description">@L["Description"]</label><textarea class="form-control" id="description" name="description" rows="2" maxlength="500">@Model.Description</textarea></div>
+            <div class="mb-3"><label class="form-label" for="discountPercent">@L["Discount (%)"]</label><input class="form-control" type="number" id="discountPercent" name="discountPercent" value="@Model.DiscountPercent" min="@FlashSale.MinPercent" max="@FlashSale.MaxPercent" required /></div>
+            <div class="row g-2 mb-3">
+                <div class="col-sm-6"><label class="form-label" for="startsAt">@L["Starts"]</label><input class="form-control" type="datetime-local" id="startsAt" name="startsAt" value="@Model.StartsAtUtc.ToLocalTime().ToString("yyyy-MM-ddTHH:mm")" required /></div>
+                <div class="col-sm-6"><label class="form-label" for="endsAt">@L["Ends"]</label><input class="form-control" type="datetime-local" id="endsAt" name="endsAt" value="@Model.EndsAtUtc.ToLocalTime().ToString("yyyy-MM-ddTHH:mm")" required /></div>
+            </div>
+            <div class="form-text mb-3">@L["At most {0} days. Stores are told by e-mail when you create it.", FlashSale.MaxDays]</div>
+            <button class="btn btn-primary js-flash-save"><i class="bi bi-save"></i> @L["Save"]</button>
+            </fieldset>
+        </form>
+        @if (isEdit)
+        {
+            <form asp-action="Delete" asp-route-id="@Model.FlashSaleId" method="post" class="mt-3 js-confirm" data-confirm="@L["Delete this flash sale? Its products go back to their normal price."]">
+                <button class="btn btn-sm btn-outline-danger js-flash-delete"><i class="bi bi-trash"></i> @L["Delete flash sale"]</button>
+            </form>
+        }
+    </div>
+    @if (isEdit)
+    {
+    <div class="col-lg-7">
+        <h2 class="h5 mb-3">@L["Products in this sale"] <span class="badge text-bg-light border js-flash-products-count">@Model.Products.Count</span>
+            <a class="small ms-2" asp-area="" asp-controller="Products" asp-action="Index" asp-route-flashSaleId="@Model.FlashSaleId" target="_blank">@L["See the sale page"]</a></h2>
+        @if (Model.Products.Count == 0) { <div class="alert alert-light border">@L["No store has added products yet."]</div> }
+        <ul class="list-group">
+        @foreach (var p in Model.Products.OrderBy(p => p.Seller?.StoreName).ThenBy(p => p.ProductName))
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center js-flash-product" data-product="@p.ProductId">
+                <div><a asp-area="" asp-controller="Products" asp-action="Details" asp-route-id="@p.ProductId" target="_blank">@p.ProductName</a>
+                    <div class="small text-muted">@p.Seller?.StoreName &middot; <del>@p.Price.Money()</del> <span class="text-danger">@p.SalePrice?.Money()</span></div></div>
+                @if (!Model.IsOver)
+                {
+                    <form asp-action="RemoveProduct" method="post" class="js-confirm" data-confirm="@L["Take this product out of the flash sale?"]">
+                        <input type="hidden" name="id" value="@Model.FlashSaleId" /><input type="hidden" name="productId" value="@p.ProductId" />
+                        <button class="btn btn-sm btn-outline-danger js-flash-remove"><i class="bi bi-x-lg"></i> @L["Take out"]</button>
+                    </form>
+                }
+            </li>
+        }
+        </ul>
+    </div>
+    }
+</div>

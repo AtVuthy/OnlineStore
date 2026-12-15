@@ -1,0 +1,26 @@
+@model List<ApplicationUser>
+@{
+    var role = (string)ViewData["Role"]!;
+    var missing = (bool)ViewData["Missing"]!;
+    var roleTitle = role switch { "Seller" => L["Sellers"], "Driver" => L["Drivers"], _ => L["Customers"] };
+    ViewData["Title"] = roleTitle.Value;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0">@roleTitle: @(missing ? L["not watched the guide"] : L["watched the guide"])</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-left"></i> @L["Back"]</a>
+        <a class="btn btn-outline-primary" asp-action="Watched" asp-route-role="@role" asp-route-missing="@(!missing)">@(missing ? L["Show who watched"] : L["Show who has not watched"])</a>
+    </div>
+</div>
+<div class="card shadow-sm">
+    <ul class="list-group list-group-flush js-watched-list">
+        @foreach (var u in Model)
+        {
+            <li class="list-group-item d-flex justify-content-between">
+                <span>@(role == "Seller" && !string.IsNullOrEmpty(u.StoreName) ? u.StoreName : u.FullName) <small class="text-muted">@u.Email</small></span>
+                @if (!missing && u.GuideWatchedAtUtc is { } at) { <small class="text-muted">@at.ToLocalTime().ToDateTime()</small> }
+            </li>
+        }
+        @if (!Model.Any()) { <li class="list-group-item text-muted">@L["Nobody."]</li> }
+    </ul>
+</div>

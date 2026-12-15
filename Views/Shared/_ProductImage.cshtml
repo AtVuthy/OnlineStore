@@ -1,0 +1,9 @@
+@model Product
+@if (!string.IsNullOrEmpty(Model.ImageUrl))
+{
+    <img src="@Model.ImageUrl" class="product-img" alt="@Model.ProductName" loading="lazy" />
+}
+else
+{
+    <div class="product-img product-img-placeholder d-flex align-items-center justify-content-center"><i class="bi bi-@(Model.Category?.Icon ?? "box-seam")"></i></div>
+}

@@ -1,0 +1,27 @@
+@model CartViewModel
+@* One delivery line per store: each store ships separately and sets its own price per province. *@
+@if (Model.Deliveries.Count <= 1)
+{
+    var d = Model.Deliveries.FirstOrDefault();
+    <li class="list-group-item d-flex justify-content-between js-delivery-row">
+        <span>@L["Delivery"]@if (Model.Province is not null) { <small class="text-muted"> &middot; @L[Model.Province]</small> }</span>
+        <span class="js-delivery-fee">@(Model.DeliveryFee == 0 ? L["Free"].Value : Model.DeliveryFee.Money())</span>
+    </li>
+    @if (d?.MoreForFree is { } more) { <li class="list-group-item small text-muted py-1">@L["Add {0} more from {1} for free delivery.", more.Money(), d.StoreName ?? ""]</li> }
+}
+else
+{
+    <li class="list-group-item">
+        <div class="d-flex justify-content-between"><span>@L["Delivery"]@if (Model.Province is not null) { <small class="text-muted"> &middot; @L[Model.Province]</small> }</span><span class="fw-semibold js-delivery-fee">@(Model.DeliveryFee == 0 ? L["Free"].Value : Model.DeliveryFee.Money())</span></div>
+        @foreach (var d in Model.Deliveries)
+        {
+            <div class="d-flex justify-content-between small text-muted js-delivery-row"><span><i class="bi bi-truck"></i> @d.StoreName</span><span>@(d.Fee == 0 ? L["Free"].Value : d.Fee.Money())</span></div>
+            @if (d.MoreForFree is { } more) { <div class="small text-success ms-3">@L["Add {0} more from {1} for free delivery.", more.Money(), d.StoreName ?? ""]</div> }
+        }
+        <div class="small text-muted mt-1">@L["Each store ships separately and charges its own delivery fee."]</div>
+    </li>
+}
+@if (Model.Province is null && Model.Lines.Any())
+{
+    <li class="list-group-item small text-warning-emphasis bg-warning-subtle">@L["Delivery fees depend on your province. Choose it at checkout."]</li>
+}

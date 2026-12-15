@@ -1,0 +1,30 @@
+@model PaginatedList<ReturnRequest>
+@{ var showStore = ViewData["ShowStore"] as bool? == true; }
+@if (Model.Count == 0)
+{
+    <div class="card card-body text-center text-muted js-returns-empty">@L["No return requests."]</div>
+}
+else
+{
+    <div class="card shadow-sm"><div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light"><tr><th>@L["Return"]</th><th>@L["Date"]</th><th>@L["Order #"]</th><th>@L["Product"]</th>@if (showStore) { <th>@L["Store"]</th> }<th>@L["Buyer"]</th><th>@L["Problem"]</th><th>@L["Status"]</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var r in Model)
+            {
+                <tr class="js-return-row">
+                    <td class="font-monospace small">@r.ReturnNumber</td>
+                    <td>@r.CreatedAtUtc.ToLocalTime().ToDate()</td>
+                    <td class="font-monospace small">@r.OrderItem?.Order?.OrderNumber</td>
+                    <td>@r.OrderItem?.ProductName <span class="text-muted small">× @r.Quantity</span></td>
+                    @if (showStore) { <td>@r.Seller?.StoreName</td> }
+                    <td>@r.Buyer?.FullName</td>
+                    <td class="small">@r.Reason.Localized(L)</td>
+                    <td><partial name="_Badge" model="r.Status" /></td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@r.ReturnRequestId">@L["Open"]</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div></div>
+}

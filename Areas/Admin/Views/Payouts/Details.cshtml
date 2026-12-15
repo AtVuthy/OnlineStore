@@ -1,0 +1,69 @@
+@model SellerPayout
+@{ ViewData["Title"] = L["Payout to {0}", Model.Seller?.StoreName ?? Model.Seller?.FullName ?? ""].Value; }
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0">@ViewData["Title"] <span class="badge @(Model.Status == PayoutStatus.Paid ? "text-bg-success" : Model.Status == PayoutStatus.Requested ? "text-bg-info" : "text-bg-secondary")">@Model.Status.Localized(L)</span></h1>
+    <a class="btn btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-left"></i> @L["Seller payouts"]</a>
+</div>
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <div class="display-6 fw-bold">@Model.Amount.Money()</div>
+                <div class="mt-2"><i class="bi bi-bank"></i> <strong>@Model.BankName</strong></div>
+                <div>@Model.AccountName</div>
+                <div class="font-monospace fs-5">@Model.AccountNumber</div>
+                <div class="small text-muted mt-2">@L["Requested {0}", Model.RequestedAtUtc.ToLocalTime().ToDateTime()]</div>
+                @if (Model.ProcessedAtUtc.HasValue) { <div class="small text-muted">@Model.Status.Localized(L) @Model.ProcessedAtUtc.Value.ToLocalTime().ToDateTime() &middot; @Model.ProcessedBy</div> }
+                @if (!string.IsNullOrEmpty(Model.Note)) { <div class="small mt-1"><strong>@(Model.Status == PayoutStatus.Paid ? L["Reference"] : L["Reason"]):</strong> @Model.Note</div> }
+            </div>
+        </div>
+        @if (Model.Status == PayoutStatus.Requested)
+        {
+            <form asp-action="MarkPaid" asp-route-id="@Model.PayoutId" method="post" class="card card-body shadow-sm mb-3">
+                <label class="form-label small" for="reference">@L["Transfer the amount to this account, then enter the bank reference:"]</label>
+                <input id="reference" name="reference" class="form-control mb-2" maxlength="300" required />
+                <button class="btn btn-success js-payout-paid"><i class="bi bi-check2-circle"></i> @L["Mark as paid"]</button>
+            </form>
+            <form asp-action="Reject" asp-route-id="@Model.PayoutId" method="post" class="card card-body shadow-sm border-danger">
+                <label class="form-label small" for="reason">@L["Reason (shown to the seller)"]</label>
+                <input id="reason" name="reason" class="form-control mb-2" maxlength="300" required />
+                <button class="btn btn-outline-danger">@L["Reject"]</button>
+            </form>
+        }
+    </div>
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">@L["Sales in this payout"]</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 small">
+                    <thead class="table-light"><tr><th>@L["Order"]</th><th>@L["Item"]</th><th>@L["Delivered"]</th><th class="text-end">@L["Sale"]</th><th class="text-end">@L["Commission"]</th><th class="text-end">@L["Delivery"]</th><th class="text-end">@L["Seller gets"]</th></tr></thead>
+                    <tbody>
+                    @foreach (var i in Model.Items)
+                    {
+                        <tr>
+                            <td><a class="font-monospace" asp-controller="Orders" asp-action="Details" asp-route-id="@i.OrderId">@i.Order?.OrderNumber</a></td>
+                            <td>@i.ProductName &times; @i.Quantity</td>
+                            <td>@i.DeliveredAtUtc?.ToLocalTime().ToDate()</td>
+                            <td class="text-end">@i.LineTotal.Money()</td>
+                            <td class="text-end">@i.CommissionAmount.Money()</td>
+                            <td class="text-end">@{ var dnet = i.DeliveryShare - i.DriverFee; }@(dnet > 0 ? "+" + dnet.Money() : dnet < 0 ? "−" + (-dnet).Money() : "—")</td>
+                            <td class="text-end fw-semibold">@i.SellerEarning.Money()</td>
+                        </tr>
+                    }
+                    @foreach (var j in Model.Jobs)
+                    {
+                        <tr class="js-payout-job">
+                            <td><a class="font-monospace" asp-controller="Orders" asp-action="Details" asp-route-id="@j.OrderId">@j.Order?.OrderNumber</a></td>
+                            <td>@L["Delivery"] &rarr; @L[j.Province]</td>
+                            <td>@j.DeliveredAtUtc?.ToLocalTime().ToDate()</td>
+                            <td class="text-end">—</td><td class="text-end">—</td><td class="text-end">@j.Fee.Money()</td>
+                            <td class="text-end fw-semibold">@j.Fee.Money()</td>
+                        </tr>
+                    }
+                    @if (!Model.Items.Any() && !Model.Jobs.Any()) { <tr><td colspan="7" class="text-muted">@L["The sales were released back to the seller's balance."]</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

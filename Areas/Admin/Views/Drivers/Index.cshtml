@@ -1,0 +1,33 @@
+@model List<OnlineStore.Areas.Admin.Controllers.DriverRow>
+@{ ViewData["Title"] = L["Drivers"].Value; var status = ViewData["Status"] as DriverStatus?; }
+<h1 class="h3 mb-3"><i class="bi bi-scooter"></i> @L["Drivers"]</h1>
+<div class="btn-group btn-group-sm mb-3">
+    <a class="btn @(status is null ? "btn-secondary" : "btn-outline-secondary")" asp-action="Index">@L["All"]</a>
+    @foreach (var s in new[] { DriverStatus.Pending, DriverStatus.Approved, DriverStatus.Suspended })
+    {
+        <a class="btn @(status == s ? "btn-secondary" : "btn-outline-secondary")" asp-action="Index" asp-route-status="@s">@s.Localized(L)</a>
+    }
+</div>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light"><tr><th>@L["Driver"]</th><th>@L["Vehicle"]</th><th>@L["Provinces"]</th><th class="text-center">@L["Delivered"]</th><th>@L["Rating"]</th><th class="text-end">@L["Cash held"]</th><th>@L["Status"]</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var (d, delivered, cash, rating, ratings) in Model)
+            {
+                <tr>
+                    <td>@d.FullName <span class="small text-muted d-block">@d.PhoneNumber &middot; @d.Email</span></td>
+                    <td>@d.VehicleType?.Localized(L) <span class="font-monospace small d-block">@d.VehiclePlate</span></td>
+                    <td class="small">@string.Join(", ", d.DriverProvinceList.Select(p => L[p].Value))</td>
+                    <td class="text-center">@delivered</td>
+                    <td class="text-nowrap js-driver-rating">@if (rating is { } avg) { <partial name="_Stars" model="(decimal)avg" /> <small>@avg.ToString("0.0") (@ratings)</small> } else { <span class="text-muted small">—</span> }</td>
+                    <td class="text-end @(cash > 0 ? "text-danger fw-semibold" : "")">@cash.Money()</td>
+                    <td><partial name="_Badge" model="d.DriverStatus" /> @if (d.DriverOnline) { <span class="badge text-bg-success">@L["Online"]</span> }</td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@d.Id">@L["View"]</a></td>
+                </tr>
+            }
+            @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">@L["No drivers yet."]</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>

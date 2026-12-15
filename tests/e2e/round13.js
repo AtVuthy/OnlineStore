@@ -1,0 +1,164 @@
+// Round 13: prices in Riel, "You looked at these" (recently viewed), store holiday mode.
+// Start the app on a fresh database (no extra settings needed).
+const { chromium, BASE, login, check, summary } = require('./lib');
+const { execSync } = require('child_process');
+const sql = q => execSync(`${__dirname}/sql.sh "${q}"`).toString().trim();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const submit = (p, sel) => Promise.all([p.waitForLoadState('load'), p.click(sel)]);
+const alertText = async p => (await p.locator('.alert').allInnerTexts()).join(' | ');
+const text = async (p, sel) => (await p.locator(sel).count()) ? (await p.locator(sel).first().innerText()).trim() : '';
+const riel = usd => '≈ ' + (Math.round(usd * 4100 / 100) * 100).toLocaleString('en-US') + ' ៛';
+const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };   // yyyy-mm-dd, server = local time
+const clearCart = email => sql(`DELETE ci FROM CartItems ci JOIN Carts c ON c.CartId=ci.CartId JOIN AspNetUsers u ON u.Id=c.BuyerId WHERE u.Email='${email}'`);
+const recentIds = async p => p.locator('.js-recent-item').evaluateAll(els => els.map(e => +e.dataset.product));
+
+(async () => {
+  const b = await chromium.launch();
+  sql("UPDATE AspNetUsers SET SellerGuideWatched=99, DriverGuideWatched=99, BuyerGuideWatched=99");
+  const admin = await login(b, 'admin'); const AP = admin.page; AP.on('dialog', d => d.accept());
+  const seller = await login(b, 'seller'); const SP = seller.page;
+  const buyer = await login(b, 'buyer'); const BP = buyer.page;
+  const anon = await (await b.newContext()).newPage();
+  clearCart('buyer@onlinestore.local');
+
+  console.log('1. Prices in Riel');
+  await AP.goto(BASE + '/Admin/Settings');
+  check(await AP.locator('#showRielPrices').isChecked(), 'Riel prices are on by default');
+  check(await AP.locator('#rielPerDollar').inputValue() === '4100', 'default rate is 4,100 Riel for $1');
+  await anon.goto(BASE + '/Products/Details/1');
+  check(await text(anon, '.js-riel-main') === riel(39.90), `product page shows ${riel(39.90)} under $39.90 (rounded to 100 Riel)`);
+  await anon.goto(BASE + '/Products/Details/5');
+  check(await text(anon, '.js-riel-main') === riel(22.90), 'sale product: Riel follows the sale price');
+  await anon.goto(BASE + '/Products/Details/13');
+  check(await text(anon, '.js-riel-main') === riel(7.50), 'product with options: Riel of the lowest price');
+  await anon.goto(BASE);
+  check(await anon.locator('.product-card .js-riel').count() >= 8, 'home page product cards show Riel');
+  await BP.goto(BASE + '/Products/Details/13');
+  await BP.click('label[for=v-8]');
+  check(await text(BP, '.js-riel-main') === riel(8.50), 'choosing an option with its own price updates the Riel price');
+  await BP.goto(BASE + '/Products/Details/1'); await BP.click('.js-add-to-cart button.btn-warning'); await sleep(800);
+  await BP.goto(BASE + '/Cart');
+  check((await text(BP, '.js-cart-riel')).includes('៛'), 'cart total shows Riel');
+  await BP.goto(BASE + '/Checkout');
+  check((await text(BP, '.js-checkout-riel')).includes('៛'), 'checkout total shows Riel');
+  await BP.goto(BASE + '/Orders/Details/1');
+  check((await BP.content()).includes(riel(51.90).replace('≈ ', '')), 'order page shows the total in Riel');
+  // Admin changes the rate
+  await AP.evaluate(() => document.getElementById('rielPerDollar').removeAttribute('min')); await AP.fill('#rielPerDollar', '500'); await submit(AP, '.js-riel-save');
+  check((await alertText(AP)).includes('The rate must be from 1000 to 10000 Riel.'), 'a rate under 1,000 is refused');
+  await AP.fill('#rielPerDollar', '4000'); await submit(AP, '.js-riel-save');
+  check((await alertText(AP)).includes('Settings saved.'), 'admin saves a new rate (4,000)');
+  await anon.goto(BASE + '/Products/Details/1');
+  check(await text(anon, '.js-riel-main') === '≈ 159,600 ៛', 'product page uses the new rate straight away');
+  await AP.uncheck('#showRielPrices'); await submit(AP, '.js-riel-save');
+  await anon.goto(BASE + '/Products/Details/1');
+  check(await anon.locator('.js-riel').count() === 0, 'switched off: no Riel on the product page');
+  await anon.goto(BASE);
+  check(await anon.locator('.js-riel').count() === 0, 'switched off: no Riel on the home page');
+  await AP.check('#showRielPrices'); await AP.fill('#rielPerDollar', '4100'); await submit(AP, '.js-riel-save');
+  check(sql('SELECT CONCAT(ShowRielPrices, RielPerDollar) FROM MarketplaceSettings') === '14100', 'switched back on with 4,100');
+  clearCart('buyer@onlinestore.local');
+
+  console.log('2. Recently viewed');
+  const guest = await (await b.newContext()).newPage();
+  await guest.goto(BASE);
+  check(await guest.locator('.js-recently-viewed').count() === 0, 'new visitor: no "You looked at these" on the home page');
+  for (const id of [1, 2, 3]) await guest.goto(BASE + '/Products/Details/' + id);
+  await guest.goto(BASE);
+  check(JSON.stringify(await recentIds(guest)) === '[3,2,1]', 'home page lists the products looked at, newest first');
+  await guest.goto(BASE + '/Products/Details/2');
+  check(JSON.stringify(await recentIds(guest)) === '[3,1]', 'product page lists the others (not the product being shown)');
+  await guest.goto(BASE + '/Products/Details/1');
+  await guest.goto(BASE);
+  check(JSON.stringify(await recentIds(guest)) === '[1,2,3]', 'looking at a product again moves it to the front');
+  sql('UPDATE Products SET IsActive=0 WHERE ProductId=2');
+  await guest.goto(BASE);
+  check(JSON.stringify(await recentIds(guest)) === '[1,3]', 'a product taken off sale is left out');
+  sql('UPDATE Products SET IsActive=1 WHERE ProductId=2');
+  for (let id = 1; id <= 12; id++) await guest.goto(BASE + '/Products/Details/' + id);
+  await guest.goto(BASE);
+  check((await recentIds(guest)).length === 8, 'at most 8 products are shown');
+  await guest.goto(BASE + '/Products/Details/99999');
+  await guest.goto(BASE);
+  check((await recentIds(guest))[0] === 12, 'a product that does not exist is not added');
+  await BP.goto(BASE + '/Products/Details/7'); await BP.goto(BASE);
+  check(JSON.stringify(await recentIds(BP)) === '[7,1,13]', 'works for a logged-in buyer too (own list per browser)');
+  await submit(guest, '.js-clear-recent');
+  check(await guest.locator('.js-recently-viewed').count() === 0, '"Clear this list" empties it');
+  const cookie = (await guest.context().cookies()).find(c => c.name === 'recently-viewed');
+  check(!cookie, 'the list cookie is removed');
+
+  console.log('3. Store holiday');
+  await SP.goto(BASE + '/Seller/Dashboard');
+  check(await SP.locator('.js-nav-holiday').count() === 1, 'Seller Center menu has "Store holiday"');
+  await SP.goto(BASE + '/Seller/Settings/Holiday');
+  check(await SP.locator('.js-holiday-open').count() === 1, 'store is open at the start');
+  const save = async (from, until, msg = '') => {
+    await SP.goto(BASE + '/Seller/Settings/Holiday');
+    await SP.evaluate(() => document.querySelectorAll('.js-holiday-form input[type=date]').forEach(i => i.removeAttribute('min')));
+    await SP.fill('#from', from); await SP.fill('#until', until); await SP.fill('#message', msg);
+    await submit(SP, '.js-holiday-save');
+    return alertText(SP);
+  };
+  check((await save(day(3), day(1))).includes('The last day must be on or after the first day.'), 'last day before first day is refused');
+  check((await save(day(-2), day(2))).includes("The first day can't be in the past."), 'a first day in the past is refused');
+  check((await save(day(0), day(60))).includes('A holiday can be at most 60 days.'), 'more than 60 days is refused');
+  check((await save(day(5), day(7))).includes('Holiday saved.'), 'seller plans a holiday next week');
+  check(await SP.locator('.js-holiday-planned').count() === 1, 'seller sees "Holiday planned"');
+  await BP.goto(BASE + '/Products/Details/2');
+  check(await BP.locator('.js-add-to-cart').count() === 1 && await BP.locator('.js-holiday-alert').count() === 0, 'before the holiday starts buyers can still order');
+  await submit(SP, '.js-end-holiday');
+  check(await SP.locator('.js-holiday-open').count() === 1 && sql("SELECT ISNULL(CONVERT(varchar,HolidayFrom),'none') FROM AspNetUsers WHERE Email='seller@onlinestore.local'") === 'none', 'seller cancels the planned holiday');
+  // Buyer has an item from the store in the cart, then the store closes.
+  await BP.goto(BASE + '/Products/Details/2'); await BP.click('.js-add-to-cart button.btn-warning'); await sleep(800);
+  check((await save(day(0), day(3), 'Back after the Water Festival')).includes('Holiday saved.'), 'seller closes the store from today for 4 days, with a note');
+  check(await SP.locator('.js-holiday-now').count() === 1, 'seller sees "Your store is closed until …"');
+  await SP.goto(BASE + '/Seller/Dashboard');
+  check(await SP.locator('.js-dashboard-holiday').count() === 1, 'seller dashboard reminds them the store is closed');
+  await BP.goto(BASE + '/Products/Details/1');
+  const alert = await text(BP, '.js-holiday-alert');
+  check(alert.includes('is on holiday until') && alert.includes('You can order again from'), 'product page: "on holiday until …, order again from …"');
+  check(await text(BP, '.js-holiday-note') === '“Back after the Water Festival”', 'product page shows the seller\'s note');
+  check(await BP.locator('.js-add-to-cart').count() === 0, 'product page: no "Add to cart" while closed');
+  check(await BP.locator('.js-wish').count() >= 1, 'buyers can still save it to the wishlist');
+  await BP.goto(BASE + '/Products?sellerId=' + sql("SELECT Id FROM AspNetUsers WHERE Email='seller@onlinestore.local'"));
+  check(await BP.locator('.js-holiday-alert').count() === 1, 'store page shows the holiday');
+  check(await BP.locator('.js-holiday-badge').count() >= 5, 'product cards show "On holiday until …"');
+  await BP.goto(BASE + '/Cart');
+  check((await text(BP, '.js-line-problem')).includes('is on holiday until'), 'cart: the item already in the cart is marked "on holiday"');
+  check(await BP.locator('button.btn-warning[disabled]').count() === 1, 'cart: checkout is blocked until the item is removed');
+  await BP.goto(BASE + '/Products/Details/7');
+  check(await BP.locator('.js-add-to-cart').count() === 1 && await BP.locator('.js-holiday-alert').count() === 0, 'other stores are not affected');
+  await anon.goto(BASE + '/Products/Details/1');
+  check(await anon.locator('.js-holiday-alert').count() === 1, 'guests see the holiday too');
+  // The holiday is over: the store opens by itself.
+  sql(`UPDATE AspNetUsers SET HolidayFrom='${day(-5)}', HolidayUntil='${day(-1)}' WHERE Email='seller@onlinestore.local'`);
+  await BP.goto(BASE + '/Products/Details/1');
+  check(await BP.locator('.js-holiday-alert').count() === 0 && await BP.locator('.js-add-to-cart').count() === 1, 'the day after the last day the store is open again by itself');
+  await BP.goto(BASE + '/Cart');
+  check(await BP.locator('.js-line-problem').count() === 0, 'cart: the item can be ordered again');
+  await SP.goto(BASE + '/Seller/Settings/Holiday');
+  check(await SP.locator('.js-holiday-open').count() === 1 && await SP.locator('#from').inputValue() === '', 'seller page shows open, old dates are not filled in');
+  // "Open my store now"
+  await save(day(0), day(2));
+  await SP.goto(BASE + '/Seller/Settings/Holiday');
+  await submit(SP, '.js-end-holiday');
+  check((await alertText(SP)).includes('Your store is open. Buyers can order again.'), '"Open my store now" opens the store straight away');
+  await BP.goto(BASE + '/Products/Details/1');
+  check(await BP.locator('.js-holiday-alert').count() === 0, 'buyers can order again');
+  clearCart('buyer@onlinestore.local');
+
+  console.log('4. Translations');
+  const km = await b.newContext(); await km.addCookies([{ name: '.AspNetCore.Culture', value: 'c=km|uic=km', url: BASE }]);
+  const kp = await km.newPage(); await kp.goto(BASE + '/Products/Details/1'); await kp.goto(BASE);
+  check(!(await text(kp, '.js-recently-viewed h2')).includes('You looked at these') && (await text(kp, '.js-recently-viewed h2')) !== '', '"You looked at these" is in Khmer');
+  await seller.ctx.addCookies([{ name: '.AspNetCore.Culture', value: 'c=zh-Hans|uic=zh-Hans', url: BASE }]);
+  await SP.goto(BASE + '/Seller/Settings/Holiday');
+  check(!(await SP.locator('h1').innerText()).includes('Store holiday'), 'holiday page is in Chinese');
+  await admin.ctx.addCookies([{ name: '.AspNetCore.Culture', value: 'c=km|uic=km', url: BASE }]);
+  await AP.goto(BASE + '/Admin/Settings');
+  check(!(await AP.locator('.js-riel-form .card-header').innerText()).includes('Prices in Riel'), 'Riel settings are in Khmer');
+
+  await b.close();
+  summary();
+})();

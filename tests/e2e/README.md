@@ -1,0 +1,30 @@
+# End-to-end tests (Playwright)
+
+Browser tests against a running development site with the sample data.
+
+1. Start SQL Server in Docker (container `mssql`, sa password `Dev_Passw0rd!`, or set `SQL_CONTAINER` / `SA_PASSWORD`).
+2. Start the site on a **new, empty** database (the tests change data):
+   ```
+   ConnectionStrings__DefaultConnection="Server=localhost,1433;Database=OnlineStoreNew;User Id=sa;Password=Dev_Passw0rd!;TrustServerCertificate=True;MultipleActiveResultSets=true" \
+   ASPNETCORE_ENVIRONMENT=Development Account__RequireConfirmedEmail=false dotnet run --urls http://localhost:5090
+   ```
+3. Install Playwright once (`npm i playwright && npx playwright install chromium`), then run one suite per fresh database:
+   ```
+   # round7.js: start the site with StockAlerts__IntervalSeconds=5 added
+   # round10.js: start the site with Loyalty__IntervalSeconds=3 added
+   # round11.js: start the site with Giveaways__IntervalSeconds=3 added
+   # round12.js: start the site with CartReminders__IntervalSeconds=3 added
+   # round14.js: start the site with ShopperAlerts__IntervalSeconds=3 added
+   node tests/e2e/round12.js    # product approval, questions and answers, cart reminders (66 checks)
+   node tests/e2e/round13.js    # prices in Riel, recently viewed, store holiday (56 checks)
+   node tests/e2e/round14.js    # follow a store, price-drop e-mails, buy again (46 checks)
+   node tests/e2e/round11.js    # store games: lucky draws, prize wheels, prizes, approval (76 checks)
+   node tests/e2e/round10.js    # activity log, banners, flash sales, search, loyalty points and invites (76 checks)
+   node tests/e2e/round9.js     # sale prices, staff roles, map pins (49 checks)
+   node tests/e2e/round8.js     # saved addresses, delivery time, report a product (45 checks)
+   node tests/e2e/round7.js     # share previews, back-in-stock alerts, driver ratings (37 checks)
+   node tests/e2e/round6.js     # photo limit, payment methods per store, support chat, guide videos (62 checks)
+   node tests/e2e/regress.js    # buyer–seller chat and the main pages of every role in all three languages
+   node tests/e2e/smoke.js      # quick check of the new pages
+   ```
+Set `BASE` for another address. Each script prints ✔ / ✘ per check and exits with 1 if any check failed.

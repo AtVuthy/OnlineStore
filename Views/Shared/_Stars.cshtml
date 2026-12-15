@@ -1,0 +1,11 @@
+@model decimal
+@{
+    var full = (int)Math.Floor(Model);
+    var half = Model - full >= 0.5m;
+}
+<span class="stars" aria-label="@L["{0} out of 5 stars", Model.ToString("0.#")]">@for (var i = 1; i <= 5; i++)
+    {
+        if (i <= full) { <i class="bi bi-star-fill"></i> }
+        else if (i == full + 1 && half) { <i class="bi bi-star-half"></i> }
+        else { <i class="bi bi-star"></i> }
+    }</span>

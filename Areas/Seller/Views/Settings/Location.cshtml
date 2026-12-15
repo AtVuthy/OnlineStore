@@ -1,0 +1,20 @@
+@model ApplicationUser
+@{ ViewData["Title"] = L["Store location"].Value; }
+<h1 class="h3 mb-3"><i class="bi bi-geo-alt"></i> @L["Store location"]</h1>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <form asp-action="Location" method="post" class="card card-body shadow-sm js-store-location">
+            <p class="small text-muted mb-2">@L["Put a pin where drivers pick up your orders. They get a Directions button for it."]</p>
+            <div class="mb-2"><strong>@Model.StoreName</strong> &middot; <span class="text-muted">@Model.Address</span></div>
+            <partial name="_MapPicker" model="@(new MapPickerModel(L["Pickup point"], L["Tap the map or drag the pin, or press Use my location while you are at the store."], Model.StoreLatitude, Model.StoreLongitude, "latitude", "longitude"))" />
+            <div class="mt-3"><button class="btn btn-warning js-location-save">@L["Save"]</button></div>
+        </form>
+    </div>
+    <div class="col-lg-4">
+        @if (Geo.MapUrl(Model.StoreLatitude, Model.StoreLongitude) is { } url)
+        {
+            <a class="btn btn-outline-primary js-map-link" href="@url" target="_blank" rel="noopener"><i class="bi bi-geo-alt-fill"></i> @L["Open in Google Maps"]</a>
+        }
+        <p class="small text-muted mt-3">@L["The address text is changed under My Profile. New delivery jobs use the pin saved here."]</p>
+    </div>
+</div>

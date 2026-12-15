@@ -1,0 +1,70 @@
+@model OnlineStore.Areas.Admin.Controllers.ActivityPageViewModel
+@{
+    ViewData["Title"] = L["Activity log"].Value;
+    var f = Model.Filter;
+    string SectionName(string s) => s switch
+    {
+        "Orders" => L["Orders"], "Products" => L["Products"], "Categories" => L["Categories"], "Delivery" => L["Delivery fees"],
+        "Couriers" => L["Delivery companies"], "Coupons" => L["Coupons"], "Returns" => L["Returns"], "Payouts" => L["Seller payouts"],
+        "Reviews" => L["Reviews"], "Reports" => L["Reported products"], "Conversations" => L["Chats"], "Users" => L["Customers and sellers"],
+        "Drivers" => L["Drivers"], "Settings" => L["Settings"], "Team" => L["Team & access"], "Banners" => L["Home page banners"],
+        "FlashSales" => L["Flash sales"], "Points" => L["Loyalty points"], "Giveaways" => L["Store games"], "Questions" => L["Product questions"], _ => s
+    };
+}
+<h1 class="h3 mb-2"><i class="bi bi-journal-text"></i> @L["Activity log"]</h1>
+<p class="text-muted">@L["Every change made in the admin pages: who did it, when, and what they saw afterwards. Passwords and other secrets are never stored."]</p>
+
+<form method="get" class="row g-2 align-items-end mb-3 js-activity-filter">
+    <div class="col-md-3">
+        <label class="form-label small mb-0" for="who">@L["Person"]</label>
+        <select class="form-select form-select-sm" id="who" name="who">
+            <option value="">@L["Everyone"]</option>
+            @foreach (var (id, name) in Model.People) { <option value="@id" selected="@(f.Who == id)">@name</option> }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label small mb-0" for="section">@L["Section"]</label>
+        <select class="form-select form-select-sm" id="section" name="section">
+            <option value="">@L["All"]</option>
+            @foreach (var s in Model.Sections) { <option value="@s" selected="@(f.Section == s)">@SectionName(s)</option> }
+        </select>
+    </div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-0" for="from">@L["From"]</label><input class="form-control form-control-sm" type="date" id="from" name="from" value="@f.From?.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-0" for="to">@L["To"]</label><input class="form-control form-control-sm" type="date" id="to" name="to" value="@f.To?.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-md-3"><label class="form-label small mb-0" for="q">@L["Contains"]</label><input class="form-control form-control-sm" id="q" name="q" value="@f.Q" placeholder="@L["Order number, product, message …"]" /></div>
+    <div class="col-auto"><div class="form-check"><input class="form-check-input" type="checkbox" id="refused" name="refused" value="true" checked="@f.Refused" /><label class="form-check-label small" for="refused">@L["Refused only"]</label></div></div>
+    <div class="col-auto"><button class="btn btn-sm btn-primary js-activity-search"><i class="bi bi-search"></i> @L["Show"]</button> <a class="btn btn-sm btn-link" asp-action="Index">@L["Clear"]</a></div>
+</form>
+
+<p class="small text-muted js-activity-count">@L["{0} change(s)", Model.Results.TotalCount]</p>
+@if (Model.Results.Count == 0)
+{
+    <div class="alert alert-light border js-activity-empty">@L["Nothing found."]</div>
+}
+else
+{
+<div class="table-responsive">
+<table class="table table-sm align-middle js-activity">
+    <thead><tr><th>@L["When"]</th><th>@L["Person"]</th><th>@L["Section"]</th><th>@L["What happened"]</th></tr></thead>
+    <tbody>
+    @foreach (var a in Model.Results)
+    {
+        <tr class="js-activity-row @(a.Succeeded ? "" : "table-warning")" data-section="@a.Section" data-action="@a.Action">
+            <td class="text-nowrap small">@a.AtUtc.ToLocalTime().ToDateTime()</td>
+            <td class="small">@a.UserName</td>
+            <td class="small"><span class="badge text-bg-light border">@SectionName(a.Section)</span><div class="text-muted">@a.Action @if (a.EntityId is not null) { <span>#@a.EntityId</span> }</div></td>
+            <td class="small">
+                @if (!a.Succeeded) { <span class="badge text-bg-warning js-refused">@L["Refused"]</span> }
+                <span class="js-summary">@(a.Summary ?? "—")</span>
+                @if (!string.IsNullOrEmpty(a.Details))
+                {
+                    <details><summary class="text-muted">@L["Details"]</summary><code class="small text-break js-details">@a.Details</code></details>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>
+}
+<partial name="_Pager" model="(Model.Results.PageIndex, Model.Results.TotalPages)" />

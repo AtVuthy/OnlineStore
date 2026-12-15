@@ -1,0 +1,35 @@
+@model List<(Giveaway Game, int Entries, int Winners)>
+@{
+    ViewData["Title"] = L["Store games"].Value;
+    var tab = (string)ViewData["Tab"]!;
+    var pending = (int)ViewData["PendingCount"]!;
+}
+<h1 class="h3"><i class="bi bi-gift"></i> @L["Store games"]</h1>
+<p class="text-muted">@L["Stores can run lucky draws and prize wheels for their buyers. Check each game before it starts: the prizes, dates and rules should be fair and clear."]</p>
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(tab == "pending" ? "active" : "") js-tab-pending" asp-route-tab="pending">@L["To approve"] @if (pending > 0) { <span class="badge rounded-pill text-bg-danger js-pending-count">@pending</span> }</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "live" ? "active" : "")" asp-route-tab="live">@L["Approved"]</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "all" ? "active" : "")" asp-route-tab="all">@L["All"]</a></li>
+</ul>
+@if (Model.Count == 0) { <div class="alert alert-light border js-none">@L["Nothing here."]</div> }
+else
+{
+<div class="table-responsive">
+<table class="table align-middle js-games">
+    <thead><tr><th>@L["Game"]</th><th>@L["Store"]</th><th>@L["Dates"]</th><th>@L["Status"]</th><th>@L["Entries"]</th><th>@L["Winners"]</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var (g, entries, winners) in Model)
+    {
+        <tr class="js-game-row" data-id="@g.GiveawayId">
+            <td><div class="fw-semibold">@g.Title</div><div class="small text-muted">@g.Kind.Localized(L)</div></td>
+            <td>@(g.Seller?.StoreName ?? g.Seller?.FullName)</td>
+            <td class="small">@g.StartsAtUtc.ToLocalTime().ToDate() → @g.EndsAtUtc.ToLocalTime().AddDays(-1).ToDate()</td>
+            <td><partial name="_GameStatus" model="g" /></td>
+            <td>@entries</td><td>@winners</td>
+            <td class="text-end"><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@g.GiveawayId">@L["Open"]</a></td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>
+}

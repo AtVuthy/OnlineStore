@@ -1,0 +1,27 @@
+@model string[]
+@{ ViewData["Title"] = L["Recovery codes"].Value; var returnUrl = ViewData["ReturnUrl"] as string; }
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="h3 mb-3"><i class="bi bi-key"></i> @L["Your recovery codes"]</h1>
+        <div class="alert alert-warning">@L["If you lose your phone, each of these codes lets you log in once. Write them down or save them now: they are shown only this time."]</div>
+        <div class="card card-body shadow-sm">
+            <div class="row row-cols-2 g-2 font-monospace fs-5 mb-3 js-recovery-codes">
+                @foreach (var c in Model) { <div class="col"><span class="js-recovery-code">@c</span></div> }
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-secondary js-copy-codes" data-codes="@string.Join("\n", Model)" data-done="@L["Copied"]"><i class="bi bi-clipboard"></i> @L["Copy"]</button>
+                <a class="btn btn-outline-secondary" download="recovery-codes.txt" href="data:text/plain;charset=utf-8,@Uri.EscapeDataString(string.Join("\r\n", Model))"><i class="bi bi-download"></i> @L["Download"]</a>
+                <button type="button" class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> @L["Print"]</button>
+            </div>
+        </div>
+        <a class="btn btn-primary mt-3 js-codes-done" href="@(returnUrl ?? Url.Action("Index"))">@L["I have saved them"]</a>
+    </div>
+</div>
+@section Scripts {
+<script>
+    document.querySelector(".js-copy-codes")?.addEventListener("click", async e => {
+        const b = e.currentTarget;
+        try { await navigator.clipboard.writeText(b.dataset.codes); b.innerHTML = '<i class="bi bi-check2"></i> ' + b.dataset.done; } catch { }
+    });
+</script>
+}

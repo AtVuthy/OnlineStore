@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+wwwroot/uploads/
+App_Data/
+logs/
+appsettings.Production.json
+
+# Test tools and packages
+node_modules/
+*.zip

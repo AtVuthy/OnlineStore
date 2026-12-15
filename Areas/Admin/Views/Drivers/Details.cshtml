@@ -1,0 +1,70 @@
+@model ApplicationUser
+@{ var rating = ViewData["Rating"] as OnlineStore.Services.DriverRating; var guide = ViewData["Guide"] as OnlineStore.Services.GuideStatus; ViewData["Title"] = Model.FullName; var jobs = (List<DeliveryJob>)ViewData["Jobs"]!; var cash = (decimal)ViewData["CashHeld"]!; }
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0"><i class="bi bi-scooter"></i> @Model.FullName <partial name="_Badge" model="Model.DriverStatus" /></h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-left"></i> @L["Drivers"]</a>
+        <a class="btn btn-outline-primary js-admin-message" asp-controller="Support" asp-action="Start" asp-route-id="@Model.Id"><i class="bi bi-chat-dots"></i> @L["Message"]</a>
+        @if (Model.DriverStatus != DriverStatus.Approved)
+        {
+            <form asp-action="SetStatus" asp-route-id="@Model.Id" asp-route-status="@DriverStatus.Approved" method="post"><button class="btn btn-success js-approve-driver"><i class="bi bi-check2-circle"></i> @L["Approve"]</button></form>
+        }
+        @if (Model.DriverStatus != DriverStatus.Suspended)
+        {
+            <form asp-action="SetStatus" asp-route-id="@Model.Id" asp-route-status="@DriverStatus.Suspended" method="post" class="js-confirm"><button class="btn btn-outline-danger">@L["Suspend"]</button></form>
+        }
+    </div>
+</div>
+<partial name="_GuideStatus" model="guide" />
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-3">
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><i class="bi bi-telephone"></i> @Model.PhoneNumber<br /><i class="bi bi-envelope"></i> @Model.Email</li>
+                <li class="list-group-item">@Model.VehicleType?.Localized(L) &middot; <span class="font-monospace">@Model.VehiclePlate</span></li>
+                <li class="list-group-item small">@string.Join(", ", Model.DriverProvinceList.Select(p => L[p].Value))</li>
+                <li class="list-group-item">
+                    @if (Model.DriverDocument is not null) { <a class="btn btn-sm btn-outline-primary js-driver-document" asp-action="Document" asp-route-id="@Model.Id" target="_blank" rel="noopener"><i class="bi bi-person-vcard"></i> @L["View ID / licence"]</a> }
+                    else { <span class="text-muted small">@L["No document uploaded."]</span> }
+                </li>
+                @if (!string.IsNullOrEmpty(Model.PayoutAccountNumber)) { <li class="list-group-item small"><i class="bi bi-bank"></i> @Model.PayoutBankName &middot; @Model.PayoutAccountName &middot; @Model.PayoutAccountNumber</li> }
+            </ul>
+        </div>
+        <div class="card card-body shadow-sm mb-3 js-driver-rating">
+            <div class="text-muted small">@L["Rating from buyers"]</div>
+            @if (rating is { Count: > 0 })
+            {
+                <div class="fs-4"><partial name="_Stars" model="rating.Average" /> <strong>@rating.Average.ToString("0.0")</strong> <small class="text-muted">@L["{0} rating(s)", rating.Count]</small></div>
+            }
+            else { <div class="text-muted">@L["No ratings yet."]</div> }
+        </div>
+        <div class="card card-body shadow-sm">
+            <div class="text-muted small">@L["Cash held (cash on delivery not handed in)"]</div>
+            <div class="fs-3 fw-bold @(cash > 0 ? "text-danger" : "") js-driver-cash">@cash.Money()</div>
+            @if (cash > 0)
+            {
+                <form asp-action="CashReceived" asp-route-id="@Model.Id" method="post" class="js-confirm" data-confirm="@L["Confirm you received {0} from {1}?", cash.Money(), Model.FullName]">
+                    <button class="btn btn-sm btn-success js-cash-received">@L["Mark cash received"]</button>
+                </form>
+            }
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">@L["Deliveries (latest 50)"]</div>
+            <ul class="list-group list-group-flush small">
+                @foreach (var j in jobs)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><a class="font-monospace" asp-controller="Orders" asp-action="Details" asp-route-id="@j.OrderId">@j.Order?.OrderNumber</a> &middot; @j.Seller?.StoreName &rarr; @L[j.Province]<br />
+                            @if (!string.IsNullOrEmpty(j.DriverRatingComment)) { <span class="fst-italic">“@j.DriverRatingComment”</span><br /> }
+                            <span class="text-muted">@j.CreatedAtUtc.ToLocalTime().ToDateTime()@if (j.CashCollected > 0) { <span> &middot; @L["cash {0}", j.CashCollected.Money()] @(j.CashSettledAtUtc is null ? L["(not handed in)"] : L["(handed in)"])</span> }</span></span>
+                        <span class="text-end">@j.Fee.Money()<br /><partial name="_Badge" model="j.Status" />
+                            @if (j.DriverRating is { } st) { <br /><partial name="_Stars" model="(decimal)st" /> }</span>
+                    </li>
+                }
+                @if (!jobs.Any()) { <li class="list-group-item text-muted">@L["No deliveries yet."]</li> }
+            </ul>
+        </div>
+    </div>
+</div>

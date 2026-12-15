@@ -1,0 +1,35 @@
+@model ExternalRegisterViewModel
+@{ ViewData["Title"] = L["Create your account"].Value; var provider = ViewData["Provider"] as string ?? ""; }
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-1">@L["Create your account"]</h1>
+                <p class="text-muted small">@L["You logged in with {0}. Check your details to finish; next time one click is enough.", provider]</p>
+                <form asp-action="ExternalRegister" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="js-external-register">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <div class="btn-group w-100 mb-3" role="group" aria-label="@L["Account type"]">
+                        <input type="radio" class="btn-check js-account-type" name="AccountType" id="typeBuyer" value="buyer" checked="@(Model.AccountType != "seller")" />
+                        <label class="btn btn-outline-primary" for="typeBuyer"><i class="bi bi-bag"></i> @L["Buy"]</label>
+                        <input type="radio" class="btn-check js-account-type" name="AccountType" id="typeSeller" value="seller" checked="@(Model.AccountType == "seller")" />
+                        <label class="btn btn-outline-primary" for="typeSeller"><i class="bi bi-shop-window"></i> @L["Sell"]</label>
+                    </div>
+                    <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control js-external-email" readonly /></div>
+                    <div class="mb-3"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" autocomplete="name" /><span asp-validation-for="FullName" class="text-danger small"></span></div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6"><label asp-for="PhoneNumber" class="form-label"></label><input asp-for="PhoneNumber" class="form-control" autocomplete="tel" /><span asp-validation-for="PhoneNumber" class="text-danger small"></span></div>
+                        <div class="col-sm-6"><label asp-for="Province" class="form-label"></label>
+                            <select asp-for="Province" class="form-select"><option value="">@L["Choose…"]</option>@foreach (var pv in Provinces.All) { <option value="@pv">@L[pv]</option> }</select></div>
+                    </div>
+                    <div class="js-seller-fields border rounded p-3 mb-3 bg-light @(Model.AccountType == "seller" ? "" : "d-none")">
+                        <div class="mb-2"><label asp-for="StoreName" class="form-label"></label><input asp-for="StoreName" class="form-control" /><span asp-validation-for="StoreName" class="text-danger small"></span></div>
+                        <div><label asp-for="StoreDescription" class="form-label"></label><textarea asp-for="StoreDescription" class="form-control" rows="2"></textarea></div>
+                    </div>
+                    <p class="small text-muted">@L["Want to deliver? Drivers register with the full form, because we need a photo of your ID."] <a asp-action="Register" asp-route-driver="true">@L["Register as a driver"]</a></p>
+                    <button type="submit" class="btn btn-primary w-100">@L["Create account"]</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

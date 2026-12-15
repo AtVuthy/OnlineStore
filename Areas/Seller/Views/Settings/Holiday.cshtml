@@ -1,0 +1,39 @@
+@model ApplicationUser
+@{
+    ViewData["Title"] = L["Store holiday"].Value;
+    var today = (DateOnly)ViewData["Today"]!;
+    var closedUntil = Model.ClosedUntil(today);
+    var planned = closedUntil is null && Model.HolidayFrom > today;
+    var past = Model.HolidayUntil < today;
+}
+<h1 class="h3 mb-3"><i class="bi bi-sun"></i> @L["Store holiday"]</h1>
+<div class="row g-4">
+    <div class="col-lg-7">
+        @if (closedUntil is { } u)
+        {
+            <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2 js-holiday-now">
+                <span><i class="bi bi-moon-stars"></i> @L["Your store is closed until {0}. It opens again by itself on {1}.", u.ToDate(), u.AddDays(1).ToDate()]</span>
+                <form asp-action="EndHoliday" method="post" class="m-0"><button class="btn btn-sm btn-warning js-end-holiday">@L["Open my store now"]</button></form>
+            </div>
+        }
+        else if (planned)
+        {
+            <div class="alert alert-info d-flex justify-content-between align-items-center flex-wrap gap-2 js-holiday-planned">
+                <span><i class="bi bi-calendar-event"></i> @L["Holiday planned from {0} to {1}.", Model.HolidayFrom!.Value.ToDate(), Model.HolidayUntil!.Value.ToDate()]</span>
+                <form asp-action="EndHoliday" method="post" class="m-0"><button class="btn btn-sm btn-outline-secondary js-end-holiday">@L["Cancel the holiday"]</button></form>
+            </div>
+        }
+        else { <div class="alert alert-success js-holiday-open"><i class="bi bi-shop"></i> @L["Your store is open."]</div> }
+
+        <form asp-action="Holiday" method="post" class="card card-body shadow-sm js-holiday-form">
+            <p class="text-muted small">@L["Going away? Close your store for some days. Buyers can still see your products and save them, but can't order. The store page shows when you are back, and the store opens again by itself the day after the last day."]</p>
+            <div class="row g-3">
+                <div class="col-sm-6"><label class="form-label" for="from">@L["First day closed"]</label><input class="form-control" type="date" id="from" name="from" min="@today.ToString("yyyy-MM-dd")" value="@((past ? null : Model.HolidayFrom)?.ToString("yyyy-MM-dd"))" required /></div>
+                <div class="col-sm-6"><label class="form-label" for="until">@L["Last day closed"]</label><input class="form-control" type="date" id="until" name="until" min="@today.ToString("yyyy-MM-dd")" value="@((past ? null : Model.HolidayUntil)?.ToString("yyyy-MM-dd"))" required /></div>
+                <div class="col-12"><label class="form-label" for="message">@L["Note for buyers (optional)"]</label><input class="form-control" id="message" name="message" maxlength="200" value="@(past ? null : Model.HolidayMessage)" placeholder="@L["e.g. We are at Pchum Ben with our family."]" /></div>
+            </div>
+            <div class="form-text mb-3">@L["At most {0} days. Orders you already have still need to be packed and sent, so plan them before you go.", OnlineStore.Areas.Seller.Controllers.SettingsController.HolidayMaxDays]</div>
+            <div><button class="btn btn-primary js-holiday-save"><i class="bi bi-check-lg"></i> @L["Save"]</button></div>
+        </form>
+    </div>
+</div>

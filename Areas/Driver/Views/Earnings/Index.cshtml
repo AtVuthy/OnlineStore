@@ -1,0 +1,70 @@
+@model DriverEarnings
+@{
+    ViewData["Title"] = L["Earnings & payouts"].Value;
+    var user = (ApplicationUser)ViewData["User"]!;
+    var s = (StoreSettings)ViewData["Settings"]!;
+    var open = Model.Payouts.Any(p => p.Status == PayoutStatus.Requested);
+}
+<h1 class="h3 mb-1"><i class="bi bi-wallet2"></i> @L["Earnings & payouts"]</h1>
+<p class="text-muted small">@L["You earn the delivery fee of every delivery. Fees can be paid out {0} days after delivery, once any cash you collected has been handed in.", s.PayoutHoldDays]</p>
+<div class="row row-cols-2 row-cols-lg-5 g-3 mb-4">
+    @foreach (var (label, value, css, cls) in new[] {
+        (L["Available"].Value, Model.Available, "success", "js-available"),
+        (L["Pending"].Value, Model.Pending, "warning", "js-pending"),
+        (L["Requested"].Value, Model.Requested, "info", "js-requested"),
+        (L["Paid out"].Value, Model.PaidOut, "dark", "js-paid-out"),
+        (L["Cash you hold"].Value, Model.CashHeld, "danger", "js-cash") })
+    {
+        <div class="col"><div class="card stat-card shadow-sm h-100 border-0" style="border-left: 4px solid var(--bs-@css) !important"><div class="card-body">
+            <div class="text-muted small">@label</div><div class="fs-4 fw-bold @cls">@value.Money()</div>
+        </div></div></div>
+    }
+</div>
+@if (Model.CashHeld > 0) { <div class="alert alert-warning small">@L["Hand the cash you collected to the marketplace team. Fees from those deliveries can be paid out once it is received."]</div> }
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold">@L["Request a payout"]</div>
+            <div class="card-body">
+                @if (open) { <p class="small mb-0">@L["Your payout request is being processed."]</p> }
+                else if (string.IsNullOrWhiteSpace(user.PayoutAccountNumber)) { <p class="small text-danger mb-0">@L["Add your bank account below first."]</p> }
+                else if (Model.Available < s.MinimumPayout) { <p class="small text-muted mb-0">@L["You need at least {0} available to request a payout.", s.MinimumPayout.Money()]</p> }
+                else
+                {
+                    <form asp-action="RequestPayout" method="post"><button class="btn btn-success w-100 js-request-payout">@L["Request {0}", Model.Available.Money()]</button></form>
+                }
+            </div>
+        </div>
+        <form asp-action="SaveBank" method="post" class="card shadow-sm">
+            <div class="card-header fw-semibold"><i class="bi bi-bank"></i> @L["Payout account"]</div>
+            <div class="card-body">
+                <div class="mb-2"><label class="form-label small" for="bankName">@L["Bank"]</label><input id="bankName" name="bankName" class="form-control" maxlength="100" value="@user.PayoutBankName" placeholder="ABA Bank" /></div>
+                <div class="mb-2"><label class="form-label small" for="accountName">@L["Account name"]</label><input id="accountName" name="accountName" class="form-control" maxlength="100" value="@user.PayoutAccountName" /></div>
+                <div class="mb-3"><label class="form-label small" for="accountNumber">@L["Account number"]</label><input id="accountNumber" name="accountNumber" class="form-control font-monospace" maxlength="50" value="@user.PayoutAccountNumber" /></div>
+                <button class="btn btn-outline-primary btn-sm">@L["Save"]</button>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold">@L["Payout history"]</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var p in Model.Payouts)
+                {
+                    <li class="list-group-item d-flex justify-content-between"><span>@p.RequestedAtUtc.ToLocalTime().ToDate() &middot; @p.BankName @p.AccountNumber@if (!string.IsNullOrEmpty(p.Note)) { <br /><small class="text-muted">@p.Note</small> }</span>
+                        <span class="text-end"><strong>@p.Amount.Money()</strong><br /><span class="badge text-bg-light border">@p.Status.Localized(L)</span></span></li>
+                }
+                @if (!Model.Payouts.Any()) { <li class="list-group-item text-muted">@L["No payouts yet."]</li> }
+            </ul>
+        </div>
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">@L["Deliveries"]</div>
+            <ul class="list-group list-group-flush small">
+                @foreach (var j in Model.AvailableJobs.Concat(Model.PendingJobs))
+                {
+                    <li class="list-group-item d-flex justify-content-between"><span><span class="font-monospace">@j.Order?.OrderNumber</span> &middot; @j.Seller?.StoreName &middot; @j.Status.Localized(L)</span><span class="fw-semibold">@j.Fee.Money()</span></li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,67 @@
+@model OnlineStore.Controllers.PointsPageViewModel
+@{
+    ViewData["Title"] = L["My points"].Value;
+    var s = Model.Settings;
+    string Reason(PointsReason r) => r switch
+    {
+        PointsReason.Earned => L["Earned for a delivered order"], PointsReason.Redeemed => L["Used for a discount"],
+        PointsReason.Restored => L["Given back (order cancelled)"], PointsReason.Reversed => L["Taken back (item refunded)"],
+        PointsReason.ReferralBonus => L["Invite bonus"], _ => L["Changed by the marketplace"]
+    };
+}
+<h1 class="h3 mb-3"><i class="bi bi-gem text-warning"></i> @L["My points"]</h1>
+@if (!s.LoyaltyEnabled) { <div class="alert alert-secondary">@L["Loyalty points are paused at the moment. Your points are kept."]</div> }
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card card-body shadow-sm text-center h-100">
+            <div class="text-muted small">@L["Your points"]</div>
+            <div class="display-5 fw-bold js-points-balance">@Model.Balance</div>
+            <div class="text-muted small js-points-worth">@L["worth {0} at checkout", Model.Worth.Money()]</div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card card-body shadow-sm h-100">
+            <h2 class="h6">@L["How it works"]</h2>
+            <ul class="small mb-0">
+                <li>@L["You earn {0} point(s) for every $1 you pay for items, when they are delivered.", s.PointsPerDollar]</li>
+                <li>@L["{0} points = $1 off. Tick “Use my points” at checkout; points can pay up to {1}% of the items.", s.PointsForOneDollar, s.MaxRedeemPercent]</li>
+                <li>@L["If an order is cancelled, the points you used come back. Points for refunded items are taken back."]</li>
+            </ul>
+        </div>
+    </div>
+</div>
+@if (s.LoyaltyEnabled && s.ReferralBonusPoints > 0)
+{
+    <div class="card card-body shadow-sm mb-4 js-invite-box">
+        <h2 class="h5"><i class="bi bi-gift"></i> @L["Invite friends, get {0} points each", s.ReferralBonusPoints]</h2>
+        <p class="small text-muted mb-2">@L["Share your link. When a friend signs up with it and receives a first order of at least {0}, you both get {1} points.", s.ReferralMinOrder.Money(), s.ReferralBonusPoints]</p>
+        <div class="input-group mb-2">
+            <input class="form-control font-monospace js-invite-url" id="inviteUrl" value="@Model.InviteUrl" readonly aria-label="@L["Your invite link"]" />
+            <button class="btn btn-outline-primary js-copy" type="button" data-copy-target="#inviteUrl" data-copied="@L["Copied!"]"><i class="bi bi-clipboard"></i> @L["Copy"]</button>
+        </div>
+        <div class="small text-muted js-invite-stats">@L["Friends who joined: {0} · bonus received for: {1}", Model.FriendsJoined, Model.FriendsRewarded]</div>
+    </div>
+}
+<h2 class="h5">@L["History"]</h2>
+@if (Model.History.Count == 0) { <div class="alert alert-light border js-points-empty">@L["No points yet. Your first delivered order earns points."]</div> }
+else
+{
+<div class="table-responsive">
+<table class="table table-sm align-middle js-points-history">
+    <thead><tr><th>@L["Date"]</th><th>@L["What"]</th><th class="text-end">@L["Points"]</th></tr></thead>
+    <tbody>
+    @foreach (var t in Model.History)
+    {
+        <tr class="js-points-row" data-reason="@t.Reason">
+            <td class="small text-nowrap">@t.CreatedAtUtc.ToLocalTime().ToDateTime()</td>
+            <td class="small">@Reason(t.Reason)
+                @if (t.OrderId is { } oid) { <a class="ms-1" asp-controller="Orders" asp-action="Details" asp-route-id="@oid">@t.Note</a> }
+                else if (t.Reason == PointsReason.AdminAdjust && !string.IsNullOrEmpty(t.Note)) { <span class="text-muted">· @t.Note</span> }</td>
+            <td class="text-end fw-semibold @(t.Points >= 0 ? "text-success" : "text-danger")">@(t.Points > 0 ? "+" : "")@t.Points</td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>
+<partial name="_Pager" model="(Model.History.PageIndex, Model.History.TotalPages)" />
+}

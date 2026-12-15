@@ -1,0 +1,55 @@
+@model GiveawayForm
+@{
+    var wheel = Model.Kind == GiveawayKind.SpinWheel;
+    ViewData["Title"] = Model.GiveawayId is null ? (wheel ? L["New prize wheel"].Value : L["New lucky draw"].Value) : L["Edit game"].Value;
+    var products = ViewData["Products"] as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? [];
+    var types = Enum.GetValues<PrizeType>().Where(t => wheel || t != PrizeType.Nothing).ToList();
+}
+<h1 class="h3 mb-3"><i class="bi bi-@(wheel ? "life-preserver" : "trophy")"></i> @ViewData["Title"]</h1>
+<form asp-action="Save" method="post" class="card card-body shadow-sm js-game-form">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="GiveawayId" />
+    <input type="hidden" asp-for="Kind" />
+    <div class="row g-3">
+        <div class="col-md-8"><label class="form-label" for="Title">@L["Title"]</label><input class="form-control" asp-for="Title" maxlength="100" required placeholder="@(wheel ? L["e.g. Spin and win after every order"] : L["e.g. December lucky draw"])" /></div>
+        <div class="col-md-4"><label class="form-label" for="MinOrder">@L["Smallest order to join ($)"]</label><input class="form-control" asp-for="MinOrder" type="number" step="0.01" min="0" /><div class="form-text">@L["Your part of the order, after discounts. 0 = every order."]</div></div>
+        <div class="col-12"><label class="form-label" for="Description">@L["Rules and description"]</label><textarea class="form-control" asp-for="Description" rows="2" maxlength="500"></textarea></div>
+        <div class="col-md-4"><label class="form-label" for="StartsOn">@L["First day"]</label><input class="form-control" asp-for="StartsOn" type="date" required /></div>
+        <div class="col-md-4"><label class="form-label" for="EndsOn">@L["Last day"]</label><input class="form-control" asp-for="EndsOn" type="date" required />
+            <div class="form-text">@(wheel ? L["Orders delivered until this day give spins; spins can be used for {0} more days.", Giveaway.SpinDaysAfterEnd] : L["The winners are picked automatically at the end of this day."])</div></div>
+    </div>
+    <h2 class="h5 mt-4">@L["Prizes"]</h2>
+    <p class="small text-muted">@(wheel
+        ? L["Each line is a slot on the wheel. “Chance” decides how often it comes up (bigger = more often), “How many” is the most it can give. Add at least one “Try again” slot."]
+        : L["“How many” is the number of winners of that prize. Each buyer can win once. Leave unused lines empty."])
+        @L["Coupons and free delivery are personal codes for your store, valid 30 days. A free product is sent as a $0 order to the winner's address. Points are added to the winner's account."]</p>
+    <div class="table-responsive">
+    <table class="table table-sm align-middle js-prize-rows">
+        <thead><tr><th>@L["Prize"]</th><th>@L["Value"]</th><th>@L["Free product"]</th><th>@L["How many"]</th>@if (wheel) { <th>@L["Chance"]</th> }</tr></thead>
+        <tbody>
+        @for (var i = 0; i < Model.Prizes.Count; i++)
+        {
+            <tr class="js-prize-row">
+                <td><select class="form-select form-select-sm js-prize-type" name="Prizes[@i].Type">
+                    <option value="">—</option>
+                    @foreach (var t in types) { <option value="@t" selected="@(Model.Prizes[i].Type == t)">@t.Localized(L)</option> }
+                </select></td>
+                <td style="min-width:7rem"><input class="form-control form-control-sm js-prize-value" type="number" step="0.01" min="0" name="Prizes[@i].Value" value="@(Model.Prizes[i].Value == 0 ? "" : Model.Prizes[i].Value.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="@L["% / $ / points"]" /></td>
+                <td style="min-width:12rem"><select class="form-select form-select-sm js-prize-product" name="Prizes[@i].ProductId">
+                    <option value="">—</option>
+                    @foreach (var p in products) { <option value="@p.Value" selected="@(Model.Prizes[i].ProductId?.ToString() == p.Value)">@p.Text</option> }
+                </select></td>
+                <td style="max-width:6rem"><input class="form-control form-control-sm js-prize-qty" type="number" min="1" max="1000" name="Prizes[@i].Quantity" value="@Model.Prizes[i].Quantity" /></td>
+                @if (wheel) { <td style="max-width:6rem"><input class="form-control form-control-sm js-prize-weight" type="number" min="1" max="100" name="Prizes[@i].Weight" value="@Model.Prizes[i].Weight" /></td> }
+                else { <input type="hidden" name="Prizes[@i].Weight" value="1" /> }
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+    <div class="alert alert-light border small">@L["After you send it, the marketplace checks the game. You get an e-mail when it is approved. While it waits you can still change it; after approval the prizes are fixed."]</div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary js-game-save"><i class="bi bi-send"></i> @L["Send for approval"]</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">@L["Cancel"]</a>
+    </div>
+</form>

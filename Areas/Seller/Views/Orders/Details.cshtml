@@ -1,0 +1,215 @@
+@model Order
+@{
+    ViewData["Title"] = L["Order {0}", Model.OrderNumber].Value;
+    var couriers = (List<Courier>)ViewData["Couriers"]!;
+    var defaultCourier = ViewData["DefaultCourier"] as int?;
+    var myDiscount = Model.SellerDiscounts.FirstOrDefault();
+    var live = Model.Items.Where(i => i.FulfilmentStatus != FulfilmentStatus.Cancelled).ToList();
+    var canDiscount = Model.Status != OrderStatus.Cancelled && live.Any(i => i.FulfilmentStatus != FulfilmentStatus.Delivered);
+    var maxPct = (decimal)ViewData["MaxDiscountPercent"]!;
+    var drivers = (List<ApplicationUser>)ViewData["Drivers"]!;
+    var activeJob = Model.Jobs.FirstOrDefault(j => j.IsActive);
+    var inJob = (OrderItem i) => activeJob is not null && i.DeliveryJobId == activeJob.DeliveryJobId;
+    var awaitingPay = Model.Payment is { IsOnline: true, Status: PaymentStatus.Pending };
+    var canRequestDriver = activeJob is null && Model.Status != OrderStatus.Cancelled && !awaitingPay && Model.Province is not null
+                           && Model.Items.Any(i => i.FulfilmentStatus == FulfilmentStatus.Pending);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0">@L["Order {0}", Model.OrderNumber] <partial name="_Badge" model="Model.Status" /></h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-left"></i> @L["Orders"]</a>
+        <a class="btn btn-outline-primary js-message-buyer" asp-area="" asp-controller="Messages" asp-action="With" asp-route-id="@Model.BuyerId" asp-route-orderId="@Model.OrderId"><i class="bi bi-chat-dots"></i> @L["Message buyer"]</a>
+        <a class="btn btn-outline-secondary js-invoice-link" asp-action="Invoice" asp-route-id="@Model.OrderId" target="_blank"><i class="bi bi-printer"></i> @L["Packing slip / invoice"]</a>
+    </div>
+</div>
+@{ var awaitingPayment = Model.Payment is { IsOnline: true, Status: PaymentStatus.Pending } && Model.Status != OrderStatus.Cancelled; }
+@if (awaitingPayment)
+{
+    <div class="alert alert-danger"><i class="bi bi-hourglass-split"></i> @L["The buyer has not paid yet ({0}). Don't ship until the payment is received; the order is cancelled automatically if it isn't paid in time.", Model.Payment!.PaymentMethod.Localized(L)]</div>
+}
+@section Scripts {
+<script>
+// "Own delivery" needs the driver's phone; other couriers don't.
+document.querySelectorAll(".js-ship-form").forEach(f => {
+    const sel = f.querySelector(".js-courier"), phone = f.querySelector(".js-driver-phone");
+    const sync = () => { if (sel && phone) phone.required = sel.selectedOptions[0]?.dataset.own === "1"; };
+    sel?.addEventListener("change", sync); sync();
+});
+</script>
+}
+@if (Model.Status == OrderStatus.Cancelled)
+{
+    <div class="alert alert-secondary">@L["This order was cancelled: {0}", L[Model.CancellationReason ?? ""]]</div>
+}
+<div class="row g-4">
+    <div class="col-lg-8">
+        @if (canDiscount || myDiscount is not null)
+        {
+            <div class="card shadow-sm mb-3 js-discount-card">
+                <div class="card-header fw-semibold"><i class="bi bi-gift"></i> @L["Discount for the buyer"]</div>
+                <div class="card-body">
+                    @if (myDiscount is not null)
+                    {
+                        <div class="alert alert-success py-2 small js-current-discount"><strong>@L["You gave {0} off.", myDiscount.Amount.Money()]</strong> @myDiscount.Reason</div>
+                    }
+                    @if (canDiscount)
+                    {
+                        <form asp-action="Discount" method="post" class="row g-2 align-items-end js-confirm" data-confirm="@L["Give this discount? The buyer will be told, and it comes out of your earnings."]">
+                            <input type="hidden" name="orderId" value="@Model.OrderId" />
+                            <div class="col-sm-3"><label class="form-label small mb-0" for="discMode">@L["Type"]</label>
+                                <select id="discMode" name="mode" class="form-select form-select-sm"><option value="amount">@L["Amount ($)"]</option><option value="percent" selected="@(myDiscount?.Percent is not null)">@L["Percent (%)"]</option></select></div>
+                            <div class="col-sm-3"><label class="form-label small mb-0" for="discValue">@L["Value"]</label>
+                                <input id="discValue" name="value" type="number" min="0" step="0.01" class="form-control form-control-sm" required value="@((myDiscount?.Percent ?? myDiscount?.Amount)?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" /></div>
+                            <div class="col-sm-6"><label class="form-label small mb-0" for="discReason">@L["Reason (shown to the buyer)"]</label>
+                                <input id="discReason" name="reason" class="form-control form-control-sm" maxlength="300" required value="@myDiscount?.Reason" placeholder="@L["e.g. box slightly damaged"]" /></div>
+                            <div class="col-12 d-flex flex-wrap gap-2 align-items-center">
+                                <button class="btn btn-sm btn-success js-give-discount">@(myDiscount is null ? L["Give discount"] : L["Change discount"])</button>
+                                <span class="small text-muted">@L["Paid by you, up to {0}% of your items. Allowed until your items are delivered.", maxPct.ToString("0.##")]
+                                    @if (Model.Payment?.Status == PaymentStatus.Paid) { <span>@L["The buyer has paid, so the difference is refunded to them."]</span> }
+                                    else if (Model.Payment?.PaymentMethod == PaymentMethod.CashOnDelivery) { <span>@L["The buyer pays the courier less."]</span> }</span>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+        @if (activeJob is not null || canRequestDriver)
+        {
+            <div class="card shadow-sm mb-3 js-driver-card">
+                <div class="card-header fw-semibold"><i class="bi bi-scooter"></i> @L["Marketplace driver"]</div>
+                <div class="card-body">
+                    @if (activeJob is not null)
+                    {
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <partial name="_Badge" model="activeJob.Status" />
+                                @if (activeJob.Driver is { } drv)
+                                {
+                                    <span class="ms-1 js-job-driver">@drv.FullName &middot; @drv.VehicleType?.Localized(L) @drv.VehiclePlate &middot; <a href="tel:@drv.PhoneNumber?.Replace(" ", "")">@drv.PhoneNumber</a></span>
+                                }
+                                else { <span class="ms-1 small text-muted">@L["Drivers in {0} can accept it now.", L[activeJob.Province]]</span> }
+                                <div class="small text-muted mt-1 js-driver-fee">@L["The driver earns the delivery fee: {0}.", activeJob.Fee.Money()]
+                                    @{ var topUp = activeJob.Fee - Model.Items.Where(i => i.DeliveryJobId == activeJob.DeliveryJobId).Sum(i => i.DeliveryShare); }
+                                    @if (topUp > 0) { <span>@L["You pay {0} of it, because the buyer got free delivery.", topUp.Money()]</span> }</div>
+                            </div>
+                            @if (activeJob.Status is JobStatus.Open or JobStatus.Accepted)
+                            {
+                                <form asp-action="CancelDriver" method="post" class="js-confirm">
+                                    <input type="hidden" name="jobId" value="@activeJob.DeliveryJobId" /><input type="hidden" name="orderId" value="@Model.OrderId" />
+                                    <button class="btn btn-sm btn-outline-danger js-cancel-driver">@L["Cancel driver request"]</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <form asp-action="RequestDriver" method="post" class="row g-2 align-items-end">
+                            <input type="hidden" name="orderId" value="@Model.OrderId" />
+                            <div class="col-sm-7"><label class="form-label small mb-0" for="driverId">@L["Who should deliver?"]</label>
+                                <select id="driverId" name="driverId" class="form-select form-select-sm">
+                                    <option value="">@L["Any available driver in {0}", L[Model.Province!]]</option>
+                                    @foreach (var drv in drivers) { <option value="@drv.Id">@drv.FullName · @drv.VehicleType?.Localized(L) @drv.VehiclePlate @(drv.DriverOnline ? "· " + L["Online"] : "")</option> }
+                                </select></div>
+                            <div class="col-sm-5"><button class="btn btn-sm btn-primary w-100 js-request-driver"><i class="bi bi-scooter"></i> @L["Request a driver"]</button></div>
+                            <div class="col-12 small text-muted">@L["Instead of a delivery company, a marketplace driver picks up your pending items. The delivery fee goes to the driver."] @L["If the buyer got free delivery, you pay the driver your usual price for {0}.", L[Model.Province!]]</div>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">@L["Your items in this order"]</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var i in Model.Items)
+                {
+                    <li class="list-group-item py-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                            <div>
+                                <div class="fw-semibold">@i.ProductName</div>
+                                <div class="small text-muted">@i.Quantity &times; @i.UnitPrice.Money() = <strong>@i.LineTotal.Money()</strong></div>
+                                @if (i.FulfilmentStatus != FulfilmentStatus.Cancelled)
+                                {
+                                    <div class="small text-muted js-earning">@L["You earn {0} (commission {1}%{2})", i.SellerEarning.Money(), i.CommissionRate.ToString("0.##"), (i.StoreDiscount > 0 ? ", " + L["your coupon −{0}", i.StoreDiscount.Money()] : "") + (i.ManualDiscount > 0 ? ", " + L["your discount −{0}", i.ManualDiscount.Money()] : "") + (i.DeliveryShare > 0 ? ", " + L["delivery +{0}", i.DeliveryShare.Money()] : "") + (i.DriverFee > 0 ? ", " + L["driver −{0}", i.DriverFee.Money()] : "")]</div>
+                                }
+                                <partial name="_ShipmentInfo" model="i" />
+                                @if (i.ShippedAtUtc.HasValue) { <div class="small text-muted">@L["Shipped {0}", i.ShippedAtUtc.Value.ToLocalTime().ToDateTime()]</div> }
+                                @if (i.DeliveredAtUtc.HasValue) { <div class="small text-muted">@L["Delivered {0}", i.DeliveredAtUtc.Value.ToLocalTime().ToDateTime()]</div> }
+                            </div>
+                            <partial name="_Badge" model="i.FulfilmentStatus" />
+                        </div>
+                        @if (inJob(i))
+                        {
+                            <div class="small text-primary mt-2"><i class="bi bi-scooter"></i> @L["A marketplace driver delivers this item."]</div>
+                        }
+                        else if (Model.Status != OrderStatus.Cancelled && i.FulfilmentStatus == FulfilmentStatus.Pending && !awaitingPayment)
+                        {
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                <form asp-action="Ship" method="post" class="row g-2 align-items-end js-ship-form flex-grow-1">
+                                    <input type="hidden" name="itemId" value="@i.OrderItemId" />
+                                    <input type="hidden" name="orderId" value="@Model.OrderId" />
+                                    @if (couriers.Any())
+                                    {
+                                        <div class="col-sm-6 col-lg-4">
+                                            <label class="form-label small mb-0" for="courier@(i.OrderItemId)">@L["Delivery company"]</label>
+                                            <select id="courier@(i.OrderItemId)" name="courierId" class="form-select form-select-sm js-courier" required>
+                                                <option value="">@L["Choose…"]</option>
+                                                @foreach (var c in couriers) { <option value="@c.CourierId" selected="@(c.CourierId == defaultCourier)" data-own="@(c.IsOwnDelivery ? "1" : "0")">@L[c.Name]</option> }
+                                            </select>
+                                        </div>
+                                    }
+                                    <div class="col-sm-6 col-lg-3"><label class="form-label small mb-0" for="trk@(i.OrderItemId)">@L["Tracking number"]</label><input id="trk@(i.OrderItemId)" name="trackingNumber" class="form-control form-control-sm" placeholder="@L["optional"]" maxlength="100" /></div>
+                                    <div class="col-sm-6 col-lg-3 js-driver"><label class="form-label small mb-0" for="drv@(i.OrderItemId)">@L["Driver name"]</label><input id="drv@(i.OrderItemId)" name="driverName" class="form-control form-control-sm" placeholder="@L["optional"]" maxlength="80" /></div>
+                                    <div class="col-sm-6 col-lg-2 js-driver"><label class="form-label small mb-0" for="drp@(i.OrderItemId)">@L["Driver phone"]</label><input id="drp@(i.OrderItemId)" name="driverPhone" type="tel" class="form-control form-control-sm js-driver-phone" maxlength="40" /></div>
+                                    <div class="col-12"><button class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-box-arrow-up"></i> @L["Mark shipped"]</button></div>
+                                </form>
+                                <form asp-action="CancelItem" method="post" class="js-confirm" data-confirm="@L["Cancel this item? It will be removed from the order and returned to your stock."]">
+                                    <input type="hidden" name="itemId" value="@i.OrderItemId" />
+                                    <input type="hidden" name="orderId" value="@Model.OrderId" />
+                                    <button class="btn btn-sm btn-outline-danger">@L["Can't fulfil"]</button>
+                                </form>
+                            </div>
+                        }
+                        else if (Model.Status != OrderStatus.Cancelled && i.FulfilmentStatus == FulfilmentStatus.Shipped)
+                        {
+                            <form asp-action="Deliver" method="post" class="mt-2">
+                                <input type="hidden" name="itemId" value="@i.OrderItemId" />
+                                <input type="hidden" name="orderId" value="@Model.OrderId" />
+                                <button class="btn btn-sm btn-success"><i class="bi bi-check2-circle"></i> @L["Mark delivered"]</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold"><i class="bi bi-geo-alt"></i> @L["Ship to"]</div>
+            <div class="card-body">
+                <div class="fw-semibold">@Model.RecipientName</div>
+                <div><i class="bi bi-telephone"></i> @Model.Phone</div>
+                <div class="mt-1">@Model.ShippingAddress</div>
+                @if (Model.Province is not null) { <div class="fw-semibold"><i class="bi bi-geo"></i> @L[Model.Province]</div> }
+                @if (Model.Items.Any(i => i.FulfilmentStatus != FulfilmentStatus.Cancelled && i.DeliveryShare > 0 && i.DriverFee == 0))
+                {
+                    <div class="small mt-2 js-seller-delivery"><i class="bi bi-truck"></i> @L["Your delivery fee: {0} (paid to you)", Model.Items.Where(i => i.FulfilmentStatus != FulfilmentStatus.Cancelled && i.DriverFee == 0).Sum(i => i.DeliveryShare).Money()]</div>
+                }
+                <div class="mt-1"><partial name="_DeliverySlot" model="Model.DeliverySlot" /></div>
+                @if (Geo.MapUrl(Model.Latitude, Model.Longitude) is { } mapUrl)
+                {
+                    <a class="btn btn-sm btn-outline-primary mt-2 js-map-link" href="@mapUrl" target="_blank" rel="noopener"><i class="bi bi-geo-alt-fill"></i> @L["Open in Google Maps"]</a>
+                }
+                @if (!string.IsNullOrEmpty(Model.Notes)) { <div class="mt-2 small text-muted"><strong>@L["Notes"]:</strong> @Model.Notes</div> }
+                @if (Model.Payment is not null)
+                {
+                    <hr />
+                    <div class="small">@L["Payment"]: <strong>@Model.Payment.PaymentMethod.Localized(L)</strong> <partial name="_Badge" model="Model.Payment.Status" /></div>
+                    @if (Model.Payment is { PaymentMethod: PaymentMethod.CashOnDelivery, Status: PaymentStatus.Pending })
+                    {
+                        <div class="small text-muted">@L["Collect cash on delivery for your items."]</div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

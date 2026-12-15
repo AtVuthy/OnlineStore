@@ -1,0 +1,33 @@
+@model ReturnRequest
+@{ ViewData["Title"] = L["Return {0}", Model.ReturnNumber].Value; }
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">@L["Return {0}", Model.ReturnNumber]</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-left"></i> @L["Returns"]</a>
+        <a class="btn btn-outline-secondary" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderItem!.OrderId">@L["Order details"]</a>
+    </div>
+</div>
+<partial name="_ReturnInfo" model="Model" />
+@if (Model.Status == ReturnStatus.Refunded && Model.OrderItem.Order?.Payment is { RefundDue: > 0 } pay)
+{
+    <div class="alert alert-warning js-refund-due">@L["Send {0} back to the buyer, then mark the refund as sent on the order page.", pay.RefundDue.Money()]</div>
+}
+@if (Model.IsOpen && Model.Status != ReturnStatus.Approved)
+{
+    <form asp-action="Decide" asp-route-id="@Model.ReturnRequestId" method="post" class="card card-body shadow-sm js-decide-form">
+        <div class="fw-semibold mb-2"><i class="bi bi-shield-check"></i> @L["Decide"]</div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="decision" id="d-return" value="return" checked /><label class="form-check-label" for="d-return">@L["Refund after the item is sent back"]</label></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="decision" id="d-keep" value="keep" /><label class="form-check-label" for="d-keep">@L["Refund now; the buyer keeps the item"]</label></div>
+        <div class="form-check mb-2"><input class="form-check-input" type="radio" name="decision" id="d-close" value="close" /><label class="form-check-label" for="d-close">@L["No refund: close the request"]</label></div>
+        <textarea name="note" class="form-control mb-2" rows="3" maxlength="1000" placeholder="@L["Explain the decision to the buyer and the store (and how to send the item back)"]"></textarea>
+        <div><button class="btn btn-primary js-decide">@L["Save decision"]</button></div>
+    </form>
+}
+else if (Model.Status == ReturnStatus.Approved)
+{
+    <form asp-action="Received" asp-route-id="@Model.ReturnRequestId" method="post" class="card card-body shadow-sm js-received-form">
+        <div class="small text-muted mb-2">@L["Waiting for the store to receive the item. If the store does not confirm, you can do it here."]</div>
+        <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="restock" id="restock" value="true" checked /><label class="form-check-label" for="restock">@L["Put it back in stock (it can be sold again)"]</label></div>
+        <div><button class="btn btn-outline-success js-received">@L["Item received: refund the buyer"]</button></div>
+    </form>
+}

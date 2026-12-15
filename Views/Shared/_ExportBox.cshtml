@@ -1,0 +1,33 @@
+@model ExportBox
+<div class="dropdown d-inline-block js-export @Model.Css">
+    <button class="btn btn-sm btn-outline-success dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+        <i class="bi bi-file-earmark-spreadsheet"></i> @Model.Label
+    </button>
+    <div class="dropdown-menu dropdown-menu-end p-3 shadow" style="min-width: 17rem">
+        <form method="get" action="@Model.Url" class="js-export-form">
+            @if (Model.Hidden is not null)
+            {
+                foreach (var (k, v) in Model.Hidden.Where(h => !string.IsNullOrEmpty(h.Value)))
+                {
+                    <input type="hidden" name="@k" value="@v" />
+                }
+            }
+            @if (Model.Dates)
+            {
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small mb-0">@L["From"]</label><input type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+                    <div class="col-6"><label class="form-label small mb-0">@L["To"]</label><input type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+                </div>
+                <div class="form-text mt-0 mb-2">@L["No dates: the last 31 days."]</div>
+            }
+            <div class="d-grid gap-1">
+                <button name="format" value="xlsx" class="btn btn-sm btn-success js-export-xlsx"><i class="bi bi-file-earmark-excel"></i> @L["Excel (.xlsx)"]</button>
+                <button name="format" value="csv" class="btn btn-sm btn-outline-secondary js-export-csv"><i class="bi bi-filetype-csv"></i> CSV</button>
+                @if (Model.Csv2Label is not null)
+                {
+                    <button name="format" value="csv2" class="btn btn-sm btn-outline-secondary js-export-csv2"><i class="bi bi-filetype-csv"></i> @Model.Csv2Label</button>
+                }
+            </div>
+        </form>
+    </div>
+</div>

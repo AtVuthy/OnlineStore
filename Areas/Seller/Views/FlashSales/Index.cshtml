@@ -1,0 +1,50 @@
+@model List<OnlineStore.Areas.Seller.Controllers.SellerFlashSaleRow>
+@{ ViewData["Title"] = L["Flash sales"].Value; }
+<h1 class="h3 mb-2"><i class="bi bi-lightning-charge"></i> @L["Flash sales"]</h1>
+<p class="text-muted">@L["The marketplace runs these sales for everyone. Products you add are sold at the sale's discount while it runs, and buyers find them on the sale page with a countdown. You can take a product out until the sale starts."]</p>
+@if (Model.Count == 0) { <div class="alert alert-light border js-no-flash">@L["There is no flash sale at the moment. You will get an e-mail when the marketplace starts one."]</div> }
+@foreach (var row in Model)
+{
+    var f = row.Sale;
+    <div class="card shadow-sm mb-4 js-seller-flash" data-flash="@f.FlashSaleId">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div><strong>@f.Name</strong> <span class="badge text-bg-danger">-@f.DiscountPercent%</span>
+                @if (f.IsRunning) { <span class="badge text-bg-danger">@L["Running"]</span> } else { <span class="badge text-bg-info">@L["Upcoming"]</span> }</div>
+            <div class="small text-muted">@f.StartsAtUtc.ToLocalTime().ToDateTime() → @f.EndsAtUtc.ToLocalTime().ToDateTime()</div>
+        </div>
+        <div class="card-body">
+            @if (!string.IsNullOrEmpty(f.Description)) { <p class="small">@f.Description</p> }
+            <h2 class="h6">@L["Your products in this sale"]</h2>
+            @if (row.Joined.Count == 0) { <p class="small text-muted js-none-joined">@L["None yet."]</p> }
+            <ul class="list-group mb-3">
+            @foreach (var p in row.Joined)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center js-joined" data-product="@p.ProductId">
+                    <span>@p.ProductName <span class="small text-muted"><del>@p.Price.Money()</del> <span class="text-danger">@p.SalePrice?.Money()</span></span></span>
+                    @if (f.IsUpcoming)
+                    {
+                        <form asp-action="Leave" method="post"><input type="hidden" name="productId" value="@p.ProductId" /><button class="btn btn-sm btn-outline-secondary js-leave">@L["Take out"]</button></form>
+                    }
+                </li>
+            }
+            </ul>
+            @if (row.CanJoin.Count > 0)
+            {
+                <form asp-action="Join" asp-route-id="@f.FlashSaleId" method="post" class="js-join-form">
+                    <h2 class="h6">@L["Add products"]</h2>
+                    <div class="row row-cols-1 row-cols-md-2 g-1 mb-2">
+                    @foreach (var p in row.CanJoin)
+                    {
+                        <div class="col"><div class="form-check">
+                            <input class="form-check-input js-join-pick" type="checkbox" name="productIds" value="@p.ProductId" id="j-@f.FlashSaleId-@p.ProductId" />
+                            <label class="form-check-label small" for="j-@f.FlashSaleId-@p.ProductId">@p.ProductName — @p.Price.Money() → <span class="text-danger">@f.PriceFor(p.Price).Money()</span></label>
+                        </div></div>
+                    }
+                    </div>
+                    <div class="form-text mb-2">@L["Your own sale price on these products is replaced by the flash sale price."]</div>
+                    <button class="btn btn-sm btn-warning js-join"><i class="bi bi-lightning-charge"></i> @L["Join the flash sale"]</button>
+                </form>
+            }
+        </div>
+    </div>
+}

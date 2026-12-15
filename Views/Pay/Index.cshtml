@@ -1,0 +1,98 @@
+@model OnlineStore.Controllers.PayViewModel
+@inject Microsoft.Extensions.Options.IOptions<StoreSettings> Store
+@{
+    ViewData["Title"] = L["Pay for order {0}", Model.Order.OrderNumber].Value;
+    var o = Model.Order;
+    var amount = o.Payment!.Amount;
+    var secondsLeft = Math.Max(0, (int)(Model.DeadlineUtc - DateTime.UtcNow).TotalSeconds);
+    var current = Model.Current;
+}
+<div class="row justify-content-center">
+    <div class="col-lg-7 col-xl-6">
+        <div class="card shadow-sm">
+            <div class="card-body text-center">
+                <div class="text-muted small">@L["Order {0}", o.OrderNumber]</div>
+                <div class="display-6 fw-bold my-1">@amount.Money()</div>
+                <div class="small @(secondsLeft < 300 ? "text-danger" : "text-muted")">
+                    <i class="bi bi-clock"></i> @L["Please pay within"] <span class="fw-semibold js-countdown" data-seconds="@secondsLeft">--:--</span>
+                </div>
+                <div class="small text-muted">@L["After that the order is cancelled and the items go back on sale."]</div>
+            </div>
+
+            @if (current?.QrString is not null && Model.QrImage is not null)
+            {
+                <div class="card-body border-top text-center js-pay-wait" data-status-url="@Url.Action("Status", new { tranId = current.TranId })">
+                    <div class="khqr-card mx-auto">
+                        <div class="khqr-head">KHQR</div>
+                        <div class="px-3 pt-3 text-start">
+                            <div class="small text-muted">@Store.Value.StoreName</div>
+                            <div class="fs-4 fw-bold">@amount.Money() <span class="fs-6 text-muted">USD</span></div>
+                        </div>
+                        <hr class="khqr-dash my-2" />
+                        <img src="@Model.QrImage" alt="@L["KHQR code to pay {0}", amount.Money()]" class="img-fluid p-2 js-khqr" width="260" height="260" />
+                    </div>
+                    <p class="small mt-3 mb-1"><i class="bi bi-phone"></i> @L["Open your banking app (ABA, ACLEDA, Wing, Canadia… any Bakong member), choose Scan KHQR and pay."]</p>
+                    <p class="small text-muted mb-2"><span class="spinner-border spinner-border-sm"></span> @L["Waiting for your payment… this page updates by itself."]</p>
+                    @if (Model.IsSimulator)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="PaymentSimulator" asp-action="Index" asp-route-id="@current.TranId"><i class="bi bi-cone-striped"></i> @L["Test mode: simulate the bank app"]</a>
+                    }
+                </div>
+            }
+            else if (current is not null)
+            {
+                <div class="card-body border-top text-center js-pay-wait" data-status-url="@Url.Action("Status", new { tranId = current.TranId })">
+                    <p class="small text-muted mb-0"><span class="spinner-border spinner-border-sm"></span> @L["Waiting for the payment confirmation…"]</p>
+                </div>
+            }
+
+            <div class="card-body border-top">
+                <h2 class="h6">@(current is null ? L["Choose how to pay"] : L["Pay another way"])</h2>
+                @if (!Model.Methods.Any())
+                {
+                    <div class="alert alert-warning small mb-0">@L["Online payment is not available right now. Please contact us or cancel the order."]</div>
+                }
+                <div class="d-grid gap-2">
+                    @foreach (var (method, gateway) in Model.Methods)
+                    {
+                        <form asp-action="Start" asp-route-id="@o.OrderId" method="post">
+                            <input type="hidden" name="method" value="@method" />
+                            <button class="btn @(method == PaymentMethod.Khqr ? "btn-danger" : "btn-primary") w-100 fw-semibold js-pay-@method.ToString().ToLowerInvariant()">
+                                @if (method == PaymentMethod.Khqr) { <span><i class="bi bi-qr-code-scan"></i> @L["Pay by KHQR"]</span> }
+                                else { <span><i class="bi bi-credit-card-2-front"></i> @L["Pay by card"]</span> }
+                                <small class="d-block fw-normal opacity-75">@L[gateway]</small>
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+            <div class="card-footer small text-muted d-flex justify-content-between">
+                <span><i class="bi bi-shield-lock"></i> @L["Secure payment. We never see your card number."]</span>
+                <a asp-controller="Orders" asp-action="Details" asp-route-id="@o.OrderId">@L["Order details"]</a>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(() => {
+    const cd = document.querySelector(".js-countdown");
+    if (cd) {
+        let left = parseInt(cd.dataset.seconds, 10);
+        const tick = () => { const m = Math.floor(left / 60), s = left % 60; cd.textContent = `${m}:${String(s).padStart(2, "0")}`; if (left > 0) left--; else location.reload(); };
+        tick(); setInterval(tick, 1000);
+    }
+    const wait = document.querySelector(".js-pay-wait");
+    if (wait) {
+        const poll = async () => {
+            try {
+                const r = await fetch(wait.dataset.statusUrl, { headers: { Accept: "application/json" } });
+                if (r.ok) { const j = await r.json(); if (j.paid || j.status === "Declined" || j.status === "Expired") { location.href = j.url; return; } }
+            } catch { }
+            setTimeout(poll, 4000);
+        };
+        setTimeout(poll, 3000);
+    }
+})();
+</script>
+}

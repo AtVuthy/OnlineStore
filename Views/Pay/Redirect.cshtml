@@ -1,0 +1,14 @@
+@model OnlineStore.Services.Payments.PaymentStart
+@{ ViewData["Title"] = L["Redirecting to the payment page"].Value; }
+<div class="text-center py-5">
+    <div class="spinner-border text-primary mb-3"></div>
+    <p>@L["Taking you to the secure payment page…"]</p>
+    <form id="gatewayForm" method="post" action="@Model.Url">
+        @foreach (var f in Model.FormFields!)
+        {
+            <input type="hidden" name="@f.Key" value="@f.Value" />
+        }
+        <noscript><button class="btn btn-primary">@L["Continue"]</button></noscript>
+    </form>
+</div>
+@section Scripts { <script>document.getElementById("gatewayForm").submit();</script> }

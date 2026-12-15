@@ -1,0 +1,88 @@
+@model List<ApplicationUser>
+@{
+    ViewData["Title"] = L["Team & access"].Value;
+    var meId = ViewData["MeId"] as string;
+    var areas = new[] { StaffArea.Support, StaffArea.Finance, StaffArea.Catalogue };
+    string What(StaffArea a) => a switch
+    {
+        StaffArea.Support => L["Support chat, chats, returns, customers, sellers, drivers, reported products"],
+        StaffArea.Finance => L["Orders, refunds, payouts, coupons, driver cash, commission, exports"],
+        _ => L["Products, categories, reviews, reported products, delivery fees and companies"]
+    };
+}
+<h1 class="h3 mb-2"><i class="bi bi-person-gear"></i> @L["Team & access"]</h1>
+<p class="text-muted">@L["Full admins can do everything, including this page. Staff members only see the parts you tick. Changes work at once."]</p>
+<div class="row g-2 mb-4 small">
+    @foreach (var a in areas)
+    {
+        <div class="col-md-4"><div class="border rounded p-2 h-100"><strong>@a.Localized(L)</strong><div class="text-muted">@What(a)</div></div></div>
+    }
+</div>
+<div class="table-responsive">
+<table class="table align-middle js-team">
+    <thead><tr><th>@L["Name"]</th><th>@L["Access"]</th><th>@L["Two-step login"]</th><th class="text-end"></th></tr></thead>
+    <tbody>
+    @foreach (var u in Model)
+    {
+        var me = u.Id == meId;
+        var full = u.StaffAreas is null;
+        <tr class="js-member" data-email="@u.Email">
+            <td><div class="fw-semibold">@u.FullName @if (me) { <span class="badge text-bg-light border">@L["You"]</span> }</div><div class="small text-muted">@u.Email</div>
+                @if (u.PasswordHash is null) { <div class="small text-warning js-no-password"><i class="bi bi-hourglass"></i> @L["Has not chosen a password yet"]</div> }</td>
+            <td>
+                @if (me)
+                {
+                    <span class="badge text-bg-dark">@L["Full admin"]</span>
+                }
+                else
+                {
+                    <form asp-action="SetAccess" asp-route-id="@u.Id" method="post" class="d-flex flex-wrap gap-2 align-items-center js-access-form">
+                        <div class="form-check form-check-inline m-0"><input class="form-check-input js-full" type="checkbox" name="full" value="true" id="full-@u.Id" checked="@full" /><label class="form-check-label fw-semibold" for="full-@u.Id">@L["Full admin"]</label></div>
+                        @foreach (var a in areas)
+                        {
+                            <div class="form-check form-check-inline m-0"><input class="form-check-input js-area" type="checkbox" name="areas" value="@a" id="a-@u.Id-@a" checked="@(!full && u.StaffAreas!.Value.HasFlag(a))" disabled="@full" /><label class="form-check-label" for="a-@u.Id-@a">@a.Localized(L)</label></div>
+                        }
+                        <button class="btn btn-sm btn-outline-primary js-access-save">@L["Save"]</button>
+                    </form>
+                    @if (u.StaffAreas == StaffArea.None) { <div class="small text-warning">@L["No area ticked: this person only sees the dashboard."]</div> }
+                }
+            </td>
+            <td>@if (u.TwoFactorEnabled) { <span class="badge text-bg-success">@L["On"]</span> } else { <span class="badge text-bg-secondary">@L["Off"]</span> }</td>
+            <td class="text-end text-nowrap">
+                @if (!me)
+                {
+                    <form asp-action="SendLink" asp-route-id="@u.Id" method="post" class="d-inline"><button class="btn btn-sm btn-link js-send-link" title="@L["E-mail a link to choose a password"]">@L["Send password link"]</button></form>
+                    <form asp-action="Remove" asp-route-id="@u.Id" method="post" class="d-inline js-confirm" data-confirm="@L["Remove {0} from the team? Their account will be locked.", u.FullName]"><button class="btn btn-sm btn-outline-danger js-remove" title="@L["Remove"]"><i class="bi bi-person-x"></i></button></form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>
+<div class="card card-body shadow-sm" style="max-width:48rem">
+    <h2 class="h5">@L["Add a team member"]</h2>
+    <form asp-action="Add" method="post" class="row g-2 js-add-member">
+        <div class="col-sm-6"><label class="form-label" for="fullName">@L["Name"]</label><input class="form-control" id="fullName" name="fullName" required maxlength="100" /></div>
+        <div class="col-sm-6"><label class="form-label" for="email">@L["Email"]</label><input class="form-control" id="email" name="email" type="email" required maxlength="256" /></div>
+        <div class="col-12 d-flex flex-wrap gap-3">
+            <div class="form-check"><input class="form-check-input js-full" type="checkbox" name="full" value="true" id="newFull" /><label class="form-check-label fw-semibold" for="newFull">@L["Full admin"]</label></div>
+            @foreach (var a in areas)
+            {
+                <div class="form-check"><input class="form-check-input js-area" type="checkbox" name="areas" value="@a" id="new-@a" /><label class="form-check-label" for="new-@a">@a.Localized(L)</label></div>
+            }
+        </div>
+        <div class="col-12"><div class="form-text">@L["Use a separate e-mail for staff (not a buyer or seller account). They get a link to choose a password, then set up two-step login."]</div></div>
+        <div class="col-12"><button class="btn btn-warning js-add-save"><i class="bi bi-person-plus"></i> @L["Add"]</button></div>
+    </form>
+</div>
+@section Scripts {
+<script>
+// "Full admin" includes every area, so the area boxes are switched off while it is ticked.
+document.querySelectorAll("form").forEach(f => {
+    const full = f.querySelector(".js-full"); if (!full) return;
+    const sync = () => f.querySelectorAll(".js-area").forEach(a => a.disabled = full.checked);
+    full.addEventListener("change", sync); sync();
+});
+</script>
+}

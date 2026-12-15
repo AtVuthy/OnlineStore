@@ -1,0 +1,110 @@
+@model List<Product>
+@{
+    ViewData["Title"] = L["Home"].Value;
+    var categories = ViewData["Categories"] as List<(Category Category, int Count)> ?? [];
+}
+@if (ViewData["Banners"] is List<Banner> { Count: > 0 } banners)
+{
+<div id="homeBanners" class="carousel slide mb-5 shadow rounded-4 overflow-hidden js-banners" data-bs-ride="carousel" data-bs-interval="6000">
+    @if (banners.Count > 1)
+    {
+        <div class="carousel-indicators">
+            @for (var i = 0; i < banners.Count; i++) { <button type="button" data-bs-target="#homeBanners" data-bs-slide-to="@i" class="@(i == 0 ? "active" : "")" aria-label="@(i + 1)"></button> }
+        </div>
+    }
+    <div class="carousel-inner">
+    @for (var i = 0; i < banners.Count; i++)
+    {
+        var b = banners[i];
+        <div class="carousel-item @(i == 0 ? "active" : "") js-banner-slide">
+            <div class="banner-slide hero text-white p-4 p-md-5 d-flex align-items-center" style="@(b.ImageUrl is null ? "" : $"background-image:linear-gradient(90deg, rgba(0,0,0,.65), rgba(0,0,0,.15)), url('{b.ImageUrl}')")">
+                <div class="col-lg-7">
+                    <h2 class="display-6 fw-bold js-banner-title">@b.Title</h2>
+                    @if (b.Subtitle is not null) { <p class="lead opacity-75">@b.Subtitle</p> }
+                    @if (b.LinkUrl is not null) { <a class="btn btn-warning btn-lg fw-semibold js-banner-button" href="@b.LinkUrl">@(b.ButtonText ?? L["Shop now"].Value)</a> }
+                </div>
+            </div>
+        </div>
+    }
+    </div>
+    @if (banners.Count > 1)
+    {
+        <button class="carousel-control-prev" type="button" data-bs-target="#homeBanners" data-bs-slide="prev"><span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">@L["Previous"]</span></button>
+        <button class="carousel-control-next" type="button" data-bs-target="#homeBanners" data-bs-slide="next"><span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">@L["Next"]</span></button>
+    }
+</div>
+}
+else
+{
+<section class="hero rounded-4 p-4 p-md-5 mb-5 text-white shadow">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <h1 class="display-5 fw-bold">@L["Shop from local sellers, delivered to your door"]</h1>
+            <p class="lead opacity-75">@L["Electronics, groceries, fashion and more. Pay cash on delivery or by bank transfer."]</p>
+            <a class="btn btn-warning btn-lg fw-semibold me-2" asp-controller="Products" asp-action="Index"><i class="bi bi-grid"></i> @L["Browse products"]</a>
+            <a class="btn btn-outline-light btn-lg" asp-controller="Account" asp-action="Register" asp-route-seller="true">@L["Become a seller"]</a>
+        </div>
+    </div>
+</section>
+}
+@if (ViewData["FlashSale"] is FlashSale flash)
+{
+    var flashProducts = ViewData["FlashProducts"] as List<Product> ?? [];
+    <div class="flash-hero rounded-4 p-3 p-md-4 mb-4 text-white shadow js-home-flash" data-flash="@flash.FlashSaleId">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="small text-uppercase fw-semibold opacity-75"><i class="bi bi-lightning-charge-fill"></i> @L["Flash sale"]</div>
+                <h2 class="h4 fw-bold mb-0">@flash.Name <span class="badge text-bg-light text-danger">-@flash.DiscountPercent%</span></h2>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <div class="text-center"><div class="small opacity-75">@(flash.IsRunning ? L["Ends in"] : L["Starts in"])</div>
+                    <div class="fs-4 fw-bold font-monospace js-flash-timer" data-countdown="@((flash.IsRunning ? flash.EndsAtUtc : flash.StartsAtUtc).ToString("o"))">…</div></div>
+                <a class="btn btn-light fw-semibold js-flash-link" asp-controller="Products" asp-action="Index" asp-route-flashSaleId="@flash.FlashSaleId">@L["See the sale"] <i class="bi bi-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+    @if (flash.IsRunning && flashProducts.Count > 0)
+    {
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 mb-5">
+            @foreach (var p in flashProducts) { <div class="col"><partial name="_ProductCard" model="p" /></div> }
+        </div>
+    }
+}
+
+<h2 class="h4 mb-3">@L["Shop by category"]</h2>
+<div class="row row-cols-2 row-cols-md-3 row-cols-lg-6 g-3 mb-5">
+    @foreach (var (c, count) in categories)
+    {
+        <div class="col">
+            <a class="card category-card text-center text-decoration-none h-100 shadow-sm" asp-controller="Products" asp-action="Index" asp-route-categoryId="@c.CategoryId">
+                <div class="card-body">
+                    <i class="bi bi-@(c.Icon ?? "tag") fs-2 text-warning"></i>
+                    <div class="fw-semibold text-body mt-1">@L[c.CategoryName]</div>
+                    <small class="text-muted">@L["{0} product(s)", count]</small>
+                </div>
+            </a>
+        </div>
+    }
+</div>
+
+@if (ViewData["Deals"] is List<Product> { Count: > 0 } deals)
+{
+    <div class="d-flex justify-content-between align-items-center mb-3 js-deals">
+        <h2 class="h4 mb-0 text-danger"><i class="bi bi-tag-fill"></i> @L["Deals – on sale now"]</h2>
+        <a asp-controller="Products" asp-action="Index" asp-route-onSale="true">@L["View all"] <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 mb-5">
+        @foreach (var p in deals) { <div class="col"><partial name="_ProductCard" model="p" /></div> }
+    </div>
+}
+@await Component.InvokeAsync("RecentlyViewed")
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">@L["New arrivals"]</h2>
+    <a asp-controller="Products" asp-action="Index">@L["View all"] <i class="bi bi-arrow-right"></i></a>
+</div>
+<div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
+    @foreach (var p in Model)
+    {
+        <div class="col"><partial name="_ProductCard" model="p" /></div>
+    }
+</div>

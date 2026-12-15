@@ -1,0 +1,60 @@
+@model ReturnRequest
+@{ ViewData["Title"] = L["Return {0}", Model.ReturnNumber].Value; var s = (StoreSettings)ViewData["Settings"]!; }
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">@L["Return {0}", Model.ReturnNumber]</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-left"></i> @L["Returns"]</a>
+        <a class="btn btn-outline-secondary" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderItem!.OrderId">@L["Order details"]</a>
+        <a class="btn btn-outline-primary" asp-area="" asp-controller="Messages" asp-action="With" asp-route-id="@Model.BuyerId" asp-route-orderId="@Model.OrderItem.OrderId"><i class="bi bi-chat-dots"></i> @L["Message the buyer"]</a>
+    </div>
+</div>
+<partial name="_ReturnInfo" model="Model" />
+@if (Model.Status == ReturnStatus.Requested)
+{
+    <div class="alert alert-warning small">@L["Please answer by {0}. After that the buyer can ask the marketplace to decide.", Model.CreatedAtUtc.AddDays(s.ReturnAnswerDays).ToLocalTime().ToDateTime()]</div>
+}
+@if (Model.Status is ReturnStatus.Requested or ReturnStatus.Rejected)
+{
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <form asp-action="Approve" asp-route-id="@Model.ReturnRequestId" method="post" class="card card-body shadow-sm js-approve-form">
+                <div class="fw-semibold mb-2"><i class="bi bi-check-circle text-success"></i> @L["Accept the return"]</div>
+                <div class="form-check mb-1">
+                    <input class="form-check-input" type="radio" name="keepItem" id="keep-false" value="false" checked />
+                    <label class="form-check-label" for="keep-false">@L["The buyer sends the item back; refund when I receive it"]</label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="radio" name="keepItem" id="keep-true" value="true" />
+                    <label class="form-check-label" for="keep-true">@L["Refund now; the buyer keeps the item"]</label>
+                </div>
+                <textarea name="note" class="form-control mb-2" rows="2" maxlength="1000" placeholder="@L["How should the buyer send it back? (address, or you will pick it up)"]"></textarea>
+                <div><button class="btn btn-success js-approve"><i class="bi bi-check-lg"></i> @L["Accept"]</button></div>
+            </form>
+        </div>
+        @if (Model.Status == ReturnStatus.Requested)
+        {
+            <div class="col-lg-5">
+                <form asp-action="Reject" asp-route-id="@Model.ReturnRequestId" method="post" class="card card-body shadow-sm js-reject-form">
+                    <div class="fw-semibold mb-2"><i class="bi bi-x-circle text-danger"></i> @L["Refuse"]</div>
+                    <textarea name="note" class="form-control mb-2" rows="3" maxlength="1000" placeholder="@L["Why? The buyer and the marketplace will see this."]"></textarea>
+                    <div><button class="btn btn-outline-danger js-reject">@L["Refuse"]</button></div>
+                </form>
+            </div>
+        }
+    </div>
+}
+else if (Model.Status == ReturnStatus.Approved)
+{
+    <form asp-action="Received" asp-route-id="@Model.ReturnRequestId" method="post" class="card card-body shadow-sm js-received-form">
+        <div class="fw-semibold mb-2"><i class="bi bi-box-arrow-in-down"></i> @L["Got the item back?"]</div>
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="restock" id="restock" value="true" checked />
+            <label class="form-check-label" for="restock">@L["Put it back in stock (it can be sold again)"]</label>
+        </div>
+        <div><button class="btn btn-success js-received"><i class="bi bi-check2-all"></i> @L["Item received: refund the buyer"]</button></div>
+    </form>
+}
+else if (Model.Status == ReturnStatus.Disputed)
+{
+    <div class="alert alert-danger">@L["The buyer asked the marketplace to decide. We will tell you the decision."]</div>
+}

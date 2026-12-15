@@ -1,0 +1,16 @@
+@model OrderItem
+@* Who delivers the item, with a tracking link and the driver's phone. *@
+@if (Model.CourierName is not null || !string.IsNullOrEmpty(Model.TrackingNumber) || Model.DriverPhone is not null)
+{
+    <div class="small js-shipment"><i class="bi bi-truck"></i>
+        @if (Model.CourierName is not null) { <span>@L["Shipped with {0}", L[Model.CourierName]]</span> }
+        @if (!string.IsNullOrEmpty(Model.TrackingNumber)) { <span>&middot; @L["Tracking: {0}", Model.TrackingNumber]</span> }
+        @if (Model.Courier?.TrackingLink(Model.TrackingNumber) is { } link) { <a href="@link" target="_blank" rel="noopener noreferrer" class="ms-1 js-track"><i class="bi bi-box-arrow-up-right"></i> @L["Track parcel"]</a> }
+        @if (Model.DriverName is not null || Model.DriverPhone is not null)
+        {
+            <span class="d-block"><i class="bi bi-person"></i> @L["Driver"]: @Model.DriverName
+            @if (Model.DriverPhone is not null) { <a href="tel:@Model.DriverPhone.Replace(" ", "")" class="js-driver-call">@Model.DriverPhone</a> }</span>
+        }
+        else if (Model.Courier?.Phone is { } cp) { <span>&middot; <a href="tel:@cp.Replace(" ", "")">@cp</a></span> }
+    </div>
+}

@@ -1,0 +1,27 @@
+@model TwoFactorLoginViewModel
+@{ ViewData["Title"] = L["Two-step login"].Value; }
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-2"><i class="bi bi-shield-lock"></i> @L["Two-step login"]</h1>
+                <p class="text-muted small">@L["Open your authenticator app and type the 6-digit code for this site."]</p>
+                <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+                    <input type="hidden" asp-for="RememberMe" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <div class="mb-3">
+                        <input asp-for="Code" class="form-control form-control-lg text-center js-2fa-code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" autofocus />
+                        <span asp-validation-for="Code" class="text-danger small"></span>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input asp-for="RememberDevice" class="form-check-input" />
+                        <label asp-for="RememberDevice" class="form-check-label"></label>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 js-2fa-login">@L["Log in"]</button>
+                </form>
+                <p class="mt-3 mb-0 small text-center">@L["Lost your phone?"] <a asp-action="Recovery" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="js-2fa-use-recovery">@L["Use a recovery code"]</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

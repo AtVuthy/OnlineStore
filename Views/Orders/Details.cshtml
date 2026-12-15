@@ -1,0 +1,107 @@
+@model Order
+@inject IReturnService Returns
+@{
+    ViewData["Title"] = L["Order {0}", Model.OrderNumber].Value;
+    var canCancel = Model.Status == OrderStatus.Pending;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0">@L["Order details"]</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-left"></i> @L["My orders"]</a>
+        <form asp-action="BuyAgain" asp-route-id="@Model.OrderId" method="post" class="d-inline m-0"><button class="btn btn-outline-primary js-buy-again"><i class="bi bi-arrow-repeat"></i> @L["Buy again"]</button></form>
+        <a class="btn btn-outline-secondary js-invoice-link" asp-action="Invoice" asp-route-id="@Model.OrderId" target="_blank"><i class="bi bi-file-earmark-text"></i> @L["Invoice"]</a>
+        @if (canCancel)
+        {
+            <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelModal"><i class="bi bi-x-circle"></i> @L["Cancel order"]</button>
+        }
+    </div>
+</div>
+@if (Model.Payment is { IsOnline: true, Status: PaymentStatus.Pending } && Model.Status == OrderStatus.Pending)
+{
+    var deadline = (DateTime)ViewData["PayDeadline"]!;
+    <div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-exclamation-circle"></i> @L["This order is waiting for your payment of {0}. Pay before {1}, otherwise it is cancelled.", Model.Payment.Amount.Money(), deadline.ToLocalTime().ToString("HH:mm")]</span>
+        <a class="btn btn-danger btn-sm fw-semibold js-pay-now" asp-controller="Pay" asp-action="Index" asp-route-id="@Model.OrderId"><i class="bi bi-credit-card"></i> @L["Pay now"]</a>
+    </div>
+}
+else if (Model.Status == OrderStatus.Pending)
+{
+    <div class="alert alert-warning"><i class="bi bi-hourglass-split"></i> @L["The seller(s) are preparing your order. You can cancel until the first item ships."]</div>
+}
+@{ var reviewable = (List<int>)ViewData["Reviewable"]!; var reviewed = (List<int>)ViewData["Reviewed"]!; }
+<div class="d-flex flex-wrap gap-2 mb-3">
+    @foreach (var seller in Model.Items.Select(i => i.Seller).Where(s => s is not null).DistinctBy(s => s!.Id))
+    {
+        <a class="btn btn-sm btn-outline-primary js-message-seller" asp-controller="Messages" asp-action="With" asp-route-id="@seller!.Id" asp-route-orderId="@Model.OrderId"><i class="bi bi-chat-dots"></i> @L["Message {0}", seller.StoreName ?? ""]</a>
+    }
+</div>
+@if (reviewable.Any())
+{
+    <div class="card card-body shadow-sm mb-3">
+        <div class="fw-semibold mb-2"><i class="bi bi-star"></i> @L["Rate your products"]</div>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var item in Model.Items.Where(i => reviewable.Contains(i.ProductId)).DistinctBy(i => i.ProductId))
+            {
+                <a class="btn btn-sm @(reviewed.Contains(item.ProductId) ? "btn-outline-secondary" : "btn-outline-warning") js-review-link" asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId" asp-fragment="reviews">
+                    @item.ProductName &middot; @(reviewed.Contains(item.ProductId) ? L["Edit your review"] : L["Write a review"])
+                </a>
+            }
+        </div>
+    </div>
+}
+@{ var delivered = Model.Items.Where(i => i.FulfilmentStatus == FulfilmentStatus.Delivered).ToList(); }
+@if (delivered.Any())
+{
+    <div class="card card-body shadow-sm mb-3 js-returns-card">
+        <div class="fw-semibold mb-2"><i class="bi bi-arrow-return-left"></i> @L["Problem with an item?"]</div>
+        <div class="d-flex flex-column gap-2">
+            @foreach (var item in delivered)
+            {
+                var latest = item.Returns.OrderByDescending(r => r.CreatedAtUtc).FirstOrDefault();
+                var (why, _) = Returns.Eligibility(item);
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+                    <span>@item.ProductName @if (!string.IsNullOrEmpty(item.VariantName)) { <span class="text-muted">· @item.VariantName</span> } <span class="text-muted">× @item.Quantity</span></span>
+                    <span class="d-flex gap-2 align-items-center">
+                        @if (latest is not null)
+                        {
+                            <a class="js-return-link" asp-controller="Returns" asp-action="Details" asp-route-id="@latest.ReturnRequestId">@latest.ReturnNumber</a> <partial name="_Badge" model="latest.Status" />
+                        }
+                        @if (why is null)
+                        {
+                            <a class="btn btn-sm btn-outline-danger js-return-btn" asp-controller="Returns" asp-action="Create" asp-route-itemId="@item.OrderItemId">@L["Return / problem"]</a>
+                        }
+                    </span>
+                </div>
+            }
+        </div>
+    </div>
+}
+@if (Model.Payment is { PaymentMethod: PaymentMethod.BankTransfer, Status: PaymentStatus.Pending } && Model.Status != OrderStatus.Cancelled)
+{
+    <div class="alert alert-info"><i class="bi bi-bank"></i> @L["We are checking your bank transfer (reference {0}).", Model.Payment.ProviderReference ?? ""]</div>
+}
+@{ ViewData["ShowSeller"] = true; }
+@{ ViewData["ShowCode"] = true; }
+<div data-live-region="order"><partial name="_JobInfo" model="Model" view-data="ViewData" /><partial name="_OrderSummary" model="Model" view-data="ViewData" /></div>
+
+@if (canCancel)
+{
+    <div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <form asp-action="Cancel" asp-route-id="@Model.OrderId" method="post" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="cancelModalLabel">@L["Cancel order {0}?", Model.OrderNumber]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Close"]"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label" for="reason">@L["Reason (optional)"]</label>
+                    <textarea id="reason" name="reason" class="form-control" maxlength="500" rows="3"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Keep order"]</button>
+                    <button type="submit" class="btn btn-danger">@L["Cancel order"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

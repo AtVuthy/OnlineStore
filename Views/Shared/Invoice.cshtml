@@ -1,0 +1,114 @@
+@model InvoiceViewModel
+@{
+    Layout = "_InvoiceLayout";
+    var o = Model.Order;
+    var s = Model.Settings;
+    var company = string.IsNullOrWhiteSpace(s.InvoiceCompanyName) ? s.StoreName : s.InvoiceCompanyName;
+    var title = Model.ForSeller ? L["Packing slip / invoice"].Value : Model.Paid ? L["Receipt"].Value : L["Invoice"].Value;
+    ViewData["Title"] = $"{title} {Model.Number}";
+    var n = 0;
+}
+<div class="invoice-toolbar d-flex flex-wrap justify-content-between gap-2 px-2">
+    @if (Model.BackUrl is not null) { <a class="btn btn-sm btn-outline-secondary" href="@Model.BackUrl"><i class="bi bi-arrow-left"></i> @L["Back"]</a> } else { <span></span> }
+    <button type="button" class="btn btn-sm btn-primary js-print" onclick="window.print()"><i class="bi bi-printer"></i> @L["Print / Save as PDF"]</button>
+</div>
+<div class="invoice-sheet js-invoice" data-number="@Model.Number">
+    <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <div class="fs-4 fw-bold"><i class="bi bi-bag-heart-fill text-warning"></i> @company</div>
+            @if (!string.IsNullOrWhiteSpace(s.InvoiceAddress)) { <div style="white-space: pre-line">@s.InvoiceAddress</div> }
+            @if (!string.IsNullOrWhiteSpace(s.InvoicePhone)) { <div>@L["Phone"]: @s.InvoicePhone</div> }
+            @if (!string.IsNullOrWhiteSpace(s.InvoiceEmail)) { <div>@s.InvoiceEmail</div> }
+            @if (!string.IsNullOrWhiteSpace(s.InvoiceTaxId)) { <div>@L["Tax ID (VATTIN)"]: @s.InvoiceTaxId</div> }
+            @if (Model.ForSeller) { <div class="mt-1"><strong>@L["Sold by"]:</strong> @Model.SellerStore</div> }
+        </div>
+        <div class="text-end">
+            <h1 class="fw-bold text-uppercase mb-1">@title</h1>
+            <table class="ms-auto small">
+                <tr><td class="text-muted pe-2">@L["Number"]</td><td class="font-monospace js-invoice-number">@Model.Number</td></tr>
+                <tr><td class="text-muted pe-2">@L["Date"]</td><td>@o.CreatedAtUtc.ToLocalTime().ToDate()</td></tr>
+                <tr><td class="text-muted pe-2">@L["Order"]</td><td class="font-monospace">@o.OrderNumber</td></tr>
+                @if (o.Payment is not null)
+                {
+                    <tr><td class="text-muted pe-2">@L["Payment"]</td><td>@o.Payment.PaymentMethod.Localized(L)</td></tr>
+                    @if (o.Payment.PaidAtUtc.HasValue) { <tr><td class="text-muted pe-2">@L["Paid"]</td><td>@o.Payment.PaidAtUtc.Value.ToLocalTime().ToDate()</td></tr> }
+                    @if (!string.IsNullOrEmpty(o.Payment.ProviderReference)) { <tr><td class="text-muted pe-2">@L["Reference"]</td><td class="font-monospace">@o.Payment.ProviderReference</td></tr> }
+                }
+            </table>
+        </div>
+    </div>
+    <div class="row mb-4">
+        <div class="col-6">
+            <div class="text-muted small text-uppercase fw-semibold">@L["Bill to / Deliver to"]</div>
+            <div class="fw-semibold">@o.RecipientName</div>
+            <div>@o.Phone</div>
+            <div style="white-space: pre-line">@o.ShippingAddress</div>
+            @if (o.Province is not null) { <div>@L[o.Province]</div> }
+            @if (o.DeliverySlot != DeliverySlot.Any) { <div class="js-invoice-slot">@L["Delivery time"]: @o.DeliverySlot.Localized(L)</div> }
+            @if (!Model.ForSeller && !string.IsNullOrEmpty(o.Buyer?.Email)) { <div class="small text-muted">@o.Buyer.Email</div> }
+        </div>
+        @if (Model.ForSeller && !string.IsNullOrEmpty(o.Notes))
+        {
+            <div class="col-3"><div class="text-muted small text-uppercase fw-semibold">@L["Notes"]</div><div>@o.Notes</div></div>
+        }
+        <div class="col text-end align-self-center">
+        @if (o.Status != OrderStatus.Cancelled && o.Payment is not null)
+        {
+        <div class="invoice-stamp @(Model.Paid ? "" : "unpaid") js-stamp">@(Model.Paid ? L["PAID"] : L["UNPAID"])</div>
+        }
+        else if (o.Status == OrderStatus.Cancelled)
+        {
+        <div class="invoice-stamp unpaid js-stamp">@L["CANCELLED"]</div>
+        }
+        </div>
+    </div>
+    <table class="table table-sm align-middle">
+        <thead><tr><th style="width:2rem">#</th><th>@L["Item"]</th><th class="text-center">@L["Qty"]</th><th class="text-end">@L["Unit price"]</th><th class="text-end">@L["Amount"]</th></tr></thead>
+        <tbody>
+        @foreach (var g in Model.Items.GroupBy(i => i.SellerId))
+        {
+            @if (!Model.ForSeller)
+            {
+                <tr class="store-row"><td colspan="5"><i class="bi bi-shop"></i> @g.First().Seller?.StoreName</td></tr>
+            }
+            @foreach (var i in g)
+            {
+                var cancelled = i.FulfilmentStatus == FulfilmentStatus.Cancelled;
+                <tr class="js-invoice-line @(cancelled ? "text-muted text-decoration-line-through" : "")">
+                    <td>@(++n)</td>
+                    <td>@i.ProductName @if (!string.IsNullOrEmpty(i.VariantName)) { <span class="text-muted">· @i.VariantName</span> }
+                        @if (cancelled) { <span class="badge text-bg-secondary">@L["Cancelled"]</span> }</td>
+                    <td class="text-center">@i.Quantity</td>
+                    <td class="text-end">@i.UnitPrice.Money()</td>
+                    <td class="text-end">@i.LineTotal.Money()</td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+    <table class="invoice-totals">
+        <tr><td>@L["Subtotal"]</td><td class="text-end js-inv-subtotal">@Model.Subtotal.Money()</td></tr>
+        @foreach (var d in Model.Discounts)
+        {
+            <tr class="js-inv-discount"><td>@OrderMoney.Label(d, L)</td><td class="text-end">&minus;@d.Amount.Money()</td></tr>
+        }
+        <tr><td>@L["Delivery"]</td><td class="text-end">@(Model.Delivery == 0 ? L["Free"].Value : Model.Delivery.Money())</td></tr>
+        <tr class="grand"><td>@L["Total"]</td><td class="text-end js-inv-total">@Model.Total.Money()</td></tr>
+        @foreach (var r in Model.Refunds)
+        {
+            <tr class="text-danger js-inv-refund"><td>@L["Refund {0}", r.ReturnNumber] <span class="small">(@r.OrderItem?.ProductName × @r.Quantity)</span></td><td class="text-end">&minus;@r.RefundAmount.Money()</td></tr>
+        }
+        @if (Model.Refunds.Count > 0)
+        {
+            <tr class="fw-semibold"><td>@L["After refunds"]</td><td class="text-end js-inv-net">@((Model.Total - Model.Refunds.Sum(r => r.RefundAmount)).Money())</td></tr>
+        }
+    </table>
+    @if (!Model.ForSeller && o.Payment is { RefundedAmount: > 0 })
+    {
+        <p class="small text-muted mt-2">@L["Refunded to you on {0}: {1}", o.Payment.RefundedAtUtc?.ToLocalTime().ToDate() ?? "", o.Payment.RefundedAmount.Money()]</p>
+    }
+    <div class="invoice-foot d-flex justify-content-between gap-3">
+        <span>@(string.IsNullOrWhiteSpace(s.InvoiceFooter) ? L["Thank you for shopping with us."].Value : s.InvoiceFooter)</span>
+        <span class="text-nowrap">@Model.Number</span>
+    </div>
+</div>

@@ -1,0 +1,45 @@
+@model List<Product>
+@{ ViewData["Title"] = L["Products to approve"].Value; }
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h1 class="h3 mb-0"><i class="bi bi-patch-check"></i> @L["Products to approve"] <span class="badge text-bg-secondary js-approval-count">@Model.Count</span></h1>
+    <a class="btn btn-outline-secondary btn-sm" asp-controller="Settings" asp-action="Index"><i class="bi bi-gear"></i> @L["Switch approval on or off"]</a>
+</div>
+<p class="text-muted">@L["New products from stores wait here. Check that the name, photos, price and description are real and allowed. Approved products are shown to buyers straight away; for a product that is not approved, tell the store what to fix."]</p>
+@if (Model.Count == 0) { <div class="alert alert-light border js-no-approvals"><i class="bi bi-check2-all"></i> @L["Nothing to check right now."]</div> }
+@foreach (var p in Model)
+{
+    <div class="card shadow-sm mb-3 js-approval-card" data-id="@p.ProductId">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    @if (p.Images.Count > 0)
+                    {
+                        <div class="d-flex flex-wrap gap-1">
+                            @foreach (var img in p.Images.OrderBy(i => i.SortOrder)) { <a href="@img.Url" target="_blank"><img src="@img.Url" alt="" class="rounded border" style="width:72px;height:72px;object-fit:cover" /></a> }
+                        </div>
+                    }
+                    else { <div class="text-muted small border rounded p-3 text-center">@L["No photo"]</div> }
+                </div>
+                <div class="col-md-5">
+                    <h2 class="h5 mb-1">@p.ProductName</h2>
+                    <div class="small text-muted mb-2">
+                        <a asp-controller="Users" asp-action="Details" asp-route-id="@p.SellerId">@(p.Seller?.StoreName ?? p.Seller?.FullName)</a> ·
+                        @(p.Category is null ? "" : L[p.Category.CategoryName]) · @L["Added {0}", p.CreatedAtUtc.ToLocalTime().ToDateTime()]
+                    </div>
+                    <div class="fw-semibold mb-1">@p.Price.Money() <span class="small text-muted fw-normal">· @L["{0} in stock", p.Stock]</span></div>
+                    @if (p.Variants.Count > 0) { <div class="small mb-1">@L["Options"]: @string.Join(", ", p.Variants.Select(v => v.Name))</div> }
+                    <div class="small" style="white-space:pre-line;max-height:9rem;overflow:auto">@p.Description</div>
+                </div>
+                <div class="col-md-4">
+                    <form asp-action="Approve" asp-route-id="@p.ProductId" method="post" class="mb-2">
+                        <button class="btn btn-success w-100 js-approve"><i class="bi bi-check-circle"></i> @L["Approve"]</button>
+                    </form>
+                    <form asp-action="Reject" asp-route-id="@p.ProductId" method="post">
+                        <textarea name="note" class="form-control form-control-sm mb-2 js-reject-note" rows="2" maxlength="500" required placeholder="@L["What should the store fix?"]" aria-label="@L["What should the store fix?"]"></textarea>
+                        <button class="btn btn-outline-danger btn-sm w-100 js-reject"><i class="bi bi-x-circle"></i> @L["Not approved"]</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}

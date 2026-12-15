@@ -1,0 +1,23 @@
+@model MapPickerModel
+@inject Microsoft.Extensions.Options.IOptions<StoreSettings> Store
+@* Map where the user drops a pin. Fills two hidden inputs; the server checks the values again. *@
+@if (Context.Items["leaflet"] is null)
+{
+    Context.Items["leaflet"] = true;
+    <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" asp-append-version="true" />
+    <script src="~/lib/leaflet/leaflet.js" asp-append-version="true"></script>
+    <script src="~/js/map-pin.js" asp-append-version="true"></script>
+}
+<div class="js-map-picker" data-tiles="@Store.Value.MapTileUrl" data-attribution="@Store.Value.MapAttribution"
+     data-locate-error="@L["We could not read your location. Please tap the map instead."]" data-outside="@L["Please put the pin inside Cambodia."]">
+    <label class="form-label">@Model.Label</label>
+    <div class="map-pin rounded border js-map"></div>
+    <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
+        <button type="button" class="btn btn-sm btn-outline-primary js-locate"><i class="bi bi-crosshair"></i> @L["Use my location"]</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary js-pin-clear">@L["Remove pin"]</button>
+        <span class="small text-success js-pin-set @(Model.Latitude is null ? "d-none" : "")"><i class="bi bi-geo-alt-fill"></i> @L["Pin saved"]</span>
+    </div>
+    <div class="form-text">@Model.Help</div>
+    <input type="hidden" name="@Model.LatName" value="@(Model.Latitude is { } la ? Geo.Text(la) : "")" class="js-lat" />
+    <input type="hidden" name="@Model.LngName" value="@(Model.Longitude is { } lo ? Geo.Text(lo) : "")" class="js-lng" />
+</div>

@@ -1,0 +1,22 @@
+@model (int PageIndex, int TotalPages)
+@{
+    if (Model.TotalPages <= 1) { return; }
+    string UrlFor(int page)
+    {
+        var query = Context.Request.Query.ToDictionary(q => q.Key, q => q.Value.ToString());
+        query["page"] = page.ToString();
+        return Context.Request.Path + Microsoft.AspNetCore.Http.QueryString.Create(query!).ToUriComponent();
+    }
+    var start = Math.Max(1, Model.PageIndex - 2);
+    var end = Math.Min(Model.TotalPages, Model.PageIndex + 2);
+}
+<nav aria-label="@L["Pagination"]">
+    <ul class="pagination justify-content-center">
+        <li class="page-item @(Model.PageIndex <= 1 ? "disabled" : "")"><a class="page-link" href="@UrlFor(Model.PageIndex - 1)">&laquo;</a></li>
+        @for (var i = start; i <= end; i++)
+        {
+            <li class="page-item @(i == Model.PageIndex ? "active" : "")"><a class="page-link" href="@UrlFor(i)">@i</a></li>
+        }
+        <li class="page-item @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")"><a class="page-link" href="@UrlFor(Model.PageIndex + 1)">&raquo;</a></li>
+    </ul>
+</nav>

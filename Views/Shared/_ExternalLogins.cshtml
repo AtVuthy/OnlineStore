@@ -1,0 +1,22 @@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@{
+    var schemes = (await SignInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+    var verb = ViewData["ExternalVerb"] as string ?? "login";
+}
+@if (schemes.Count > 0)
+{
+    <div class="js-external-logins">
+        <form asp-controller="Account" asp-action="ExternalLogin" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="d-grid gap-2">
+            @foreach (var s in schemes)
+            {
+                var google = s.Name == "Google";
+                <button type="submit" name="provider" value="@s.Name" class="btn btn-outline-dark js-external-@s.Name.ToLowerInvariant()">
+                    <i class="bi @(google ? "bi-google text-danger" : "bi-facebook text-primary")"></i>
+                    @(google ? L["Continue with Google"] : L["Continue with Facebook"])
+                </button>
+            }
+        </form>
+        <div class="d-flex align-items-center my-3 text-muted small"><hr class="flex-grow-1" /><span class="px-2">@(verb == "register" ? L["or register with your e-mail"] : L["or log in with your e-mail"])</span><hr class="flex-grow-1" /></div>
+    </div>
+}

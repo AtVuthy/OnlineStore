@@ -1,0 +1,21 @@
+@model CartViewModel
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">@L["Your order ({0} items)", Model.ItemCount]</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var line in Model.Lines)
+                {
+                    var p = line.Item.Product!;
+                    <li class="list-group-item d-flex justify-content-between @(line.Problem is not null ? "bg-warning-subtle" : "")">
+                        <span>@p.ProductName @if (line.Item.Variant is { } v) { <span class="text-muted">(@v.Name)</span> } <span class="text-muted">&times; @line.Item.Quantity</span><br /><small class="text-muted">@p.Seller?.StoreName</small>
+                            @if (line.Problem is not null) { <br /><small class="text-danger fw-semibold js-line-problem"><i class="bi bi-exclamation-triangle"></i> @line.Problem</small> }</span>
+                        <span>@((line.Item.UnitPrice * line.Item.Quantity).Money())</span>
+                    </li>
+                }
+                <li class="list-group-item d-flex justify-content-between"><span>@L["Subtotal"]</span><span>@Model.Subtotal.Money()</span></li>
+                <partial name="_CouponRows" model="Model" />
+                <partial name="_DeliveryRows" model="Model" />
+                <li class="list-group-item d-flex justify-content-between fw-bold fs-5"><span>@L["Total"]</span><span class="text-end"><span class="js-summary-total" data-total="@Model.Total.Money()">@Model.Total.Money()</span><riel usd="@Model.Total" class="small fw-normal d-block js-checkout-riel" /></span></li>
+            </ul>
+            <div class="card-body border-bottom"><partial name="_CouponBox" model="Model" /></div>
+            <div class="card-body small text-muted">@L["Prices are checked again when you place the order."] <a asp-controller="Cart" asp-action="Index">@L["Edit cart"]</a></div>
+        </div>

@@ -1,0 +1,42 @@
+@model OnlineStore.Areas.Admin.Controllers.BannerForm
+@{
+    var isEdit = Model.BannerId is not null;
+    ViewData["Title"] = isEdit ? L["Edit banner"].Value : L["Add banner"].Value;
+}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+        <form asp-action="Save" method="post" enctype="multipart/form-data" class="card card-body shadow-sm js-banner-form">
+            <input type="hidden" asp-for="BannerId" />
+            <div asp-validation-summary="All" class="alert alert-danger"></div>
+            <div class="mb-3"><label class="form-label" for="Title">@L["Heading"]</label><input asp-for="Title" class="form-control" maxlength="100" required placeholder="@L["e.g. Khmer New Year sale – up to 50% off"]" /></div>
+            <div class="mb-3"><label class="form-label" for="Subtitle">@L["Text under the heading"]</label><input asp-for="Subtitle" class="form-control" maxlength="200" /></div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-8"><label class="form-label" for="LinkUrl">@L["Button link"]</label><input asp-for="LinkUrl" class="form-control" maxlength="300" placeholder="/Products?onSale=true" />
+                    <div class="form-text">@L["A page of this shop (starting with /) or an https:// address. Empty = no button."]</div></div>
+                <div class="col-md-4"><label class="form-label" for="ButtonText">@L["Button text"]</label><input asp-for="ButtonText" class="form-control" maxlength="40" placeholder="@L["Shop now"]" /></div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="Image">@L["Picture (wide, e.g. 1600 × 500)"]</label>
+                @if (Model.ImageUrl is not null)
+                {
+                    <div class="mb-2"><img src="@Model.ImageUrl" class="img-fluid rounded" style="max-height:140px" alt="" /></div>
+                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" asp-for="RemoveImage" /><label class="form-check-label" asp-for="RemoveImage">@L["Remove the picture"]</label></div>
+                }
+                <input type="file" asp-for="Image" class="form-control" accept="image/jpeg,image/png,image/webp" />
+                <div class="form-text">@L["Without a picture the banner uses the shop's colours."]</div>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-4"><label class="form-label" for="StartsOn">@L["First day"]</label><input asp-for="StartsOn" type="date" class="form-control" /></div>
+                <div class="col-md-4"><label class="form-label" for="EndsOn">@L["Last day"]</label><input asp-for="EndsOn" type="date" class="form-control" /></div>
+                <div class="col-md-4"><label class="form-label" for="SortOrder">@L["Order"]</label><input asp-for="SortOrder" type="number" class="form-control" /><div class="form-text">@L["Smaller numbers come first."]</div></div>
+            </div>
+            <div class="form-text mb-2">@L["Leave the days empty to show the banner until you switch it off."]</div>
+            <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" asp-for="IsActive" /><label class="form-check-label" asp-for="IsActive">@L["Show on the home page"]</label></div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-primary js-banner-save"><i class="bi bi-save"></i> @L["Save"]</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">@L["Cancel"]</a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,50 @@
+@model ReturnRequest
+@{
+    ViewData["Title"] = L["Return {0}", Model.ReturnNumber].Value;
+    var canDispute = (bool)ViewData["CanDispute"]!;
+    var s = (StoreSettings)ViewData["Settings"]!;
+    var canCancel = Model.Status is ReturnStatus.Requested or ReturnStatus.Approved or ReturnStatus.Rejected;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">@L["Return {0}", Model.ReturnNumber]</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-left"></i> @L["My returns"]</a>
+        <a class="btn btn-outline-secondary" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderItem!.OrderId">@L["Order details"]</a>
+    </div>
+</div>
+<div class="alert @(Model.Status == ReturnStatus.Refunded ? "alert-success" : Model.Status is ReturnStatus.Rejected or ReturnStatus.Closed ? "alert-secondary" : "alert-info") js-return-next">
+    @switch (Model.Status)
+    {
+        case ReturnStatus.Requested: @L["The store has {0} days to answer. We will tell you by email.", s.ReturnAnswerDays] break;
+        case ReturnStatus.Approved: @L["The store agreed. Send the item back as the store explains below; you get your money once they receive it."] break;
+        case ReturnStatus.Rejected: @L["The store refused. If you disagree, ask the marketplace to decide."] break;
+        case ReturnStatus.Disputed: @L["The marketplace team is looking at your request."] break;
+        case ReturnStatus.Refunded:
+            @(Model.OrderItem.Order?.Payment?.Status == PaymentStatus.Paid
+                ? L["Approved: {0} will be sent back to you.", Model.RefundAmount.Money()]
+                : L["Approved: you pay {0} less for this order.", Model.RefundAmount.Money()]) break;
+        case ReturnStatus.Closed: @L["The marketplace closed this request without a refund."] break;
+        default: @L["You withdrew this request."] break;
+    }
+</div>
+<partial name="_ReturnInfo" model="Model" />
+<div class="d-flex flex-wrap gap-2">
+    @if (canDispute)
+    {
+        <form asp-action="Dispute" asp-route-id="@Model.ReturnRequestId" method="post" class="card card-body shadow-sm flex-grow-1 js-dispute-form">
+            <label class="form-label fw-semibold" for="note">@L["Ask the marketplace to decide"]</label>
+            <textarea id="note" name="note" class="form-control mb-2" rows="2" maxlength="500" placeholder="@L["Why do you disagree? (optional)"]"></textarea>
+            <div><button class="btn btn-warning js-dispute"><i class="bi bi-shield-check"></i> @L["Ask the marketplace"]</button></div>
+        </form>
+    }
+    else if (Model.Status == ReturnStatus.Requested)
+    {
+        <p class="small text-muted w-100">@L["If the store hasn't answered by {0}, you can ask the marketplace to decide.", Model.CreatedAtUtc.AddDays(s.ReturnAnswerDays).ToLocalTime().ToDateTime()]</p>
+    }
+    @if (canCancel)
+    {
+        <form asp-action="Cancel" asp-route-id="@Model.ReturnRequestId" method="post" class="js-confirm" data-confirm="@L["Withdraw this return request?"]">
+            <button class="btn btn-outline-danger js-cancel-return"><i class="bi bi-x-circle"></i> @L["Withdraw request"]</button>
+        </form>
+    }
+</div>

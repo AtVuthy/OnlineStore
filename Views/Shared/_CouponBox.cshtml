@@ -1,0 +1,33 @@
+@model CartViewModel
+@* One box for every code: a store's coupon goes to that store's items, a marketplace coupon to the whole order.
+   Each store can have one coupon, plus one marketplace coupon. *@
+@{ var here = Context.Request.Path.ToString(); }
+<form asp-controller="Cart" asp-action="ApplyCoupon" method="post" class="input-group input-group-sm">
+    <input type="hidden" name="returnUrl" value="@here" />
+    <input name="code" class="form-control text-uppercase" maxlength="30" placeholder="@L["Coupon code"]" aria-label="@L["Coupon code"]" />
+    <button class="btn btn-outline-success"><i class="bi bi-ticket-perforated"></i> @L["Apply"]</button>
+</form>
+@if (Model.Coupons.Any())
+{
+    <ul class="list-unstyled small mt-2 mb-0 js-applied-coupons">
+        @foreach (var c in Model.Coupons)
+        {
+            <li class="d-flex justify-content-between align-items-center js-applied-coupon" data-store="@c.SellerId">
+                <span>
+                    <i class="bi bi-ticket-perforated text-success"></i> <span class="font-monospace fw-semibold">@c.Code</span>
+                    <span class="text-muted">&middot; @(c.SellerId is null ? L["whole order"] : L["{0} items", c.StoreName ?? ""])</span>
+                    @if (c.Error is not null) { <br /><span class="text-danger js-coupon-error">@c.Error</span> }
+                </span>
+                <form asp-controller="Cart" asp-action="RemoveCoupon" method="post">
+                    <input type="hidden" name="returnUrl" value="@here" />
+                    <input type="hidden" name="sellerId" value="@c.SellerId" />
+                    <button class="btn btn-sm btn-link text-danger p-0 js-remove-coupon">@L["Remove"]</button>
+                </form>
+            </li>
+        }
+    </ul>
+}
+@if (Model.Lines.Select(l => l.Item.Product!.SellerId).Distinct().Count() > 1)
+{
+    <div class="form-text">@L["You can use one coupon per store, plus one marketplace coupon."]</div>
+}

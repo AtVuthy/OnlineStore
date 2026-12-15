@@ -1,0 +1,32 @@
+@model ApplicationUser
+@{
+    ViewData["Title"] = L["Cart reminder"].Value;
+    var enabled = (bool)ViewData["Enabled"]!;
+}
+<h1 class="h3 mb-3"><i class="bi bi-cart-check"></i> @L["Cart reminder"]</h1>
+<div class="row g-4">
+    <div class="col-lg-7">
+        @if (!enabled) { <div class="alert alert-warning js-reminders-off">@L["The marketplace has switched cart reminder e-mails off at the moment."]</div> }
+        <form asp-action="CartReminder" method="post" class="card card-body shadow-sm js-reminder-form">
+            <p class="text-muted small">@L["When a buyer leaves items in the cart and does not order for {0} hours, the marketplace sends them one reminder e-mail. You can add a coupon for your items to bring them back.", ViewData["Hours"]!]</p>
+            <label class="form-label" for="couponPercent">@L["Coupon in the reminder"]</label>
+            <select class="form-select mb-2" id="couponPercent" name="couponPercent" style="max-width:16rem">
+                @foreach (var pct in new[] { 0, 3, 5, 10, 15, 20, 25, 30 })
+                {
+                    <option value="@pct" selected="@(Model.CartReminderCouponPercent == pct)">@(pct == 0 ? L["No coupon"] : L["{0}% off", pct])</option>
+                }
+            </select>
+            <div class="form-text mb-3">@L["The code is personal, for your items only, one use, valid 3 days. A buyer gets it from your store at most once in 30 days. You pay for the discount, like your other coupons."]</div>
+            <div><button class="btn btn-primary js-reminder-save"><i class="bi bi-check-lg"></i> @L["Save"]</button></div>
+        </form>
+    </div>
+    <div class="col-lg-5">
+        <div class="card card-body shadow-sm">
+            <div class="small text-muted">@L["Last 30 days"]</div>
+            <div class="d-flex gap-4 mt-1">
+                <div><div class="fs-3 fw-bold js-given">@ViewData["Given"]</div><div class="small">@L["Coupons sent"]</div></div>
+                <div><div class="fs-3 fw-bold js-used">@ViewData["Used"]</div><div class="small">@L["Used in an order"]</div></div>
+            </div>
+        </div>
+    </div>
+</div>

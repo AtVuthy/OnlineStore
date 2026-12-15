@@ -1,0 +1,90 @@
+@model OnlineStore.Controllers.ChatPageViewModel
+@{
+    ViewData["Title"] = L["Support chat"].Value;
+    var c = Model.Current;
+    var kind = ViewData["Kind"] as string;
+    string Who(ApplicationUser? u) => u is null ? "" : u.SellerStatus != SellerStatus.None && !string.IsNullOrEmpty(u.StoreName) ? u.StoreName! : u.FullName;
+    string RoleOf(ApplicationUser? u) => u is null ? "" : u.SellerStatus != SellerStatus.None ? L["Seller"].Value : L["Driver"].Value;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0"><i class="bi bi-headset"></i> @L["Support chat"]</h1>
+    <div class="d-flex align-items-center gap-2">
+        <div class="btn-group btn-group-sm" role="group">
+            <a class="btn btn-outline-secondary @(kind is null ? "active" : "")" asp-action="Index">@L["All"]</a>
+            <a class="btn btn-outline-secondary @(kind == "sellers" ? "active" : "")" asp-action="Index" asp-route-kind="sellers">@L["Sellers"]</a>
+            <a class="btn btn-outline-secondary @(kind == "drivers" ? "active" : "")" asp-action="Index" asp-route-kind="drivers">@L["Drivers"]</a>
+        </div>
+        <span class="badge text-bg-secondary js-live-status">○ @L["Live"]</span>
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-md-4 @(c is null ? "" : "d-none d-md-block")">
+        <div class="card shadow-sm">
+            <div class="list-group list-group-flush chat-list js-chat-list" data-side="support">
+                @foreach (var r in Model.Rows)
+                {
+                    var active = r.Conversation.ConversationId == c?.ConversationId;
+                    <a class="list-group-item list-group-item-action @(active ? "active" : "") js-conv" data-conversation-id="@r.Conversation.ConversationId" asp-action="Index" asp-route-id="@r.Conversation.ConversationId" asp-route-kind="@kind">
+                        <div class="d-flex justify-content-between">
+                            <strong class="text-truncate"><i class="bi @(r.Other.SellerStatus != SellerStatus.None ? "bi-shop" : "bi-scooter")"></i> @Who(r.Other)</strong>
+                            <span class="badge rounded-pill text-bg-danger js-conv-dot @(r.Unread ? "" : "d-none")">●</span>
+                        </div>
+                        <div class="small text-muted text-truncate js-conv-last">@(r.Last is null ? L["No messages yet."].Value : r.Last.IsVoice ? "🎤 " + L["Voice message"].Value : r.Last.Body)</div>
+                    </a>
+                }
+                @if (!Model.Rows.Any())
+                {
+                    <div class="list-group-item text-muted small">@L["No support chats yet. Sellers and drivers can write to you from their menu; you can start a chat from a seller's or driver's page."]</div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        @if (c is null)
+        {
+            <div class="card card-body shadow-sm text-center text-muted py-5 d-none d-md-block"><i class="bi bi-chat-square-text display-5"></i><p class="mt-2 mb-0">@L["Choose a chat on the left."]</p></div>
+        }
+        else
+        {
+            var member = Model.Other;
+            <div class="card shadow-sm js-chat" data-side="support" data-conversation-id="@c.ConversationId" data-me="@Model.Me" data-voice-label="@L["Voice message"]" data-mic-error="@L["The microphone is not available. Please allow it in your browser."]"
+                 data-send-url="@Url.Action("Send")" data-read-url="@Url.Action("Read")" data-voice-base="@Url.Action("Voice", "Conversations", new { area = "Admin" })/">
+                <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                    <a class="btn btn-sm btn-outline-secondary d-md-none" asp-action="Index" aria-label="@L["Back"]"><i class="bi bi-arrow-left"></i></a>
+                    <strong class="js-chat-title">@Who(member)</strong> <span class="badge text-bg-light border">@RoleOf(member)</span>
+                    @if (member is not null)
+                    {
+                        <span class="small text-muted">@member.Email @(member.PhoneNumber is null ? "" : "· " + member.PhoneNumber)</span>
+                        <a class="small ms-auto" asp-controller="@(member.SellerStatus != SellerStatus.None ? "Users" : "Drivers")" asp-action="Details" asp-route-id="@member.Id">@L["Open profile"]</a>
+                    }
+                </div>
+                <div class="card-body chat-messages js-chat-messages">
+                    @if (Model.Messages.Count == 100) { <div class="text-center small text-muted mb-2">@L["Showing the latest 100 messages."]</div> }
+                    @foreach (var m in Model.Messages)
+                    {
+                        // Every admin's message shows on the right (the team), with the name of the admin who wrote it.
+                        <partial name="_ChatBubble" model="(m, m.SenderId != c.SellerId ? m.SenderId : Guid.Empty.ToString(), true)" />
+                    }
+                    @if (!Model.Messages.Any()) { <div class="text-center text-muted small js-empty">@L["Write the first message. The seller or driver sees it as coming from \"Marketplace\"."]</div> }
+                </div>
+                <form asp-action="Send" method="post" class="card-footer js-chat-form">
+                    <input type="hidden" name="conversationId" value="@c.ConversationId" />
+                    <div class="d-flex gap-2">
+                        <textarea name="body" class="form-control js-chat-input" rows="1" maxlength="@ChatService.MaxLength" placeholder="@L["Write a message… (Enter to send, Shift+Enter for a new line)"]" aria-label="@L["Message"]" required></textarea>
+                        <button type="button" class="btn btn-outline-secondary d-none js-voice-start" title="@L["Record a voice message"]" aria-label="@L["Record a voice message"]"><i class="bi bi-mic"></i></button>
+                        <button class="btn btn-primary js-chat-send" aria-label="@L["Send"]"><i class="bi bi-send"></i></button>
+                    </div>
+                    <div class="d-none align-items-center gap-2 mt-2 js-voice-bar" data-url="@Url.Action("SendVoice")" data-max="@VoiceStorage.MaxSeconds">
+                        <span class="text-danger"><i class="bi bi-record-circle-fill voice-dot"></i> @L["Recording…"]</span>
+                        <span class="font-monospace js-voice-time">0:00</span>
+                        <span class="small text-muted">/ @(VoiceStorage.MaxSeconds / 60):00</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary ms-auto js-voice-cancel">@L["Cancel"]</button>
+                        <button type="button" class="btn btn-sm btn-primary js-voice-send"><i class="bi bi-send"></i> @L["Send voice message"]</button>
+                    </div>
+                    <div class="small text-danger mt-1 d-none js-chat-error"></div>
+                </form>
+            </div>
+        }
+    </div>
+</div>
+@section Scripts { <script src="~/js/chat.js" asp-append-version="true"></script> }

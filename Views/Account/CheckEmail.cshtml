@@ -1,0 +1,21 @@
+@{ ViewData["Title"] = L["Check your e-mail"].Value; var email = ViewData["Email"] as string; }
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm js-check-email">
+            <div class="card-body p-4 text-center">
+                <div class="display-5 text-primary mb-2"><i class="bi bi-envelope-check"></i></div>
+                <h1 class="h3 mb-3">@L["Check your e-mail"]</h1>
+                <p>@L["We sent a link to {0}. Click it to confirm your e-mail address, then log in.", email ?? ""]</p>
+                <p class="text-muted small">@L["The link works for 3 days. If you can't find the e-mail, look in your spam or junk folder."]</p>
+                @if (!string.IsNullOrEmpty(email))
+                {
+                    <form asp-action="ResendConfirmation" method="post">
+                        <input type="hidden" name="email" value="@email" />
+                        <button class="btn btn-outline-primary js-resend-confirmation">@L["Send me the link again"]</button>
+                    </form>
+                }
+                <p class="mt-3 mb-0 small"><a asp-action="Login" asp-route-email="@email">@L["Back to log in"]</a></p>
+            </div>
+        </div>
+    </div>
+</div>

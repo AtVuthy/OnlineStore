@@ -1,0 +1,6 @@
+@model DeliverySlot
+@* Delivery time the buyer chose at checkout ("Any time" is not shown). *@
+@if (Model != DeliverySlot.Any)
+{
+    <div class="js-delivery-slot-info"><span class="badge text-bg-info"><i class="bi bi-clock"></i> @L["Delivery time"]: @Model.Localized(L)</span></div>
+}

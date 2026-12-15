@@ -1,0 +1,46 @@
+@model Giveaway
+@inject IGiveawayService Games
+@{
+    ViewData["Title"] = Model.Title;
+    var winners = (List<GiveawayEntry>)ViewData["Winners"]!;
+    var entries = (int)ViewData["Entries"]!;
+    var mine = (int)ViewData["MyEntries"]!;
+    var wheel = Model.Kind == GiveawayKind.SpinWheel;
+    var now = DateTime.UtcNow;
+}
+<div class="game-hero rounded-4 p-4 mb-4 text-white shadow js-game-hero">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="small text-uppercase fw-semibold opacity-75"><i class="bi bi-@(wheel ? "life-preserver" : "trophy")"></i> @Model.Kind.Localized(L) · @Model.Seller?.StoreName</div>
+            <h1 class="h3 fw-bold mb-1">@Model.Title</h1>
+            <div class="opacity-75">@(wheel ? L["Every delivered order gives you one spin."] : L["Every delivered order is one entry."]) @if (Model.MinOrder > 0) { @L["Orders of {0} or more.", Model.MinOrder.Money()] }</div>
+        </div>
+        <div class="text-end">
+            @if (Model.StartsAtUtc > now) { <div class="small opacity-75">@L["Starts in"]</div><div class="fs-3 fw-bold font-monospace" data-countdown="@Model.StartsAtUtc.ToString("o")">…</div> }
+            else if (Model.EndsAtUtc > now) { <div class="small opacity-75">@(wheel ? L["Ends in"] : L["Winners picked in"])</div><div class="fs-3 fw-bold font-monospace js-game-timer" data-countdown="@Model.EndsAtUtc.ToString("o")">…</div> }
+            else if (Model.Status == GiveawayStatus.Drawn) { <div class="fs-5 fw-bold">@L["Winners picked"] 🎉</div> }
+            else { <div class="fs-5 fw-bold">@L["Ended"]</div> }
+            <a class="btn btn-light btn-sm mt-2" asp-controller="Products" asp-action="Index" asp-route-sellerId="@Model.SellerId"><i class="bi bi-shop"></i> @L["Shop at this store"]</a>
+        </div>
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-6">
+        <partial name="_GameInfo" model="Model" />
+        <p class="small text-muted">@L["{0} entries so far.", entries]
+            @if (User.IsInRole(Roles.Buyer)) { <span class="js-my-entries">@L["You have {0}.", mine]</span> <a asp-action="Index">@L["My games"]</a> }
+            else if (User.Identity?.IsAuthenticated != true) { <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">@L["Log in to take part"]</a> }</p>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header"><strong>@L["Winners"]</strong></div>
+            @if (winners.Count == 0) { <div class="card-body small text-muted js-no-winners">@(wheel ? L["No prizes won yet."] : L["The winners will be shown here after the draw."])</div> }
+            else
+            {
+                <ul class="list-group list-group-flush js-winners">
+                    @foreach (var e in winners) { <li class="list-group-item d-flex justify-content-between js-winner"><span>@e.Buyer?.FullName.MaskName()</span><span class="small">🎁 @Games.PrizeLabel(e.Prize!)</span></li> }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

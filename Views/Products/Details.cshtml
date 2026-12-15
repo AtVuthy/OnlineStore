@@ -1,0 +1,321 @@
+@inject Microsoft.Extensions.Options.IOptions<StoreSettings> Store
+@model ProductDetailsViewModel
+@{
+    var p = Model.Product;
+    ViewData["Title"] = p.ProductName;
+    // Link preview when the page is shared (Facebook, Telegram …)
+    ViewData["OgType"] = "product";
+    ViewData["OgPrice"] = p.Variants.Count > 0 ? p.Variants.Min(v => v.Price ?? p.CurrentPrice) : p.CurrentPrice;
+    ViewData["OgInStock"] = p.Stock > 0;
+    ViewData["OgImage"] = p.ImageUrl ?? p.Images.FirstOrDefault()?.Url;
+    ViewData["OgDescription"] = $"{((decimal)ViewData["OgPrice"]!).Money()} · {p.Seller?.StoreName}" + (string.IsNullOrWhiteSpace(p.Description) ? "" : " — " + p.Description.Trim());
+    var isBuyer = User.IsInRole(Roles.Buyer);
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+<nav aria-label="@L["breadcrumb"]">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">@L["Shop"]</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index" asp-route-categoryId="@p.CategoryId">@L[p.Category?.CategoryName ?? ""]</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@p.ProductName</li>
+    </ol>
+</nav>
+<div class="row g-4 mb-5">
+    <div class="col-md-6">
+        @if (p.Images.Count > 1)
+        {
+            <div class="card shadow-sm overflow-hidden mb-2"><img src="@p.Images[0].Url" class="product-img js-gallery-main" alt="@p.ProductName" /></div>
+            <div class="gallery-thumbs">
+                @for (var k = 0; k < p.Images.Count; k++)
+                {
+                    <button type="button" class="js-gallery-thumb @(k == 0 ? "active" : "")" data-src="@p.Images[k].Url" aria-label="@L["Photo {0} of {1}", k + 1, p.Images.Count]"><img src="@p.Images[k].Url" alt="" loading="lazy" /></button>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="card shadow-sm overflow-hidden"><partial name="_ProductImage" model="p" /></div>
+        }
+    </div>
+    <div class="col-md-6">
+        <h1 class="h3">@p.ProductName</h1>
+        <a class="text-muted text-decoration-none" asp-action="Index" asp-route-sellerId="@p.SellerId"><i class="bi bi-shop"></i> @L["Sold by {0}", p.Seller?.StoreName ?? ""]</a>
+        <span class="ms-2"><partial name="_FollowButton" model="p.SellerId" view-data='new ViewDataDictionary(ViewData) { ["Compact"] = true }' /></span>
+        @if (isBuyer)
+        {
+            <a class="btn btn-sm btn-outline-primary ms-2 js-chat-seller" asp-controller="Messages" asp-action="With" asp-route-id="@p.SellerId" asp-route-productId="@p.ProductId"><i class="bi bi-chat-dots"></i> @L["Chat with seller"]</a>
+        }
+        else if (!signedIn)
+        {
+            <a class="btn btn-sm btn-outline-primary ms-2" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@($"/Messages/With/{p.SellerId}?productId={p.ProductId}")"><i class="bi bi-chat-dots"></i> @L["Chat with seller"]</a>
+        }
+        @if (Model.QuestionCount > 0) { <a href="#questions" class="d-block mt-1 small text-decoration-none js-questions-link"><i class="bi bi-question-circle"></i> @L["{0} answered question(s)", Model.QuestionCount]</a> }
+        <partial name="_StoreGames" model="p.SellerId" view-data='new ViewDataDictionary(ViewData) { ["Compact"] = true }' /></span>
+        @if (p.RatingCount > 0)
+        {
+            <a href="#reviews" class="d-block mt-1 text-decoration-none small"><partial name="_Stars" model="p.RatingAverage" /> <span class="text-body">@p.RatingAverage.ToString("0.0")</span> <span class="text-muted">&middot; @L["{0} review(s)", p.RatingCount]</span></a>
+        }
+        @{
+            var hasOptions = p.Variants.Count > 0;
+            var prices = p.Variants.Select(v => v.Price ?? p.CurrentPrice).DefaultIfEmpty(p.CurrentPrice).ToList();
+        }
+        <div class="display-6 fw-bold @(p.OnSale ? "text-danger" : "text-primary") my-3 mb-1 js-price" data-base="@p.CurrentPrice.Money()">@(prices.Min() != prices.Max() ? L["From {0}", prices.Min().Money()].Value : prices.Min().Money())</div>
+        <riel usd="@prices.Min()" class="small d-block mb-2 js-riel-main" />
+        @if (p.OnSale)
+        {
+            <div class="mb-3 js-sale-info"><s class="text-muted">@p.Price.Money()</s> <span class="badge text-bg-danger">-@p.SalePercent%</span>
+                @if (p.FlashSale is { } fs)
+                {
+                    <a class="badge text-bg-warning text-decoration-none js-flash-badge" asp-action="Index" asp-route-flashSaleId="@fs.FlashSaleId"><i class="bi bi-lightning-charge-fill"></i> @fs.Name</a>
+                    <span class="small text-danger ms-1 js-flash-countdown"><i class="bi bi-stopwatch"></i> @L["Ends in"] <span data-countdown="@fs.EndsAtUtc.ToString("o")">…</span></span>
+                }
+                else
+                {
+                <span class="small text-danger ms-1"><i class="bi bi-clock"></i> @L["Sale ends {0}", p.SaleEndsAtUtc!.Value.ToLocalTime().ToDateTime()]</span>
+                }</div>
+        }
+        else { <div class="mb-3"></div> }
+        <div class="mb-3 js-stock">
+            @if (p.Stock == 0) { <span class="badge text-bg-secondary fs-6">@L["Out of stock"]</span> }
+            else if (!hasOptions && p.Stock <= 5) { <span class="badge text-bg-warning fs-6">@L["Only {0} left", p.Stock]</span> }
+            else { <span class="badge text-bg-success fs-6">@L["In stock"]</span> }
+        </div>
+        @if (!string.IsNullOrEmpty(p.Description)) { <p>@p.Description</p> }
+
+        <div class="card card-body bg-light border-0 mt-3">
+            @if (p.Seller?.ClosedUntilToday is { } back)
+            {
+                <div class="alert alert-warning mb-2 js-holiday-alert"><i class="bi bi-moon-stars"></i> @L["{0} is on holiday until {1}. You can order again from {2}.", p.Seller.StoreName ?? "", back.ToDate(), back.AddDays(1).ToDate()]
+                    @if (!string.IsNullOrEmpty(p.Seller.HolidayMessage)) { <div class="small mt-1 fst-italic js-holiday-note">“@p.Seller.HolidayMessage”</div> }</div>
+                @if (isBuyer)
+                {
+                    <button type="button" class="btn btn-outline-danger btn-sm js-wish js-wish-text" data-id="@p.ProductId" aria-pressed="false"
+                            data-save="@L["Save to wishlist"]" data-saved="@L["Saved to your wishlist"]"><i class="bi bi-heart"></i> <span>@L["Save to wishlist"]</span></button>
+                }
+            }
+            else if (isBuyer)
+            {
+                if (Model.MaxQuantity > 0)
+                {
+                    <form asp-controller="Cart" asp-action="Add" method="post" class="d-flex flex-wrap gap-2 align-items-end js-add-to-cart">
+                        <input type="hidden" name="productId" value="@p.ProductId" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        @if (hasOptions)
+                        {
+                            <div class="w-100 mb-2 js-variants">
+                                <div class="form-label small mb-1">@(p.VariantLabel ?? L["Option"].Value)</div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    @foreach (var v in p.Variants)
+                                    {
+                                        <input type="radio" class="btn-check js-variant" name="variantId" id="v-@v.ProductVariantId" value="@v.ProductVariantId" required disabled="@(v.Stock == 0)"
+                                               data-price="@((v.Price ?? p.CurrentPrice).Money())" data-usd="@((v.Price ?? p.CurrentPrice).ToString(System.Globalization.CultureInfo.InvariantCulture))" data-stock="@v.Stock" data-max="@Math.Min(v.Stock, Model.MaxQuantity)" />
+                                        <label class="btn btn-sm btn-outline-dark @(v.Stock == 0 ? "text-decoration-line-through" : "")" for="v-@v.ProductVariantId">@v.Name</label>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        <div>
+                            <label class="form-label small mb-1" for="quantity">@L["Quantity"]</label>
+                            <input type="number" id="quantity" name="quantity" value="1" min="1" max="@Model.MaxQuantity" class="form-control" style="width: 6rem" />
+                        </div>
+                        <button class="btn btn-warning fw-semibold flex-grow-1"><i class="bi bi-cart-plus"></i> @L["Add to cart"]</button>
+                        @if (hasOptions) { <div class="w-100 small text-muted js-variant-hint">@L["Choose {0} first.", p.VariantLabel ?? L["an option"].Value]</div> }
+                    </form>
+                }
+                else if (p.Stock > 0)
+                {
+                    <div class="small">@L["You already have the maximum quantity in your cart."]</div>
+                }
+                else
+                {
+                    var waiting = ViewData["WaitingForStock"] as bool? ?? false;
+                    <div class="small mb-2">@L["This item is out of stock. Check back soon."]</div>
+                    <form asp-controller="StockAlerts" asp-action="Toggle" method="post" class="js-stock-alert">
+                        <input type="hidden" name="productId" value="@p.ProductId" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        @if (waiting)
+                        {
+                            <span class="badge text-bg-success fs-6 align-middle js-stock-waiting"><i class="bi bi-bell-fill"></i> @L["We will tell you when it is back"]</span>
+                            <button class="btn btn-link btn-sm js-stock-cancel">@L["Cancel"]</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-primary js-stock-notify"><i class="bi bi-bell"></i> @L["Tell me when it's back in stock"]</button>
+                        }
+                    </form>
+                }
+                <button type="button" class="btn btn-outline-danger btn-sm mt-2 js-wish js-wish-text" data-id="@p.ProductId" aria-pressed="false"
+                        data-save="@L["Save to wishlist"]" data-saved="@L["Saved to your wishlist"]"><i class="bi bi-heart"></i> <span>@L["Save to wishlist"]</span></button>
+                @if (Model.InCart > 0) { <div class="small text-success mt-2 js-in-cart"><i class="bi bi-check-circle"></i> @Model.InCart in your cart &middot; <a asp-controller="Cart" asp-action="Index">@L["View cart"]</a></div> }
+                else { <div class="small text-success mt-2 js-in-cart d-none"></div> }
+            }
+            else if (!signedIn)
+            {
+                <a class="btn btn-warning fw-semibold" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">@L["Log in to buy"]</a>
+                @if (p.Stock == 0) { <div class="small text-muted mt-2"><i class="bi bi-bell"></i> @L["Out of stock – log in and we can tell you when it is back."]</div> }
+                <p class="small text-center mt-2 mb-0">@L["No account?"] <a asp-controller="Account" asp-action="Register" asp-route-returnUrl="@Context.Request.Path">@L["Register"]</a></p>
+            }
+            else
+            {
+                <div class="small text-muted">@L["Purchases are made from buyer accounts."]</div>
+            }
+        </div>
+        <ul class="list-unstyled small text-muted mt-3">
+            <li class="js-product-delivery"><i class="bi bi-truck"></i>
+                @if (Model.DeliveryProvince is not null && Model.NoDelivery) { <span class="text-danger">@L["{0} does not deliver to {1}.", p.Seller?.StoreName ?? "", L[Model.DeliveryProvince]]</span> }
+                else if (Model.DeliveryProvince is not null) { @L["Delivery to {0}: {1}", L[Model.DeliveryProvince], Model.DeliveryFee == 0 ? L["Free"].Value : Model.DeliveryFee.Money()] }
+                else { @L["Delivery from {0}, depending on your province", Model.DeliveryFrom.Money()] }
+                @if (Model.FreeOver is { } free && !Model.NoDelivery) { <span>&middot; @L["free when you buy {0} or more from this store", free.Money()]</span> }
+            </li>
+            <li><i class="bi bi-cash-coin"></i> @L["KHQR, card, cash on delivery or bank transfer"]</li>
+        </ul>
+        @if (isBuyer)
+        {
+            <div class="small js-report-box">
+                @if (ViewData["Reported"] as bool? == true)
+                {
+                    <span class="text-muted js-reported"><i class="bi bi-flag-fill"></i> @L["You reported this product. Our team will check it."]</span>
+                }
+                else
+                {
+                    <a class="link-secondary js-report-open" data-bs-toggle="collapse" href="#reportForm" role="button" aria-expanded="false" aria-controls="reportForm"><i class="bi bi-flag"></i> @L["Report this product"]</a>
+                    <form id="reportForm" asp-controller="Reports" asp-action="Create" method="post" class="collapse card card-body mt-2 js-report-form">
+                        <input type="hidden" name="productId" value="@p.ProductId" />
+                        <div class="fw-semibold mb-2">@L["What is wrong with this product?"]</div>
+                        @foreach (var reason in Enum.GetValues<ReportReason>())
+                        {
+                            <div class="form-check"><input class="form-check-input" type="radio" name="reason" id="rr-@((int)reason)" value="@reason" required /><label class="form-check-label" for="rr-@((int)reason)">@reason.Localized(L)</label></div>
+                        }
+                        <textarea name="details" class="form-control form-control-sm mt-2" rows="2" maxlength="1000" placeholder="@L["Tell us more (needed when you choose Other problem)"]"></textarea>
+                        <div class="form-text">@L["Only the marketplace team sees your report. The store is not told who sent it."]</div>
+                        <button class="btn btn-sm btn-outline-danger mt-2 align-self-start js-report-send"><i class="bi bi-flag"></i> @L["Send report"]</button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+</div>
+<section id="reviews" class="mb-5">
+    <h2 class="h5 mb-3">@L["Customer reviews"]</h2>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card card-body shadow-sm">
+                @if (p.RatingCount > 0)
+                {
+                    <div class="d-flex align-items-center gap-2 mb-2"><span class="display-6 fw-bold">@p.RatingAverage.ToString("0.0")</span><div><partial name="_Stars" model="p.RatingAverage" /><div class="small text-muted">@L["{0} review(s)", p.RatingCount]</div></div></div>
+                    @for (var star = 5; star >= 1; star--)
+                    {
+                        var n = Model.RatingCounts[star - 1];
+                        var pct = p.RatingCount == 0 ? 0 : n * 100 / p.RatingCount;
+                        <div class="d-flex align-items-center gap-2 small"><span class="text-nowrap" style="width:2.5rem">@star <i class="bi bi-star-fill text-warning"></i></span><div class="progress flex-grow-1 rating-bar"><div class="progress-bar bg-warning" style="width:@pct%"></div></div><span class="text-muted" style="width:1.5rem">@n</span></div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted mb-0">@L["No reviews yet."]</p>
+                }
+            </div>
+            @if (Model.CanReview)
+            {
+                <form asp-controller="Reviews" asp-action="Save" method="post" class="card card-body shadow-sm mt-3 js-review-form">
+                    <input type="hidden" name="productId" value="@p.ProductId" />
+                    <div class="fw-semibold">@(Model.MyReview is null ? L["Write a review"] : L["Edit your review"])</div>
+                    <div class="rating-input" role="radiogroup" aria-label="@L["Your rating"]">
+                        @for (var star = 5; star >= 1; star--)
+                        {
+                            <input type="radio" id="star@(star)" name="rating" value="@star" checked="@(Model.MyReview?.Rating == star)" required />
+                            <label for="star@(star)" title="@L["{0} out of 5 stars", star]"><i class="bi bi-star-fill"></i></label>
+                        }
+                    </div>
+                    <textarea name="comment" class="form-control mb-2" rows="3" maxlength="1000" placeholder="@L["What did you like or dislike?"]">@Model.MyReview?.Comment</textarea>
+                    <button class="btn btn-warning btn-sm fw-semibold">@L["Submit review"]</button>
+                </form>
+                @if (Model.MyReview is not null)
+                {
+                    <form asp-controller="Reviews" asp-action="Delete" asp-route-id="@Model.MyReview.ReviewId" method="post" class="js-confirm mt-1">
+                        <input type="hidden" name="productId" value="@p.ProductId" />
+                        <button class="btn btn-link btn-sm text-danger p-0">@L["Delete my review"]</button>
+                    </form>
+                }
+            }
+            else if (isBuyer)
+            {
+                <p class="small text-muted mt-2">@L["You can review this product after it was delivered to you."]</p>
+            }
+        </div>
+        <div class="col-md-8">
+            @foreach (var r in Model.Reviews)
+            {
+                <div class="border-bottom pb-3 mb-3 js-review">
+                    <div class="d-flex justify-content-between">
+                        <span><partial name="_Stars" model="(decimal)r.Rating" /> <strong class="ms-1">@ShortName(r.Buyer?.FullName)</strong> <span class="badge text-bg-light border"><i class="bi bi-patch-check text-success"></i> @L["Verified purchase"]</span></span>
+                        <small class="text-muted">@r.UpdatedAtUtc.ToLocalTime().ToDate()</small>
+                    </div>
+                    @if (!string.IsNullOrEmpty(r.Comment)) { <p class="mb-1 mt-1" style="white-space:pre-line">@r.Comment</p> }
+                    @if (!string.IsNullOrEmpty(r.SellerReply))
+                    {
+                        <div class="ms-3 mt-2 p-2 bg-light rounded small"><strong><i class="bi bi-shop"></i> @L["Reply from {0}", p.Seller?.StoreName ?? ""]:</strong> @r.SellerReply</div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</section>
+<section id="questions" class="mb-5 js-questions">
+    <h2 class="h4 mb-3"><i class="bi bi-question-circle"></i> @L["Questions and answers"] @if (Model.QuestionCount > 0) { <span class="badge text-bg-secondary js-question-count">@Model.QuestionCount</span> }</h2>
+    <div class="row g-4">
+        <div class="col-md-4">
+            @if (isBuyer)
+            {
+                <form asp-action="Ask" method="post" class="card card-body shadow-sm js-ask-form">
+                    <input type="hidden" name="productId" value="@p.ProductId" />
+                    <label class="fw-semibold mb-1" for="question">@L["Ask {0} a question", p.Seller?.StoreName ?? ""]</label>
+                    <textarea id="question" name="question" class="form-control mb-2" rows="3" minlength="5" maxlength="500" required placeholder="@L["e.g. Does it come with a charger?"]"></textarea>
+                    <div class="form-text mb-2">@L["The store's answer is shown here for everyone. Your name is shortened."]</div>
+                    <button class="btn btn-outline-primary btn-sm js-ask-send"><i class="bi bi-send"></i> @L["Send question"]</button>
+                </form>
+                @foreach (var q in Model.MyOpenQuestions)
+                {
+                    <div class="card card-body mt-2 small js-my-question"><div class="text-muted"><i class="bi bi-hourglass-split"></i> @L["Your question – waiting for the store's answer:"]</div>@q.Question</div>
+                }
+            }
+            else if (User.Identity?.IsAuthenticated != true)
+            {
+                <p class="small text-muted"><a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@($"/Products/Details/{p.ProductId}#questions")">@L["Log in to ask a question"]</a></p>
+            }
+        </div>
+        <div class="col-md-8">
+            @if (Model.Questions.Count == 0) { <p class="text-muted js-no-questions">@L["No questions yet. Ask the store anything about this product."]</p> }
+            @foreach (var q in Model.Questions)
+            {
+                <div class="border-bottom pb-3 mb-3 js-question">
+                    <div><strong>@L["Q:"]</strong> <span style="white-space:pre-line">@q.Question</span> <small class="text-muted">– @ShortName(q.Asker?.FullName)</small></div>
+                    <div class="mt-1 ms-3 p-2 bg-light rounded small js-answer"><strong><i class="bi bi-shop"></i> @L["A:"]</strong> <span style="white-space:pre-line">@q.Answer</span>
+                        <span class="text-muted d-block">@p.Seller?.StoreName · @q.AnsweredAtUtc?.ToLocalTime().ToDate()</span></div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+@functions {
+    // Privacy: show "Demo B." rather than the buyer's full name.
+    static string ShortName(string? name)
+    {
+        var parts = (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length switch { 0 => "", 1 => parts[0], _ => $"{parts[0]} {parts[^1][0]}." };
+    }
+}
+@if (Model.AlsoBought.Any())
+{
+    <h2 class="h5 mb-3 js-also-bought"><i class="bi bi-people"></i> @L["Customers also bought"]</h2>
+    <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+        @foreach (var r in Model.AlsoBought) { <div class="col js-also-bought-item" data-product="@r.ProductId"><partial name="_ProductCard" model="r" /></div> }
+    </div>
+}
+@if (Model.Related.Any())
+{
+    <h2 class="h5 mb-3">@L["More in {0}", L[p.Category?.CategoryName ?? ""]]</h2>
+    <div class="row row-cols-2 row-cols-md-4 g-3">
+        @foreach (var r in Model.Related) { <div class="col"><partial name="_ProductCard" model="r" /></div> }
+    </div>
+}
+<div class="mt-5">@await Component.InvokeAsync("RecentlyViewed", new { except = p.ProductId })</div>

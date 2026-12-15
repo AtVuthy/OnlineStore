@@ -1,0 +1,59 @@
+@model Giveaway
+@inject IGiveawayService Games
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["ShowWeights"] = true;
+    var winners = Model.Entries.Where(e => e.PrizeId != null).OrderBy(e => e.UsedAtUtc).ToList();
+    var prizes = Model.Prizes.ToDictionary(p => p.GiveawayPrizeId);
+}
+<a asp-action="Index" class="small">← @L["Games & prizes"]</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 my-2">
+    <h1 class="h3 mb-0">@Model.Title</h1>
+    <div class="d-flex gap-2">
+        @if (Model.CanEdit) { <a class="btn btn-outline-primary js-game-edit" asp-action="Edit" asp-route-id="@Model.GiveawayId"><i class="bi bi-pencil"></i> @L["Edit"]</a> }
+        @if (Model.Status is GiveawayStatus.Approved or GiveawayStatus.Pending or GiveawayStatus.Rejected)
+        {
+            <form asp-action="Cancel" asp-route-id="@Model.GiveawayId" method="post" onsubmit="return confirm('@L["Cancel this game? Prizes already won stay valid."]')">
+                <button class="btn btn-outline-danger js-game-cancel"><i class="bi bi-x-circle"></i> @L["Cancel game"]</button>
+            </form>
+        }
+        @if (Model.Status == GiveawayStatus.Approved) { <a class="btn btn-outline-secondary" asp-area="" asp-controller="Games" asp-action="Details" asp-route-id="@Model.GiveawayId" target="_blank"><i class="bi bi-box-arrow-up-right"></i> @L["Public page"]</a> }
+    </div>
+</div>
+@if (Model.ReviewNote is not null && Model.Status is GiveawayStatus.Rejected or GiveawayStatus.Stopped)
+{
+    <div class="alert alert-danger js-review-note"><strong>@L["Message from the marketplace:"]</strong> @Model.ReviewNote</div>
+}
+@if (Model.Status == GiveawayStatus.Pending) { <div class="alert alert-warning">@L["The marketplace is checking this game. You get an e-mail when it is approved."]</div> }
+<div class="row g-3">
+    <div class="col-lg-5"><partial name="_GameInfo" model="Model" /></div>
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between"><strong>@L["Entries and winners"]</strong><span class="js-entry-count">@L["{0} entries", Model.Entries.Count]</span></div>
+            @if (winners.Count == 0) { <div class="card-body text-muted small">@L["No winners yet."]</div> }
+            else
+            {
+            <div class="table-responsive">
+            <table class="table table-sm mb-0 js-winners">
+                <thead><tr><th>@L["Buyer"]</th><th>@L["Prize"]</th><th>@L["How it is given"]</th><th>@L["Date"]</th></tr></thead>
+                <tbody>
+                @foreach (var e in winners)
+                {
+                    <tr class="js-winner">
+                        <td>@e.Buyer?.FullName</td>
+                        <td>@(prizes.TryGetValue(e.PrizeId!.Value, out var p) ? Games.PrizeLabel(p) : "")</td>
+                        <td class="small">
+                            @if (e.CouponCode is not null) { <span>@L["Coupon"] <code>@e.CouponCode</code></span> }
+                            @if (e.PrizeOrderId is not null) { <a asp-area="Seller" asp-controller="Orders" asp-action="Details" asp-route-id="@e.PrizeOrderId">@L["Order #{0} – please send it", e.PrizeOrderId]</a> }
+                            @if (p?.Type == PrizeType.Points) { <span>@L["Points added (paid by the marketplace)"]</span> }
+                        </td>
+                        <td class="small">@e.UsedAtUtc?.ToLocalTime().ToDate()</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            </div>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,25 @@
+@model (string Title, List<OrderItem> Lines)
+@if (Model.Lines.Any())
+{
+    <div class="card shadow-sm mb-4">
+        <div class="card-header fw-semibold">@Model.Title</div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0 small">
+                <thead class="table-light"><tr><th>@L["Order"]</th><th>@L["Item"]</th><th class="text-end">@L["Sale"]</th><th class="text-end">@L["Commission"]</th><th class="text-end">@L["Delivery"]</th><th class="text-end">@L["You earn"]</th></tr></thead>
+                <tbody>
+                @foreach (var i in Model.Lines)
+                {
+                    <tr>
+                        <td><a class="font-monospace" asp-controller="Orders" asp-action="Details" asp-route-id="@i.OrderId">@i.Order?.OrderNumber</a><br /><partial name="_Badge" model="i.FulfilmentStatus" /></td>
+                        <td>@i.ProductName &times; @i.Quantity@if (i.StoreDiscount > 0) { <br /><span class="text-success">@L["your coupon −{0}", i.StoreDiscount.Money()]</span> }@if (i.ManualDiscount > 0) { <br /><span class="text-success">@L["your discount −{0}", i.ManualDiscount.Money()]</span> }</td>
+                        <td class="text-end">@i.LineTotal.Money()</td>
+                        <td class="text-end text-muted">−@i.CommissionAmount.Money() <span class="d-block">(@i.CommissionRate.ToString("0.##")%)</span></td>
+                        <td class="text-end">@{ var dnet = i.DeliveryShare - i.DriverFee; }@(dnet > 0 ? "+" + dnet.Money() : dnet < 0 ? "−" + (-dnet).Money() : "—")</td>
+                        <td class="text-end fw-semibold">@i.SellerEarning.Money()</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
