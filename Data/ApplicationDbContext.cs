@@ -57,6 +57,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.Property(u => u.DriverStatus).HasConversion<string>().HasMaxLength(20);
             e.Property(u => u.VehicleType).HasConversion<string>().HasMaxLength(20);
             e.HasIndex(u => u.ReferralCode).IsUnique().HasFilter("[ReferralCode] IS NOT NULL");
+            e.HasIndex(u => u.LoginPhone).IsUnique().HasFilter("[LoginPhone] IS NOT NULL");
             e.HasIndex(u => u.ReferredById);
         });
 

@@ -46,6 +46,12 @@
             <div class="card-header fw-semibold">@L["Profile"]</div>
             <ul class="list-group list-group-flush">
                 <li class="list-group-item"><i class="bi bi-person"></i> @Model.FullName</li>
+                @if (Model.LoginPhone is not null)
+                {
+                    <li class="list-group-item js-admin-login-phone"><i class="bi bi-phone"></i> @OnlineStore.Helpers.PhoneNumbers.Display(Model.LoginPhone) <span class="badge text-bg-success">@L["Logs in by SMS"]</span></li>
+                }
+                @if (Model.Email is not null)
+                {
                 <li class="list-group-item js-admin-email"><i class="bi bi-envelope"></i> @Model.Email
                     @if (Model.EmailConfirmed) { <span class="badge text-bg-success">@L["Confirmed"]</span> }
                     else
@@ -55,6 +61,7 @@
                             <button class="btn btn-link btn-sm p-0 js-admin-confirm-email">@L["Mark as confirmed"]</button></form>
                     }
                 </li>
+                }
                 <li class="list-group-item js-admin-2fa"><i class="bi bi-shield-lock"></i> @L["Two-step login"]:
                     @if (Model.TwoFactorEnabled)
                     {

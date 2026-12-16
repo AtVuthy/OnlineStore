@@ -1,4 +1,5 @@
 @model LoginViewModel
+@inject OnlineStore.Services.IPhoneCodeService PhoneCodes
 @{ ViewData["Title"] = L["Log in"].Value; }
 <div class="row justify-content-center">
     <div class="col-md-6 col-lg-5">
@@ -6,11 +7,15 @@
             <div class="card-body p-4">
                 <h1 class="h3 mb-3">@L["Welcome back"]</h1>
                 <partial name="_ExternalLogins" />
+                @if (PhoneCodes.Enabled)
+                {
+                    <a asp-controller="Phone" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="btn btn-outline-primary w-100 mb-3 js-phone-login"><i class="bi bi-phone"></i> @L["Log in with a code by SMS"]</a>
+                }
                 <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
                     <div class="mb-3">
                         <label asp-for="Email" class="form-label"></label>
-                        <input asp-for="Email" class="form-control" autocomplete="username" autofocus />
+                        <input asp-for="Email" class="form-control" autocomplete="username" autofocus placeholder="@L["name@example.com or 012 345 678"]" />
                         <span asp-validation-for="Email" class="text-danger small"></span>
                     </div>
                     <div class="mb-3">

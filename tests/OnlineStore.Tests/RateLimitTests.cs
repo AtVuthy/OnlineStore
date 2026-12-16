@@ -42,7 +42,7 @@ public class RateLimitTests
                 app.UseRateLimiter();
                 app.UseEndpoints(e =>
                 {
-                    foreach (var policy in new[] { RequestLimits.Login, RequestLimits.Register, RequestLimits.Forms })
+                    foreach (var policy in new[] { RequestLimits.Login, RequestLimits.Register, RequestLimits.Forms, RequestLimits.Sms })
                         e.MapPost("/" + policy, () => "ok").RequireRateLimiting(policy);
                     e.MapGet("/free", () => "ok");
                 });
@@ -126,5 +126,15 @@ public class RateLimitTests
         for (var i = 0; i < 20; i++)
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/login", null)).StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, (await client.PostAsync("/login", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Sms_codes_are_limited_to_5_per_15_minutes_by_default()
+    {
+        var (host, client) = await StartAsync([]);
+        using var _ = host;
+        for (var i = 0; i < 5; i++)
+            Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/sms", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.PostAsync("/sms", null)).StatusCode);
     }
 }

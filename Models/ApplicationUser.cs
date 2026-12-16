@@ -12,6 +12,13 @@ public class ApplicationUser : IdentityUser
     [StringLength(300)]
     public string? Address { get; set; }
 
+    /// <summary>
+    /// The phone number this person logs in with (+85512345678), set once they typed the SMS code we sent to it.
+    /// Unique. Accounts made with a phone number have no e-mail; their user name is this number.
+    /// </summary>
+    [StringLength(20)]
+    public string? LoginPhone { get; set; }
+
     /// <summary>Admins only: null = full admin; otherwise the parts of the admin area this staff member may use.</summary>
     public StaffArea? StaffAreas { get; set; }
 

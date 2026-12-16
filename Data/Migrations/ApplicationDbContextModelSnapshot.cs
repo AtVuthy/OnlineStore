@@ -304,6 +304,10 @@ namespace OnlineStore.Data.Migrations
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("LoginPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<int?>("MaxProductPhotos")
                         .HasColumnType("int");
 
@@ -412,6 +416,10 @@ namespace OnlineStore.Data.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("LoginPhone")
+                        .IsUnique()
+                        .HasFilter("[LoginPhone] IS NOT NULL");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");

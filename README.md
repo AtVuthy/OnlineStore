@@ -103,7 +103,7 @@ In **Development**, the demo accounts log in without two-step login (`Account:Re
 dotnet test tests/OnlineStore.Tests
 ```
 
-About 70 tests of the money rules (checkout totals, delivery, coupons, points, commission, cancellations and refunds), the request limits and the captcha. They need no SQL Server and take a few seconds. GitHub runs them on every push (`.github/workflows/tests.yml`). See [tests/OnlineStore.Tests/README.md](tests/OnlineStore.Tests/README.md). The browser tests are in `tests/e2e`.
+About 100 tests of the money rules (checkout totals, delivery, coupons, points, commission, cancellations and refunds), the request limits, the captcha and phone log-in by SMS. They need no SQL Server and take a few seconds. GitHub runs them on every push (`.github/workflows/tests.yml`). See [tests/OnlineStore.Tests/README.md](tests/OnlineStore.Tests/README.md). The browser tests are in `tests/e2e`.
 
 ## Deploying to Windows Server (IIS)
 
@@ -136,7 +136,7 @@ wwwroot/      lib/chart.js (Chart.js 4.4.7, MIT), lib/signalr (@microsoft/signal
 ```
 
 ## Security
-* ASP.NET Core Identity with hashed passwords, unique email, lockout after 5 failed logins.
+* ASP.NET Core Identity with hashed passwords, unique e-mail and log-in phone number, lockout after 5 failed logins.
 * **New accounts confirm their e-mail**; **two-step login** (authenticator app) is required for admins and sellers; optional **Google / Facebook** login (see *Logging in*).
 * Role-based `[Authorize]` on every Buyer, Seller and Admin controller.
 * **Ownership checks:** sellers' queries are always filtered by their own user id (editing another seller's product returns 404); buyers only see their own cart and orders.
@@ -144,6 +144,7 @@ wwwroot/      lib/chart.js (Chart.js 4.4.7, MIT), lib/signalr (@microsoft/signal
 * Image uploads: JPG/PNG/WEBP only, 5 MB max, random file names, stored in `wwwroot/uploads/products`.
 * **Request limits** (`RateLimits` section): per IP address, 20 log-in or two-step code tries in 5 minutes, 10 new accounts an hour and 10 password e-mails in 15 minutes; per user, 20 coupon codes in 10 minutes and 30 questions, reports, reviews or chat messages a minute. Above that, the visitor sees "Too many tries. Please wait … minute(s)". Off in Development, so the browser tests can run.
 * **Captcha** (`Captcha` section, Cloudflare Turnstile, off until the keys are set): on sign-up and "Forgot password", and on the log-in form after 3 wrong passwords from one address. Most people never see a puzzle.
+* **SMS codes** (see *Phone log-in by SMS*): 6 digits, one use, 10 minutes, thrown away after 5 wrong tries; one code a minute and 5 a day per number, 5 code requests per 15 minutes per IP address, and the captcha on the "Send me a code" forms. Only a hash of each code is kept.
 * No card data is collected or stored. Payment status is only changed on the server: by delivery, by an admin, or after the gateway's own API confirms an online payment. Webhooks are never trusted on their own, and the simulator's are HMAC-signed.
 
 ## Online payments (KHQR and card)
@@ -344,6 +345,20 @@ On their part of an order, a seller can give a discount: an amount or a percenta
 * The page gives the same answer whether or not the address has an account, so nobody can use it to find out who is registered. One e-mail per address every 2 minutes.
 * Wrong-password lockouts (15 minutes) are cleared after a reset; an account an admin locked stays locked.
 * Needs SMTP in the `Email` section (see DEPLOY-WINDOWS.md). Reset links are never sent to Telegram.
+
+## Phone log-in by SMS
+
+Many buyers in Cambodia have a phone number but rarely use e-mail. They can sign up and log in with only their number.
+
+* **Sign up:** *Register → No e-mail? Sign up with your phone number*. They type a name, number and password, get a 6-digit code by SMS and type it in. The account has no e-mail. Numbers are saved as `+85512345678`; `012 345 678`, `+855 12 345 678` and `00855…` all work, and other countries need their `+` code.
+* **Log in:** *Log in → Log in with a code by SMS* (no password needed), or type the phone number in the e-mail box with the password.
+* **Existing accounts:** *My Profile → Log in with my phone* adds (or changes, or removes) a number after checking it with a code. An account without e-mail can't remove its number.
+* **Order updates:** accounts without e-mail get the important ones by SMS (order placed, paid, shipped, delivered, cancelled, refund sent, returns, security notices …) with a link to the order. Turn this off with `Sms:OrderUpdates` = `false` (each SMS costs money). Telegram still works too.
+* **Not for sellers and admins** (or anyone with two-step login on): they keep the e-mail, password and app code. Drivers and sellers sign up with e-mail.
+* Settings, in the `Sms` section: `Provider` (`Twilio`, `Simulator` or empty = off), `CodeMinutes` (10), `CodesPerNumberPerDay` (5), `SecondsBetweenCodes` (60), and `Twilio:AccountSid / AuthToken / From` (or `MessagingServiceSid`). Request limit: `RateLimits:Sms`.
+* **Development:** `"Provider": "Simulator"` saves each message as a text file in `App_Data/sms` instead of sending it. It is ignored on a server.
+* Codes are kept in the web server's memory: fine for one server; after a restart people just ask for a new code.
+* Admins see the log-in phone on each user's page, and user search finds it.
 
 ## Logging in: e-mail confirmation, two-step login, Google and Facebook
 

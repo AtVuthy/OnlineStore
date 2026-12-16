@@ -114,6 +114,8 @@ public class UserListItem
     public string FullName { get; set; } = "";
     public string Email { get; set; } = "";
     public string? PhoneNumber { get; set; }
+    /// <summary>Set for people who log in by SMS (accounts made with a phone number have no e-mail).</summary>
+    public string? LoginPhone { get; set; }
     public string? StoreName { get; set; }
     public SellerStatus SellerStatus { get; set; }
     public DateTime CreatedAtUtc { get; set; }
