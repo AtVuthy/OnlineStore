@@ -24,6 +24,9 @@ public class RateLimitSettings
     /// <summary>"Forgot password" and "send the confirmation link again" per IP address.</summary>
     public RateLimitRule Password { get; set; } = new() { PermitLimit = 10, WindowSeconds = 900 };
 
+    /// <summary>SMS codes asked for per IP address (each SMS costs money).</summary>
+    public RateLimitRule Sms { get; set; } = new() { PermitLimit = 5, WindowSeconds = 900 };
+
     /// <summary>Coupon codes tried per buyer (or IP address).</summary>
     public RateLimitRule Coupons { get; set; } = new() { PermitLimit = 20, WindowSeconds = 600 };
 
@@ -43,6 +46,7 @@ public static class RequestLimits
     public const string Register = "register";
     public const string Password = "password";
     public const string Coupons = "coupons";
+    public const string Sms = "sms";
     public const string Forms = "forms";
 
     public static IServiceCollection AddRequestLimits(this IServiceCollection services, IConfiguration config)
@@ -55,6 +59,7 @@ public static class RequestLimits
             Add(o, Register, s.Enabled, s.Register, ByIp);
             Add(o, Password, s.Enabled, s.Password, ByIp);
             Add(o, Coupons, s.Enabled, s.Coupons, ByUserOrIp);
+            Add(o, Sms, s.Enabled, s.Sms, ByIp);
             Add(o, Forms, s.Enabled, s.Forms, ByUserOrIp);
             o.OnRejected = OnRejectedAsync;
         });

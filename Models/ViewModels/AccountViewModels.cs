@@ -52,7 +52,8 @@ public class RegisterViewModel
 
 public class LoginViewModel
 {
-    [Required, EmailAddress]
+    /// <summary>The e-mail address, or the phone number the account logs in with.</summary>
+    [Required, StringLength(256), Display(Name = "Email or phone")]
     public string Email { get; set; } = "";
 
     [Required, DataType(DataType.Password)]

@@ -1,4 +1,5 @@
 @model RegisterViewModel
+@inject OnlineStore.Services.IPhoneCodeService PhoneCodes
 @{ ViewData["Title"] = L["Register"].Value; }
 <div class="row justify-content-center">
     <div class="col-md-8 col-lg-6">
@@ -8,6 +9,10 @@
                 @if (ViewData["Invited"] is true) { <div class="alert alert-success small js-invited"><i class="bi bi-gift"></i> @L["A friend invited you. Create a shopping account and you both get bonus points after your first order."]</div> }
                 @{ ViewData["ExternalVerb"] = "register"; }
                 <partial name="_ExternalLogins" />
+                @if (PhoneCodes.Enabled)
+                {
+                    <a asp-controller="Phone" asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="btn btn-outline-primary w-100 mb-3 js-phone-register"><i class="bi bi-phone"></i> @L["No e-mail? Sign up with your phone number"]</a>
+                }
                 <form asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" enctype="multipart/form-data">
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
                     <div class="btn-group w-100 mb-3" role="group" aria-label="@L["Account type"]">

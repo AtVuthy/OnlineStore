@@ -230,6 +230,18 @@ Google and Facebook both require HTTPS (Step 5). The "Continue with Google / Fac
 * If an account with that e-mail already exists, it is **not** joined automatically. The person logs in with their password once and clicks **Connect** in **My Profile**.
 * Drivers register with the normal form, because the form asks for an ID photo.
 
+### Phone log-in by SMS (Twilio)
+
+Buyers can sign up and log in with their phone number and a code by SMS. Until an SMS provider is set, the phone buttons are hidden.
+
+1. Make an account at <https://www.twilio.com>, add money (each SMS to Cambodia costs a few US cents), and open **Console → Account info**.
+2. Copy the **Account SID** into `Sms:Twilio:AccountSid` and the **Auth Token** into `Sms:Twilio:AuthToken`.
+3. Sender: in **Messaging → Senders**, buy a number and put it in `Sms:Twilio:From` (`+1…`), or register a sender name (for example `OnlineStore`, needs Twilio's approval for Cambodia). With a Messaging Service, put its `MG…` id in `MessagingServiceSid` instead.
+4. In **Messaging → Settings → Geo permissions**, tick **Cambodia**.
+5. Keep `"Provider": "Twilio"`, restart the site, and try **Log in → Log in with a code by SMS** with your own phone.
+
+To save money: lower `CodesPerNumberPerDay`, or set `OrderUpdates` to `false` so accounts without e-mail get no order SMS.
+
 ### Request limits and captcha
 
 **Request limits** (`RateLimits`) are on by default: too many log-in tries, sign-ups, password e-mails, coupon codes or form posts from one visitor get a "Please wait" page. Change the numbers in `appsettings.Production.json` if real customers hit them (many phones on one mobile network can share an address). The limits use the visitor's IP address as IIS sees it; if the site is behind Cloudflare or another proxy, set up forwarded headers first, or everyone looks like the proxy.
@@ -322,6 +334,9 @@ Also keep a copy of `appsettings.Production.json`, `App_Data\keys`, `App_Data\vo
 | PayWay payments stay "waiting" | `Store:PublicBaseUrl` must be your public HTTPS address so PayWay can reach `/payments/webhook/payway`. The background check still confirms payments within a minute. |
 | An automatic refund is **Failed** | Read the message next to it on the order page. "Unclear answer" or "cut off": look in the gateway's portal first; the money may have gone. Then click **Send refund … through …** again, or send it by hand and click **Mark refund sent**. |
 | Customers see "Too many tries. Please wait" | Raise the numbers in the `RateLimits` section. Behind Cloudflare or another proxy, set up forwarded headers so each visitor has their own address. |
+| No **Log in with a code by SMS** button | `Sms:Provider` is empty or the Twilio keys are missing. On a server, `Simulator` is ignored. |
+| "We could not send the SMS" | Look for "Twilio" in the log. Common causes: no money on the account, Cambodia not ticked under *Geo permissions*, or a sender name that isn't approved. |
+| The SMS arrives late or not at all | Check the message in **Twilio Console → Monitor → Messaging logs**. Some Cambodian networks block unknown sender names; try a number as the sender. |
 | Sign-up says "Please confirm that you are not a robot" every time | The `Captcha:SiteKey` doesn't belong to your address: add the domain to the widget in Cloudflare Turnstile. |
 | KHQR payments are never confirmed | The Bakong token expired or the server can't reach `api-bakong.nbc.gov.kh`. Look for "Bakong" in the log. |
 | Dashboards don't update by themselves / chat messages only appear after a reload, and the pill says **○ Reconnecting…** | The WebSocket Protocol feature is missing in IIS. Run `Install-WindowsFeature Web-WebSockets` (Windows Server), or tick it under *Windows Features* on Windows 10/11, then `iisreset`. Also check that no proxy blocks `/hubs/live`. |

@@ -1,0 +1,55 @@
+@model PhoneLoginViewModel
+@{ ViewData["Title"] = L["Log in with your phone"].Value; }
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-3"><i class="bi bi-phone"></i> @L["Log in with your phone"]</h1>
+                @if (ViewData["SmsOn"] is not true)
+                {
+                    <div class="alert alert-warning js-sms-off">@L["Log-in by SMS is not available right now. Please use your e-mail and password."]</div>
+                }
+                else if (!Model.CodeSent)
+                {
+                    <p class="text-muted small">@L["We send a 6-digit code to your phone by SMS. You don't need a password."]</p>
+                    <form asp-action="SendLoginCode" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                        <div class="mb-3">
+                            <label asp-for="Phone" class="form-label"></label>
+                            <input asp-for="Phone" class="form-control js-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="012 345 678" autofocus />
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input asp-for="RememberMe" class="form-check-input" />
+                            <label asp-for="RememberMe" class="form-check-label"></label>
+                        </div>
+                        <partial name="_Captcha" />
+                        <button type="submit" class="btn btn-primary w-100 js-send-code">@L["Send me a code"]</button>
+                    </form>
+                }
+                else
+                {
+                    <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                        <input type="hidden" asp-for="Phone" />
+                        <input type="hidden" asp-for="RememberMe" />
+                        <input type="hidden" asp-for="CodeSent" />
+                        <p class="mb-2">@L["Phone number"]: <strong>@Model.Phone</strong></p>
+                        <div class="mb-3">
+                            <label asp-for="Code" class="form-label"></label>
+                            <input asp-for="Code" class="form-control form-control-lg text-center font-monospace js-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" autofocus />
+                            <span asp-validation-for="Code" class="text-danger small"></span>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 js-login-code">@L["Log in"]</button>
+                    </form>
+                    <a asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="btn btn-link btn-sm w-100 mt-2">@L["Use another number or ask for a new code"]</a>
+                }
+                <p class="small text-muted mt-3 mb-1">@L["Sellers and admins log in with their e-mail, password and two-step code."]</p>
+                <p class="mb-0 text-center small">
+                    <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]">@L["Log in with e-mail instead"]</a> ·
+                    <a asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]">@L["Create an account with your phone"]</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
