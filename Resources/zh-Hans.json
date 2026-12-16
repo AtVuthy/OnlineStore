@@ -2151,5 +2151,11 @@
   "You no longer log in with a phone number.": "您已不再使用手机号码登录。",
   "Your account has no e-mail address, so it needs its phone number to log in.": "您的账户没有邮箱地址，因此需要手机号码才能登录。",
   "name@example.com or 012 345 678": "name@example.com 或 012 345 678",
-  "{0} is your {1} code. It works for {2} minutes. Never tell anyone this code.": "{0} 是您的 {1} 验证码，{2} 分钟内有效。请勿告诉任何人。"
+  "{0} is your {1} code. It works for {2} minutes. Never tell anyone this code.": "{0} 是您的 {1} 验证码，{2} 分钟内有效。请勿告诉任何人。",
+  "Popular right now": "当前热门",
+  "Popular pick": "热门精选",
+  "Show first in Popular on the home page": "在首页“热门”中优先显示",
+  "\"{0}\" is not on sale, so it can't be shown on the home page.": "“{0}”未上架，无法在首页显示。",
+  "\"{0}\" was taken off the home page.": "“{0}”已从首页移除。",
+  "\"{0}\" now shows first in Popular on the home page.": "“{0}”现在优先显示在首页的“热门”中。"
 }

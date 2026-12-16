@@ -26,7 +26,7 @@
             {
                 <tr>
                     <td><div class="thumb"><partial name="_ProductImage" model="p" /></div></td>
-                    <td class="fw-semibold">@p.ProductName</td>
+                    <td class="fw-semibold">@p.ProductName @if (p.FeaturedAtUtc is not null) { <span class="badge text-bg-warning"><i class="bi bi-star-fill"></i> @L["Popular pick"]</span> }</td>
                     <td><a asp-controller="Users" asp-action="Details" asp-route-id="@p.SellerId">@p.Seller?.StoreName</a> <partial name="_Badge" model="p.Seller!.SellerStatus" /></td>
                     <td>@L[p.Category?.CategoryName ?? ""]</td>
                     <td class="text-end">@p.Price.Money()</td>
@@ -34,8 +34,11 @@
                     <td>@if (p.IsActive) { <span class="badge text-bg-success">@L["Listed"]</span> } else { <span class="badge text-bg-secondary">@L["Unlisted"]</span> }
                         @if (p.Approval == ProductApproval.Pending) { <a class="badge text-bg-warning text-decoration-none" asp-action="Approvals">@L["Waiting for approval"]</a> }
                         else if (p.Approval == ProductApproval.Rejected) { <span class="badge text-bg-danger" title="@p.ApprovalNote">@L["Not approved"]</span> }</td>
-                    <td class="text-end">
-                        <form asp-action="ToggleListed" asp-route-id="@p.ProductId" asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)" method="post">
+                    <td class="text-end text-nowrap">
+                        <form asp-action="ToggleFeatured" asp-route-id="@p.ProductId" asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)" method="post" class="d-inline">
+                            <button class="btn btn-sm @(p.FeaturedAtUtc is null ? "btn-outline-warning" : "btn-warning")" title="@L["Show first in Popular on the home page"]"><i class="bi @(p.FeaturedAtUtc is null ? "bi-star" : "bi-star-fill")"></i></button>
+                        </form>
+                        <form asp-action="ToggleListed" asp-route-id="@p.ProductId" asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)" method="post" class="d-inline">
                             <button class="btn btn-sm @(p.IsActive ? "btn-outline-danger" : "btn-outline-success")">@(p.IsActive ? L["Unlist"] : L["List"])</button>
                         </form>
                     </td>

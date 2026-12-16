@@ -674,3 +674,6 @@ When a product in a buyer's wishlist gets at least **5% cheaper** than the price
 ## Buy again
 
 Every order in **My orders** and on the order page has a **Buy again** button. It puts the same products, options and quantities in the cart and opens the cart. Items that are sold out, no longer sold, from a store on holiday, or whose option is gone are skipped, and the message says which and why. When fewer are in stock than in the order, what is left is added and the message says so.
+
+## Popular right now (home page)
+The home page has a **Popular right now** row of up to 8 products. **Admin picks come first**: in **Admin → All products**, click the star on a product (click again to take it off). The product picked last is shown first. If fewer than 8 are picked, the **best sellers** fill the rest (most units sold, cancelled lines not counted; a product with no sales is never shown as a best seller). Only listed, in-stock products of approved stores are shown, and only products that are on sale can be picked. Migration `FeaturedProducts` adds `Products.FeaturedAtUtc` (empty = not picked). The Staff role **Catalogue** can pick products. "View all" opens the shop sorted by *Best selling*.
