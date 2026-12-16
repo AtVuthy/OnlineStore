@@ -88,6 +88,9 @@ public class Product
     [StringLength(500)]
     public string? HiddenReason { get; set; }
 
+    /// <summary>Set by an admin to show the product in "Popular right now" on the home page. The latest pick is shown first. Null = not picked.</summary>
+    public DateTime? FeaturedAtUtc { get; set; }
+
     /// <summary>New products wait for the marketplace when Admin → Settings asks for approval. Only approved products are shown to buyers.</summary>
     public ProductApproval Approval { get; set; } = ProductApproval.Approved;
 

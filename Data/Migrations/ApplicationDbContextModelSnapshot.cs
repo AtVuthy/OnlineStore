@@ -1825,6 +1825,9 @@ namespace OnlineStore.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<DateTime?>("FeaturedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("FlashSaleId")
                         .HasColumnType("int");
 

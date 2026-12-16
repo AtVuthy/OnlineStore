@@ -46,6 +46,24 @@ public class ProductsController(ApplicationDbContext db, INotifier notifier, ISt
         return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Pick a product for "Popular right now" on the home page, or take it off again. Picked products come before the best sellers.</summary>
+    [HttpPost]
+    public async Task<IActionResult> ToggleFeatured(int id, string? returnUrl)
+    {
+        var p = await db.Products.FindAsync(id);
+        if (p is null) return NotFound();
+        if (p.FeaturedAtUtc is null && (!p.IsActive || p.Approval != ProductApproval.Approved))
+            TempData["Error"] = (string)L["\"{0}\" is not on sale, so it can't be shown on the home page.", p.ProductName];
+        else
+        {
+            p.FeaturedAtUtc = p.FeaturedAtUtc is null ? DateTime.UtcNow : null;
+            await db.SaveChangesAsync();
+            TempData["Success"] = (string)(p.FeaturedAtUtc is null ? L["\"{0}\" was taken off the home page.", p.ProductName]
+                                                                 : L["\"{0}\" now shows first in Popular on the home page.", p.ProductName]);
+        }
+        return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
+    }
+
     /// <summary>New products from sellers that wait for the marketplace (Admin → Settings → New products need approval).</summary>
     public async Task<IActionResult> Approvals() =>
         View(await db.Products.AsNoTracking().Include(p => p.Seller).Include(p => p.Category).Include(p => p.Images).Include(p => p.Variants)

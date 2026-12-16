@@ -2151,5 +2151,11 @@
   "You no longer log in with a phone number.": "អ្នកលែងចូលដោយប្រើលេខទូរស័ព្ទទៀតហើយ។",
   "Your account has no e-mail address, so it needs its phone number to log in.": "គណនីរបស់អ្នកគ្មានអាសយដ្ឋានអ៊ីមែល ដូច្នេះត្រូវការលេខទូរស័ព្ទដើម្បីចូល។",
   "name@example.com or 012 345 678": "name@example.com ឬ 012 345 678",
-  "{0} is your {1} code. It works for {2} minutes. Never tell anyone this code.": "{0} គឺជាលេខកូដ {1} របស់អ្នក។ វាប្រើបានរយៈពេល {2} នាទី។ កុំប្រាប់លេខកូដនេះដល់អ្នកណាឡើយ។"
+  "{0} is your {1} code. It works for {2} minutes. Never tell anyone this code.": "{0} គឺជាលេខកូដ {1} របស់អ្នក។ វាប្រើបានរយៈពេល {2} នាទី។ កុំប្រាប់លេខកូដនេះដល់អ្នកណាឡើយ។",
+  "Popular right now": "ពេញនិយមឥឡូវនេះ",
+  "Popular pick": "ជ្រើសរើសពេញនិយម",
+  "Show first in Popular on the home page": "បង្ហាញមុនគេក្នុង «ពេញនិយម» នៅទំព័រដើម",
+  "\"{0}\" is not on sale, so it can't be shown on the home page.": "«{0}» មិនកំពុងលក់ទេ ដូច្នេះមិនអាចបង្ហាញនៅទំព័រដើមបានទេ។",
+  "\"{0}\" was taken off the home page.": "«{0}» ត្រូវបានដកចេញពីទំព័រដើម។",
+  "\"{0}\" now shows first in Popular on the home page.": "«{0}» ឥឡូវបង្ហាញមុនគេក្នុង «ពេញនិយម» នៅទំព័រដើម។"
 }

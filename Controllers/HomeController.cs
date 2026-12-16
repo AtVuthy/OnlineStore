@@ -18,6 +18,8 @@ public class HomeController(ApplicationDbContext db, IFlashSaleService flashSale
             .Include(p => p.Seller).Include(p => p.Category)
             .Where(p => p.Stock > 0)
             .OrderByDescending(p => p.CreatedAtUtc).Take(8).ToListAsync();
+        // Popular right now: the admin's picks first, then the best sellers.
+        ViewData["Popular"] = await db.PopularAsync(8);
         // Deals: running sales, ending soonest first.
         var now = DateTime.UtcNow;
         ViewData["Deals"] = await db.Products.AsNoTracking().Visible()
