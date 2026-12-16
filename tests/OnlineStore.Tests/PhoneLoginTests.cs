@@ -60,7 +60,8 @@ public class PhoneLoginTests
 
     private sealed class Clock : TimeProvider
     {
-        public DateTimeOffset Now = new(2026, 12, 16, 3, 0, 0, TimeSpan.Zero);
+        // Starts at the real time: MemoryCache expires entries by the system clock, so a fixed date would make codes expire at once.
+        public DateTimeOffset Now = DateTimeOffset.UtcNow;
         public override DateTimeOffset GetUtcNow() => Now;
         public void Pass(TimeSpan t) => Now += t;
     }

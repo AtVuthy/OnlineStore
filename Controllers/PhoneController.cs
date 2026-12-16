@@ -58,12 +58,11 @@ public class PhoneController(UserManager<ApplicationUser> userManager, SignInMan
         var user = await FindByPhoneAsync(phone);
         if (user is not null && CanUseCode(user))
         {
+            // A failure (wait time, daily cap, SMS provider error) is only logged: showing it would tell the visitor
+            // that this number has an account. The message below is the same in every case.
             var sent = await codes.SendAsync(phone, PhoneCodePurpose.Login);
             if (!sent.Succeeded)
-            {
-                ModelState.AddModelError(string.Empty, sent.Error!);
-                return View(nameof(Login), model);
-            }
+                logger.LogInformation("Log-in code not sent to {Phone}: {Reason}", PhoneNumbers.Masked(phone), sent.Error);
         }
         else logger.LogInformation("Log-in code asked for {Phone}: no account that can log in by SMS", PhoneNumbers.Masked(phone));
         ModelState.Clear();
