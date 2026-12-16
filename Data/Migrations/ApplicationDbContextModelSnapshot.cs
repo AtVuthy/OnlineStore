@@ -1594,6 +1594,71 @@ namespace OnlineStore.Data.Migrations
                     b.ToTable("Payments");
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.PaymentRefund", b =>
+                {
+                    b.Property<int>("PaymentRefundId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PaymentRefundId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PaymentTransactionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ProviderReference")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("RefundId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("RequestedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("PaymentRefundId");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("PaymentTransactionId");
+
+                    b.HasIndex("RefundId")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("PaymentRefunds");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.PaymentTransaction", b =>
                 {
                     b.Property<int>("PaymentTransactionId")
@@ -2774,6 +2839,25 @@ namespace OnlineStore.Data.Migrations
                     b.Navigation("Order");
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.PaymentRefund", b =>
+                {
+                    b.HasOne("OnlineStore.Models.Order", "Order")
+                        .WithMany("Refunds")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OnlineStore.Models.PaymentTransaction", "Transaction")
+                        .WithMany()
+                        .HasForeignKey("PaymentTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+
+                    b.Navigation("Transaction");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.PaymentTransaction", b =>
                 {
                     b.HasOne("OnlineStore.Models.Order", "Order")
@@ -3093,6 +3177,8 @@ namespace OnlineStore.Data.Migrations
                     b.Navigation("Jobs");
 
                     b.Navigation("Payment");
+
+                    b.Navigation("Refunds");
 
                     b.Navigation("SellerDiscounts");
 

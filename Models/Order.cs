@@ -67,6 +67,7 @@ public class Order
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
     public Payment? Payment { get; set; }
     public ICollection<PaymentTransaction> Transactions { get; set; } = new List<PaymentTransaction>();
+    public ICollection<PaymentRefund> Refunds { get; set; } = new List<PaymentRefund>();
     public ICollection<OrderCoupon> Coupons { get; set; } = new List<OrderCoupon>();
     public ICollection<OrderSellerDiscount> SellerDiscounts { get; set; } = new List<OrderSellerDiscount>();
     public ICollection<DeliveryJob> Jobs { get; set; } = new List<DeliveryJob>();

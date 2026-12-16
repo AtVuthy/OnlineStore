@@ -157,7 +157,8 @@ How it works and why it is safe:
 2. PayWay calls `https://<your site>/payments/webhook/payway` when a payment finishes. The site **never trusts that message by itself**. It asks PayWay's Check Transaction API for the real status and amount before it marks the order as paid.
 3. Bakong sends no webhook. The pay page and a background job (every minute) ask the Bakong API whether the KHQR was paid.
 4. Card numbers never reach this site. Buyers type them on PayWay's page.
-5. A payment that arrives after an order was cancelled is recorded as **Refund due**. So is money for items a seller couldn't supply. Admins see these on the dashboard, send the money back, then click **Mark refund sent** on the order.
+5. A payment that arrives after an order was cancelled is recorded as **Refund due**. So is money for items a seller couldn't supply. Admins see these on the dashboard.
+6. **Refunds.** Card and KHQR refunds are sent back through the gateway by themselves when the gateway can refund (the simulator, and PayWay once `Payments:PayWay:RefundsEnabled` is `true` with the `RsaPublicKey` from PayWay). Bakong KHQR, cash on delivery and bank transfers can't be refunded by the site: send the money from your bank, then click **Mark refund sent** on the order. A refund that fails is not tried again by itself: check the gateway's portal, then click **Send refund … through …** again or send it by hand. See *Automatic refunds* in the README.
 
 Before going live, ask PayWay to confirm that the purchase fields and hash in `Services/Payments/Gateways.cs` match your merchant account's API version. Then make a test payment in the sandbox.
 
@@ -228,6 +229,17 @@ Google and Facebook both require HTTPS (Step 5). The "Continue with Google / Fac
 * The first time someone uses one, they check their name, phone and province, and choose whether they want to buy or to sell.
 * If an account with that e-mail already exists, it is **not** joined automatically. The person logs in with their password once and clicks **Connect** in **My Profile**.
 * Drivers register with the normal form, because the form asks for an ID photo.
+
+### Request limits and captcha
+
+**Request limits** (`RateLimits`) are on by default: too many log-in tries, sign-ups, password e-mails, coupon codes or form posts from one visitor get a "Please wait" page. Change the numbers in `appsettings.Production.json` if real customers hit them (many phones on one mobile network can share an address). The limits use the visitor's IP address as IIS sees it; if the site is behind Cloudflare or another proxy, set up forwarded headers first, or everyone looks like the proxy.
+
+**Captcha** (Cloudflare Turnstile, free):
+1. Go to <https://dash.cloudflare.com> → **Turnstile** → **Add widget**. Add your site's address (for example `shop.example.com`) and choose *Managed*.
+2. Copy the **Site key** into `Captcha:SiteKey` and the **Secret key** into `Captcha:SecretKey`, then restart the site.
+3. Sign-up and "Forgot password" now show the captcha, and the log-in form shows it after `LoginFailuresBeforeCaptcha` (3) wrong passwords from one address (`0` = always).
+
+If Cloudflare can't be reached, or the secret key is wrong, forms are let through (the request limits still apply) and the log says so.
 
 ### Delivery drivers
 
@@ -308,6 +320,9 @@ Also keep a copy of `appsettings.Production.json`, `App_Data\keys`, `App_Data\vo
 | The port is already in use | Another site uses port 80. Use `-StopDefaultWebSite` or `-Port 8080`. |
 | Card/KHQR options don't appear at checkout | `Payments:Card` / `Payments:Khqr` are empty, the gateway's keys are missing, or you chose `Simulator` on a live server. |
 | PayWay payments stay "waiting" | `Store:PublicBaseUrl` must be your public HTTPS address so PayWay can reach `/payments/webhook/payway`. The background check still confirms payments within a minute. |
+| An automatic refund is **Failed** | Read the message next to it on the order page. "Unclear answer" or "cut off": look in the gateway's portal first; the money may have gone. Then click **Send refund … through …** again, or send it by hand and click **Mark refund sent**. |
+| Customers see "Too many tries. Please wait" | Raise the numbers in the `RateLimits` section. Behind Cloudflare or another proxy, set up forwarded headers so each visitor has their own address. |
+| Sign-up says "Please confirm that you are not a robot" every time | The `Captcha:SiteKey` doesn't belong to your address: add the domain to the widget in Cloudflare Turnstile. |
 | KHQR payments are never confirmed | The Bakong token expired or the server can't reach `api-bakong.nbc.gov.kh`. Look for "Bakong" in the log. |
 | Dashboards don't update by themselves / chat messages only appear after a reload, and the pill says **○ Reconnecting…** | The WebSocket Protocol feature is missing in IIS. Run `Install-WindowsFeature Web-WebSockets` (Windows Server), or tick it under *Windows Features* on Windows 10/11, then `iisreset`. Also check that no proxy blocks `/hubs/live`. |
 | New users can't log in: "Please confirm your e-mail address first" | The confirmation e-mail did not arrive (check spam, and the *No e-mails arrive* row). They can click **Send me the confirmation link again**, or an admin clicks **Mark as confirmed** on their page. |

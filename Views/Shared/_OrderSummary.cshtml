@@ -120,6 +120,20 @@
                         }
                     </div>
                 }
+                @if (showAudit && Model.Refunds.Any())
+                {
+                    <div class="card-body border-top small js-refunds">
+                        <div class="fw-semibold mb-1">@L["Refunds through the gateway"]</div>
+                        @foreach (var r in Model.Refunds.OrderBy(r => r.CreatedAtUtc))
+                        {
+                            <div class="d-flex justify-content-between border-bottom py-1 js-refund-row">
+                                <span><strong>@r.Amount.Money()</strong> &middot; <span class="font-monospace">@r.RefundId</span> &middot; @r.Provider &middot; @L[r.RequestedBy]
+                                    <br /><span class="text-muted">@r.CreatedAtUtc.ToLocalTime().ToDateTime() @(r.ProviderReference is null ? "" : "· " + r.ProviderReference) @(r.Message is null ? "" : "· " + r.Message)</span></span>
+                                <span class="badge @(r.Status switch { RefundStatus.Sent => "text-bg-success", RefundStatus.Sending => "text-bg-warning", RefundStatus.Failed => "text-bg-danger", _ => "text-bg-secondary" }) align-self-start js-refund-status">@r.Status.Localized(L)</span>
+                            </div>
+                        }
+                    </div>
+                }
             </div>
         }
     </div>

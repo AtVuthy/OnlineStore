@@ -36,6 +36,9 @@ public class AccountController(
 
     private const string InviteCookie = "os_invite";
 
+    private ICaptcha Captcha => HttpContext.RequestServices.GetRequiredService<ICaptcha>();
+    private void AddCaptchaError() => ModelState.AddModelError(TurnstileCaptcha.FormField, L["Please confirm that you are not a robot."]);
+
     /// <summary>A new buyer who came through a friend's invite link is linked to that friend (bonus after the first order).</summary>
     private async Task UseInviteAsync(ApplicationUser user)
     {
@@ -45,11 +48,12 @@ public class AccountController(
         Response.Cookies.Delete(InviteCookie);
     }
 
-    [HttpPost, AllowAnonymous]
+    [HttpPost, AllowAnonymous, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RequestLimits.Register)]
     public async Task<IActionResult> Register(RegisterViewModel model, string? returnUrl = null)
     {
         ViewData["Invited"] = Request.Cookies.ContainsKey(InviteCookie);
         ViewData["ReturnUrl"] = returnUrl;
+        if (!await Captcha.VerifyAsync(HttpContext)) AddCaptchaError();
         if (model.AccountType is not ("buyer" or "seller" or "driver")) model.AccountType = "buyer";
         if (model.RegisterAsSeller && string.IsNullOrWhiteSpace(model.StoreName))
             ModelState.AddModelError(nameof(model.StoreName), L["Please enter a store name."]);
@@ -128,13 +132,17 @@ public class AccountController(
     public IActionResult Login(string? returnUrl = null, string? email = null)
     {
         ViewData["ReturnUrl"] = returnUrl;
+        ViewData["ShowCaptcha"] = Captcha.LoginNeedsCaptcha(HttpContext);
         return View(new LoginViewModel { Email = email ?? "" });
     }
 
-    [HttpPost, AllowAnonymous]
+    [HttpPost, AllowAnonymous, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RequestLimits.Login)]
     public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
     {
         ViewData["ReturnUrl"] = returnUrl;
+        // After a few wrong passwords from this address, the form also asks for the captcha.
+        ViewData["ShowCaptcha"] = Captcha.LoginNeedsCaptcha(HttpContext);
+        if (ViewData["ShowCaptcha"] is true && !await Captcha.VerifyAsync(HttpContext)) AddCaptchaError();
         if (!ModelState.IsValid) return View(model);
 
         var result = await signInManager.PasswordSignInAsync(model.Email, model.Password, model.RememberMe, lockoutOnFailure: true);
@@ -154,6 +162,8 @@ public class AccountController(
             }
             if (user is not null) await userManager.AccessFailedAsync(user);
         }
+        Captcha.LoginFailed(HttpContext);
+        ViewData["ShowCaptcha"] = Captcha.LoginNeedsCaptcha(HttpContext);
         ModelState.AddModelError(string.Empty, result.IsLockedOut
             ? L["This account is locked. Please try again later or contact support."]
             : L["Invalid email or password."]);
@@ -221,9 +231,10 @@ public class AccountController(
     /// Sends a reset link by e-mail. The answer is the same whether or not the address has an account,
     /// so nobody can use this page to find out who is registered. One e-mail per address every 2 minutes.
     /// </summary>
-    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
+    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RequestLimits.Password)]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
     {
+        if (!await Captcha.VerifyAsync(HttpContext)) AddCaptchaError();
         if (!ModelState.IsValid) return View(model);
         var email = model.Email.Trim();
         var key = "pwreset:" + email.ToUpperInvariant();
@@ -254,7 +265,7 @@ public class AccountController(
         return View(new ResetPasswordViewModel { Email = email, Token = token });
     }
 
-    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
+    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RequestLimits.Password)]
     public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
     {
         if (!ModelState.IsValid) return View(model);
@@ -314,7 +325,7 @@ public class AccountController(
     }
 
     /// <summary>Sends the confirmation link again (same answer whether or not the address exists; one e-mail per 2 minutes).</summary>
-    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
+    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RequestLimits.Password)]
     public async Task<IActionResult> ResendConfirmation(string? email)
     {
         if (string.IsNullOrWhiteSpace(email)) return RedirectToAction(nameof(Login));
@@ -414,7 +425,7 @@ public class AccountController(
         });
     }
 
-    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
+    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RequestLimits.Register)]
     public async Task<IActionResult> ExternalRegister(ExternalRegisterViewModel model, string? returnUrl = null)
     {
         var info = await signInManager.GetExternalLoginInfoAsync();

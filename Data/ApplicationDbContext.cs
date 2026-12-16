@@ -15,6 +15,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
+    public DbSet<PaymentRefund> PaymentRefunds => Set<PaymentRefund>();
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
     public DbSet<Review> Reviews => Set<Review>();
@@ -151,6 +152,17 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .HasForeignKey<Payment>(p => p.OrderId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(o => o.Transactions).WithOne(t => t.Order)
                 .HasForeignKey(t => t.OrderId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(o => o.Refunds).WithOne(r => r.Order)
+                .HasForeignKey(r => r.OrderId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<PaymentRefund>(e =>
+        {
+            e.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(r => r.Status);
+            e.HasIndex(r => r.RefundId).IsUnique();
+            e.HasOne(r => r.Transaction).WithMany()
+                .HasForeignKey(r => r.PaymentTransactionId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<OrderItem>(e =>

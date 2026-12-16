@@ -19,6 +19,12 @@
                 <button class="btn btn-success"><i class="bi bi-check2-circle"></i> @L["Mark payment received"]</button>
             </form>
         }
+        @if (Model.Payment is { RefundDue: > 0 } && ViewData["RefundGateway"] is string refundGateway && !Model.Refunds.Any(r => r.Status == RefundStatus.Sending))
+        {
+            <form asp-action="SendRefund" asp-route-id="@Model.OrderId" method="post" class="js-confirm" data-confirm="@L["Send {0} back to the buyer through {1}?", Model.Payment.RefundDue.Money(), refundGateway]">
+                <button class="btn btn-warning js-send-refund"><i class="bi bi-send"></i> @L["Send refund of {0} through {1}", Model.Payment.RefundDue.Money(), refundGateway]</button>
+            </form>
+        }
         @if (Model.Payment is { RefundDue: > 0 })
         {
             <form asp-action="MarkRefunded" asp-route-id="@Model.OrderId" method="post" class="js-confirm" data-confirm="@L["Confirm that {0} was sent back to the buyer?", Model.Payment.RefundDue.Money()]">

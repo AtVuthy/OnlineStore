@@ -16,6 +16,8 @@ public interface INotifier
 {
     Task OrderPlacedAsync(int orderId);
     Task PaymentReceivedAsync(int orderId);
+    /// <summary>Money was sent back to the buyer's card or account through the payment gateway.</summary>
+    Task RefundSentAsync(int orderId, decimal amount);
     Task ItemShippedAsync(int orderItemId);
     Task OrderDeliveredAsync(int orderId);
     Task OrderCancelledAsync(int orderId);
@@ -112,6 +114,19 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
             return b.Button(L["View your order"], $"/Orders/Details/{order.OrderId}");
         });
         if (order.Payment.IsOnline) NotifySellersOfNewOrder(order);
+    }
+
+    public async Task RefundSentAsync(int orderId, decimal amount)
+    {
+        var order = await LoadOrder(orderId);
+        if (order?.Payment is null) return;
+        Send(order.Buyer, () =>
+        {
+            var b = Start(L["Refund sent for order {0}", order.OrderNumber], L["Hi {0},", order.Buyer!.FullName],
+                L["We sent {0} back to you by {1}.", amount.Money(), order.Payment.PaymentMethod.Localized(L)]);
+            b.Line(L["Your bank may take a few days to show it in your account."]);
+            return b.Button(L["View your order"], $"/Orders/Details/{order.OrderId}");
+        });
     }
 
     public async Task ItemShippedAsync(int orderItemId)

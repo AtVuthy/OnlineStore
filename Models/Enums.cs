@@ -37,6 +37,17 @@ public enum TransactionStatus
     Expired
 }
 
+public enum RefundStatus
+{
+    /// <summary>Being sent to the gateway right now.</summary>
+    [Display(Name = "Sending")] Sending,
+    [Display(Name = "Sent")] Sent,
+    /// <summary>The gateway said no, or the answer was unclear. Not tried again by itself.</summary>
+    [Display(Name = "Failed")] Failed,
+    /// <summary>A failed refund that an admin has dealt with (tried again, or sent the money by hand).</summary>
+    [Display(Name = "Failed (handled)")] Dismissed
+}
+
 public enum CouponType
 {
     [Display(Name = "Percentage")] Percent,

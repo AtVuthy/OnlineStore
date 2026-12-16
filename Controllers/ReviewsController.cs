@@ -12,7 +12,7 @@ namespace OnlineStore.Controllers;
 [Authorize(Roles = Roles.Buyer)]
 public class ReviewsController(IReviewService reviews, UserManager<ApplicationUser> userManager, IStringLocalizer<SharedResource> L) : Controller
 {
-    [HttpPost]
+    [HttpPost, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(OnlineStore.Services.RequestLimits.Forms)]
     public async Task<IActionResult> Save(int productId, int rating, string? comment)
     {
         var r = await reviews.SaveAsync(productId, userManager.GetUserId(User)!, rating, comment);

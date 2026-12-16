@@ -18,6 +18,12 @@ public class PaymentSettings
     /// <summary>Signs simulator webhooks (HMAC-SHA256).</summary>
     public string SimulatorSecret { get; set; } = "change-me-simulator-secret";
 
+    /// <summary>Send refunds through the gateway by themselves (card and KHQR payments whose gateway can refund).</summary>
+    public bool AutoRefunds { get; set; } = true;
+
+    /// <summary>Simulator only: "Refuse" makes every refund fail, to try what admins see then.</summary>
+    public string SimulatorRefunds { get; set; } = "Approve";
+
     public PayWaySettings PayWay { get; set; } = new();
     public BakongSettings Bakong { get; set; } = new();
 }
@@ -30,6 +36,12 @@ public class PayWaySettings
 
     /// <summary>The "public key" / API key from the PayWay merchant portal. Keep it secret.</summary>
     public string ApiKey { get; set; } = "";
+
+    /// <summary>Refunds through PayWay's Refund API. Off until you have the RSA key and tried a refund in the sandbox.</summary>
+    public bool RefundsEnabled { get; set; }
+
+    /// <summary>The RSA public key PayWay gives for the Refund API (PEM, or the Base64 text inside it).</summary>
+    public string RsaPublicKey { get; set; } = "";
 }
 
 public class BakongSettings

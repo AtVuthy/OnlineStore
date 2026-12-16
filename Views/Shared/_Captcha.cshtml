@@ -1,0 +1,13 @@
+@inject OnlineStore.Services.ICaptcha Captcha
+@* Cloudflare Turnstile. Shown only when the Captcha keys are set (and, on the log-in form, after a few wrong passwords). *@
+@if (Captcha.Enabled)
+{
+    <div class="mb-3 js-captcha">
+        <div class="cf-turnstile" data-sitekey="@Captcha.SiteKey" data-language="auto" data-theme="light"></div>
+        @if (ViewData.ModelState.TryGetValue(OnlineStore.Services.TurnstileCaptcha.FormField, out var entry) && entry.Errors.Count > 0)
+        {
+            <span class="text-danger small js-captcha-error">@entry.Errors[0].ErrorMessage</span>
+        }
+    </div>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+}

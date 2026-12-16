@@ -168,7 +168,13 @@ builder.Services.AddScoped<IPaymentGateway, OnlineStore.Services.Payments.Simula
 builder.Services.AddScoped<IPaymentGateway, OnlineStore.Services.Payments.PayWayGateway>();
 builder.Services.AddScoped<IPaymentGateway, OnlineStore.Services.Payments.BakongGateway>();
 builder.Services.AddScoped<IPaymentService, OnlineStore.Services.Payments.PaymentService>();
+builder.Services.AddScoped<IRefundService, OnlineStore.Services.Payments.RefundService>();   // card / KHQR refunds through the gateway
 builder.Services.AddHostedService<OnlineStore.Services.Payments.PaymentSweepService>();
+// Request limits (password guessing, sign-up bots, coupon guessing, form spam) and the optional captcha.
+builder.Services.AddRequestLimits(builder.Configuration);
+builder.Services.Configure<CaptchaSettings>(builder.Configuration.GetSection("Captcha"));
+builder.Services.AddHttpClient("captcha", c => c.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddSingleton<ICaptcha, TurnstileCaptcha>();
 builder.Services.AddScoped<IStockAlertService, StockAlertService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<ITeamService, TeamService>();
@@ -256,6 +262,7 @@ app.UseRequestLocalization();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapHub<OnlineStore.Hubs.LiveHub>("/hubs/live");
 

@@ -217,6 +217,11 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
         var order = await LoadAsync(o => o.OrderId == orderId);
         if (order?.Payment is null) return ServiceResult.Fail(L["Order not found."]);
         if (order.Payment.RefundDue <= 0) return ServiceResult.Fail(L["No refund is due for this order."]);
+        // An automatic refund that is being sent right now must finish first, or the buyer could get the money twice.
+        var refunds = await db.PaymentRefunds.Where(r => r.OrderId == orderId && (r.Status == RefundStatus.Sending || r.Status == RefundStatus.Failed)).ToListAsync();
+        if (refunds.Any(r => r.Status == RefundStatus.Sending))
+            return ServiceResult.Fail(L["A refund for this order is being sent. Please wait a moment."]);
+        foreach (var r in refunds) r.Status = RefundStatus.Dismissed;   // the admin sent the money by hand
         order.Payment.RefundedAmount += order.Payment.RefundDue;
         order.Payment.RefundDue = 0;
         order.Payment.RefundedAtUtc = DateTime.UtcNow;

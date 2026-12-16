@@ -12,7 +12,7 @@ namespace OnlineStore.Controllers;
 [Authorize(Roles = Roles.Buyer)]
 public class ReportsController(IProductReportService reports, UserManager<ApplicationUser> users, IStringLocalizer<SharedResource> L) : Controller
 {
-    [HttpPost]
+    [HttpPost, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(OnlineStore.Services.RequestLimits.Forms)]
     public async Task<IActionResult> Create(int productId, ReportReason reason, string? details)
     {
         var r = await reports.ReportAsync(users.GetUserId(User)!, productId, reason, details);

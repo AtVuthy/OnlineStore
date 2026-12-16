@@ -205,7 +205,7 @@ public class PaymentService(ApplicationDbContext db, IEnumerable<IPaymentGateway
     private static string NewTranId() => $"P{DateTime.UtcNow:yyMMddHHmmss}{Random.Shared.Next(0, 100_000):D5}"; // 18 characters
 }
 
-/// <summary>Runs <see cref="IPaymentService.SweepAsync"/> every minute.</summary>
+/// <summary>Runs <see cref="IPaymentService.SweepAsync"/> and <see cref="IRefundService.SweepAsync"/> every minute.</summary>
 public class PaymentSweepService(IServiceScopeFactory scopes, ILogger<PaymentSweepService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -218,6 +218,7 @@ public class PaymentSweepService(IServiceScopeFactory scopes, ILogger<PaymentSwe
             {
                 using var scope = scopes.CreateScope();
                 await scope.ServiceProvider.GetRequiredService<IPaymentService>().SweepAsync(stoppingToken);
+                await scope.ServiceProvider.GetRequiredService<IRefundService>().SweepAsync(stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
