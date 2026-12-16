@@ -29,7 +29,7 @@ public class UsersController(ApplicationDbContext db, UserManager<ApplicationUse
         var now = DateTimeOffset.UtcNow;
         var query = Search(InRole(Roles.Buyer), q).Select(u => new UserListItem
         {
-            Id = u.Id, FullName = u.FullName, Email = u.Email ?? "", PhoneNumber = u.PhoneNumber, CreatedAtUtc = u.CreatedAtUtc,
+            Id = u.Id, FullName = u.FullName, Email = u.Email ?? "", PhoneNumber = u.PhoneNumber, LoginPhone = u.LoginPhone, CreatedAtUtc = u.CreatedAtUtc,
             Count = db.Orders.Count(o => o.BuyerId == u.Id),
             Amount = db.Payments.Where(p => p.Order!.BuyerId == u.Id && p.Status == PaymentStatus.Paid).Sum(p => (decimal?)p.Amount) ?? 0,
             IsLocked = u.LockoutEnd != null && u.LockoutEnd > now
@@ -204,7 +204,8 @@ public class UsersController(ApplicationDbContext db, UserManager<ApplicationUse
     {
         if (string.IsNullOrWhiteSpace(q)) return users;
         var t = q.Trim();
+        var phone = OnlineStore.Helpers.PhoneNumbers.Normalize(t) ?? t;   // "012 345 678" finds +85512345678
         return users.Where(u => u.FullName.Contains(t) || (u.Email != null && u.Email.Contains(t)) ||
-                                (u.PhoneNumber != null && u.PhoneNumber.Contains(t)) || (u.StoreName != null && u.StoreName.Contains(t)));
+                                (u.PhoneNumber != null && u.PhoneNumber.Contains(t)) || (u.LoginPhone != null && u.LoginPhone.Contains(phone)) || (u.StoreName != null && u.StoreName.Contains(t)));
     }
 }

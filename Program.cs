@@ -45,7 +45,8 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
         options.Password.RequireDigit = true;
         options.Password.RequireUppercase = true;
         options.Password.RequireNonAlphanumeric = false;
-        options.User.RequireUniqueEmail = true;
+        // Accounts made with a phone number have no e-mail: EmailOrPhoneValidator keeps e-mails unique instead.
+        options.User.RequireUniqueEmail = false;
         options.Lockout.MaxFailedAccessAttempts = 5;
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
     })
@@ -53,7 +54,8 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     .AddErrorDescriber<LocalizedIdentityErrorDescriber>()
     .AddDefaultTokenProviders()
     .AddTokenProvider<ConfirmEmailTokenProvider<ApplicationUser>>("ConfirmEmail")
-    .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>();
+    .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>()
+    .AddUserValidator<EmailOrPhoneValidator>();
 
 // Google / Facebook buttons appear only when their keys are set. "Simulator" works in Development only.
 var authBuilder = builder.Services.AddAuthentication();
@@ -170,6 +172,14 @@ builder.Services.AddScoped<IPaymentGateway, OnlineStore.Services.Payments.Bakong
 builder.Services.AddScoped<IPaymentService, OnlineStore.Services.Payments.PaymentService>();
 builder.Services.AddScoped<IRefundService, OnlineStore.Services.Payments.RefundService>();   // card / KHQR refunds through the gateway
 builder.Services.AddHostedService<OnlineStore.Services.Payments.PaymentSweepService>();
+// SMS: phone log-in codes and order updates for accounts without e-mail (the "Sms" section).
+builder.Services.Configure<SmsSettings>(builder.Configuration.GetSection("Sms"));
+builder.Services.AddHttpClient("sms", c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<ISmsSender, SmsSender>();
+builder.Services.AddSingleton<SmsQueue>();
+builder.Services.AddHostedService<SmsSenderService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IPhoneCodeService, PhoneCodeService>();
 // Request limits (password guessing, sign-up bots, coupon guessing, form spam) and the optional captcha.
 builder.Services.AddRequestLimits(builder.Configuration);
 builder.Services.Configure<CaptchaSettings>(builder.Configuration.GetSection("Captcha"));
