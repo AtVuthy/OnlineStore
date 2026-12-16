@@ -71,7 +71,7 @@ public interface INotifier
 public enum SecurityEvent { TwoFactorOn, TwoFactorOff, TwoFactorOffByAdmin, LoginAdded, LoginRemoved }
 
 public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue telegram, IStringLocalizer<SharedResource> L, IOptions<StoreSettings> store,
-    IOptions<PaymentSettings> payments, IHttpContextAccessor http, ILogger<Notifier> logger) : INotifier
+    IOptions<PaymentSettings> payments, IHttpContextAccessor http, ILogger<Notifier> logger, SmsQueue sms, IOptions<SmsSettings> smsSettings) : INotifier
 {
     private string BaseUrl
     {
@@ -85,6 +85,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
 
     public async Task OrderPlacedAsync(int orderId)
     {
+        using var _ = SmsAllowed();
         var order = await LoadOrder(orderId);
         if (order is null) return;
         Send(order.Buyer, () =>
@@ -103,6 +104,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
 
     public async Task PaymentReceivedAsync(int orderId)
     {
+        using var _ = SmsAllowed();
         var order = await LoadOrder(orderId);
         if (order?.Payment is null) return;
         Send(order.Buyer, () =>
@@ -118,6 +120,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
 
     public async Task RefundSentAsync(int orderId, decimal amount)
     {
+        using var _ = SmsAllowed();
         var order = await LoadOrder(orderId);
         if (order?.Payment is null) return;
         Send(order.Buyer, () =>
@@ -131,6 +134,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
 
     public async Task ItemShippedAsync(int orderItemId)
     {
+        using var _ = SmsAllowed();
         var item = await db.OrderItems.AsNoTracking().Include(i => i.Order!).ThenInclude(o => o.Buyer).Include(i => i.Seller).Include(i => i.Courier)
             .FirstOrDefaultAsync(i => i.OrderItemId == orderItemId);
         if (item is null) return;
@@ -148,6 +152,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
 
     public async Task OrderDeliveredAsync(int orderId)
     {
+        using var _ = SmsAllowed();
         var order = await LoadOrder(orderId);
         if (order is null) return;
         Send(order.Buyer, () =>
@@ -160,6 +165,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
 
     public async Task OrderCancelledAsync(int orderId)
     {
+        using var _ = SmsAllowed();
         var order = await LoadOrder(orderId);
         if (order is null) return;
         Send(order.Buyer, () =>
@@ -185,6 +191,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
 
     public async Task ItemCancelledAsync(int orderItemId)
     {
+        using var _ = SmsAllowed();
         var item = await db.OrderItems.AsNoTracking().Include(i => i.Order!).ThenInclude(o => o.Buyer).Include(i => i.Order!).ThenInclude(o => o.Payment)
             .FirstOrDefaultAsync(i => i.OrderItemId == orderItemId);
         if (item is null || item.Order!.Status == OrderStatus.Cancelled) return; // whole order cancelled: OrderCancelledAsync covers it
@@ -244,6 +251,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
 
     public async Task JobPickedUpAsync(int jobId)
     {
+        using var _ = SmsAllowed();
         var j = await db.DeliveryJobs.AsNoTracking().Include(x => x.Order!).ThenInclude(o => o.Buyer).Include(x => x.Driver).Include(x => x.Seller)
             .FirstOrDefaultAsync(x => x.DeliveryJobId == jobId);
         if (j?.Order?.Buyer is null || j.Driver is null) return;
@@ -255,6 +263,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
 
     public async Task SellerDiscountAsync(int orderId, string sellerId)
     {
+        using var _ = SmsAllowed();
         var order = await LoadOrder(orderId);
         if (order is null) return;
         var d = await db.OrderSellerDiscounts.AsNoTracking().FirstOrDefaultAsync(x => x.OrderId == orderId && x.SellerId == sellerId);
@@ -301,6 +310,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
 
     public async Task ReturnUpdatedAsync(int returnId)
     {
+        using var _ = SmsAllowed();
         var r = await db.ReturnRequests.AsNoTracking().Include(x => x.Buyer).Include(x => x.Seller)
             .Include(x => x.OrderItem).ThenInclude(i => i!.Order).FirstOrDefaultAsync(x => x.ReturnRequestId == returnId);
         if (r is null) return;
@@ -355,6 +365,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
 
     public async Task SecurityNoticeAsync(string userId, SecurityEvent what, string? provider = null)
     {
+        using var _ = SmsAllowed();
         var u = await db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == userId);
         Send(u, () => Start(L["Security notice for your account"], L["Hi {0},", u!.FullName], what switch
             {
@@ -580,6 +591,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
 
     public async Task PrizeWonAsync(long entryId)
     {
+        using var _ = SmsAllowed();
         var e = await db.GiveawayEntries.AsNoTracking().Include(x => x.Buyer).Include(x => x.Prize!).ThenInclude(p => p.Product)
             .Include(x => x.Giveaway!).ThenInclude(g => g.Seller).FirstOrDefaultAsync(x => x.GiveawayEntryId == entryId);
         if (e?.Prize is not { } p || e.Giveaway is not { } g) return;
@@ -615,6 +627,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
 
     public async Task BackInStockAsync(string userId, List<int> productIds)
     {
+        using var _ = SmsAllowed();
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
         var products = await db.Products.AsNoTracking().Include(p => p.Seller).Where(p => productIds.Contains(p.ProductId)).OrderBy(p => p.ProductName).ToListAsync();
         if (user is null || products.Count == 0) return;
@@ -652,22 +665,32 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
         .FirstOrDefaultAsync(o => o.OrderId == id);
 
     /// <summary>Builds the e-mail in the recipient's language, then queues it.</summary>
+    /// <summary>Only order, payment, delivery, return and security messages may go out by SMS (each SMS costs money), never news or reminders.</summary>
+    private bool smsAllowed;
+    private SmsScope SmsAllowed() { smsAllowed = true; return new SmsScope(this); }
+    private readonly struct SmsScope(Notifier n) : IDisposable { public void Dispose() => n.smsAllowed = false; }
+
     private void Send(ApplicationUser? to, Func<MailBuilder> compose, bool emailOnly = false)
     {
-        if (to?.Email is null) return;
+        if (to is null) return;
+        // Accounts made with a phone number have no e-mail: they get the subject line by SMS instead (not password links).
+        var bySms = smsAllowed && to.Email is null && !emailOnly && to.LoginPhone is not null && smsSettings.Value.OrderUpdates;
+        if (to.Email is null && !bySms && to.TelegramChatId is null) return;
         var (ui, culture) = (CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture);
         try
         {
             var lang = Languages.All.Any(l => l.Culture == to.PreferredLanguage) ? to.PreferredLanguage! : Languages.Default;
             CultureInfo.CurrentUICulture = CultureInfo.CurrentCulture = new CultureInfo(lang);
             var mail = compose();
-            queue.Enqueue(new EmailMessage(to.Email, to.FullName, mail.Subject, mail.Html(store.Value.StoreName, BaseUrl, L["You receive this e-mail because you have an account at {0}.", store.Value.StoreName])));
+            if (to.Email is not null)
+                queue.Enqueue(new EmailMessage(to.Email, to.FullName, mail.Subject, mail.Html(store.Value.StoreName, BaseUrl, L["You receive this e-mail because you have an account at {0}.", store.Value.StoreName])));
+            if (bySms) sms.Enqueue(new SmsMessage(to.LoginPhone!, mail.Sms(store.Value.StoreName, BaseUrl)));
             // The same notification on Telegram, when the user connected it (never for password links).
             if (!emailOnly && to.TelegramChatId is { } chat) telegram.Enqueue(mail.Telegram(chat, BaseUrl));
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Could not compose an e-mail for {Email}", to.Email);
+            logger.LogError(ex, "Could not compose a notification for user {UserId}", to.Id);
         }
         finally
         {
@@ -724,6 +747,10 @@ public class MailBuilder(string subject)
     public MailBuilder Done() => this;
 
     /// <summary>The notification as a Telegram message: bold title, the lines, and the button as a link.</summary>
+    /// <summary>One short text: "OnlineStore: {subject} {link}". Kept short because every 70 Khmer characters is one more SMS.</summary>
+    public string Sms(string storeName, string baseUrl) =>
+        $"{storeName}: {Subject}" + (button is { } b && !string.IsNullOrEmpty(baseUrl) ? $" {baseUrl.TrimEnd('/')}{b.Path}" : "");
+
     public TelegramMessage Telegram(long chatId, string baseUrl)
     {
         var html = $"<b>{WebUtility.HtmlEncode(Subject)}</b>\n\n" + string.Join("\n\n", text.Select(WebUtility.HtmlEncode));

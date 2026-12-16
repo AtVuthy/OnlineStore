@@ -1,0 +1,56 @@
+@model PhoneManageViewModel
+@{ ViewData["Title"] = L["Log in with my phone"].Value; }
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <h1 class="h3 mb-3"><i class="bi bi-phone"></i> @L["Log in with my phone"]</h1>
+        <div class="card card-body shadow-sm">
+            @if (Model.Current is not null)
+            {
+                <p class="mb-2 js-login-phone">@L["You can log in with {0} and a code by SMS.", Model.Current]</p>
+                @if (!Model.PhoneOnly)
+                {
+                    <form asp-action="Remove" method="post" class="js-confirm mb-3" data-confirm="@L["Stop logging in with {0}?", Model.Current]">
+                        <button class="btn btn-outline-danger btn-sm js-remove-phone">@L["Stop logging in with this number"]</button>
+                    </form>
+                }
+                <h2 class="h6 mt-2">@L["Change the number"]</h2>
+            }
+            else
+            {
+                <p class="text-muted">@L["Add your phone number, then you can log in with a code by SMS instead of your password."]</p>
+            }
+            @if (ViewData["SmsOn"] is not true)
+            {
+                <div class="alert alert-warning mb-0 js-sms-off">@L["SMS is not set up on this site yet."]</div>
+            }
+            else if (!Model.CodeSent)
+            {
+                <form asp-action="SendVerifyCode" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <div class="mb-3">
+                        <label asp-for="Phone" class="form-label"></label>
+                        <input asp-for="Phone" class="form-control js-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="012 345 678" />
+                        <span asp-validation-for="Phone" class="text-danger small"></span>
+                    </div>
+                    <button class="btn btn-primary js-send-code">@L["Send me a code"]</button>
+                </form>
+            }
+            else
+            {
+                <form asp-action="Verify" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <input type="hidden" asp-for="Phone" />
+                    <p class="mb-2">@L["Phone number"]: <strong>@Model.Phone</strong></p>
+                    <div class="mb-3">
+                        <label asp-for="Code" class="form-label"></label>
+                        <input asp-for="Code" class="form-control text-center font-monospace js-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" autofocus />
+                        <span asp-validation-for="Code" class="text-danger small"></span>
+                    </div>
+                    <button class="btn btn-primary js-verify-phone">@L["Confirm"]</button>
+                    <a asp-action="Manage" class="btn btn-link">@L["Use another number or ask for a new code"]</a>
+                </form>
+            }
+        </div>
+        <a asp-controller="Account" asp-action="Profile" class="btn btn-link mt-2"><i class="bi bi-arrow-left"></i> @L["My Profile"]</a>
+    </div>
+</div>

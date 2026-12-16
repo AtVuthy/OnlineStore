@@ -1,3 +1,4 @@
+@inject OnlineStore.Services.IPhoneCodeService PhoneCodes
 @model ProfileViewModel
 @inject Microsoft.Extensions.Options.IOptions<OnlineStore.Services.TelegramSettings> Telegram
 @{ ViewData["Title"] = L["My Profile"].Value; }
@@ -29,6 +30,14 @@
             }
             <button class="btn btn-primary">@L["Save changes"]</button>
         </form>
+        @if (PhoneCodes.Enabled || ViewData["LoginPhone"] is string)
+        {
+            <div class="card card-body shadow-sm mt-3 js-phone-card">
+                <h2 class="h6"><i class="bi bi-phone"></i> @L["Log in with my phone"]</h2>
+                <p class="small text-muted mb-2">@(ViewData["LoginPhone"] is string lp ? L["You can log in with {0} and a code by SMS.", lp] : L["Add your phone number, then you can log in with a code by SMS instead of your password."])</p>
+                <div><a asp-controller="Phone" asp-action="Manage" class="btn btn-outline-primary btn-sm js-manage-phone">@L["Set up"]</a></div>
+            </div>
+        }
         @if (Telegram.Value.Enabled)
         {
             var connected = ViewData["TelegramConnected"] as bool? == true;

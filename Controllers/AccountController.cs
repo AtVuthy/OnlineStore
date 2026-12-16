@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using OnlineStore.Helpers;
 using Microsoft.Extensions.Caching.Memory;
 using OnlineStore.Localization;
 using Microsoft.Extensions.Localization;
@@ -34,7 +36,7 @@ public class AccountController(
         return View(new RegisterViewModel { AccountType = driver ? "driver" : seller ? "seller" : "buyer" });
     }
 
-    private const string InviteCookie = "os_invite";
+    internal const string InviteCookie = "os_invite";
 
     private ICaptcha Captcha => HttpContext.RequestServices.GetRequiredService<ICaptcha>();
     private void AddCaptchaError() => ModelState.AddModelError(TurnstileCaptcha.FormField, L["Please confirm that you are not a robot."]);
@@ -145,15 +147,18 @@ public class AccountController(
         if (ViewData["ShowCaptcha"] is true && !await Captcha.VerifyAsync(HttpContext)) AddCaptchaError();
         if (!ModelState.IsValid) return View(model);
 
-        var result = await signInManager.PasswordSignInAsync(model.Email, model.Password, model.RememberMe, lockoutOnFailure: true);
+        // The box takes an e-mail address or the phone number the account logs in with.
+        var found = await FindForLoginAsync(model.Email);
+        var result = found is null ? Microsoft.AspNetCore.Identity.SignInResult.Failed
+            : await signInManager.PasswordSignInAsync(found, model.Password, model.RememberMe, lockoutOnFailure: true);
         if (result.Succeeded)
-            return await AfterLoginAsync(this, userManager, await userManager.FindByEmailAsync(model.Email), returnUrl);
+            return await AfterLoginAsync(this, userManager, found, returnUrl);
         if (result.RequiresTwoFactor)
             return RedirectToAction("Login", "TwoFactor", new { returnUrl, rememberMe = model.RememberMe });
         if (result.IsNotAllowed)
         {
             // Identity says "not confirmed" before checking the password; only tell people who know the password.
-            var user = await userManager.FindByEmailAsync(model.Email);
+            var user = found;
             if (user is not null && await userManager.CheckPasswordAsync(user, model.Password))
             {
                 ViewData["Unconfirmed"] = user.Email;
@@ -300,6 +305,7 @@ public class AccountController(
     private async Task ProfileInfoAsync(ApplicationUser user)
     {
         ViewData["TelegramConnected"] = user.TelegramChatId is not null;
+        ViewData["LoginPhone"] = user.LoginPhone is null ? null : PhoneNumbers.Display(user.LoginPhone);
         ViewData["TwoFactorEnabled"] = user.TwoFactorEnabled;
         ViewData["TwoFactorRequired"] = accountOptions.Value.TwoFactorRequiredFor(User);
         ViewData["HasPassword"] = await userManager.HasPasswordAsync(user);
@@ -536,6 +542,15 @@ public class AccountController(
     }
 
     /// <summary>Where to go after logging in: admins and sellers to their dashboards, everybody else back to where they were.</summary>
+    /// <summary>An e-mail address, or a phone number in any usual form (012 345 678, +855 12 345 678).</summary>
+    private async Task<ApplicationUser?> FindForLoginAsync(string input)
+    {
+        input = input.Trim();
+        if (input.Contains('@')) return await userManager.FindByEmailAsync(input);
+        var phone = PhoneNumbers.Normalize(input);
+        return phone is null ? null : await userManager.Users.FirstOrDefaultAsync(u => u.LoginPhone == phone);
+    }
+
     internal static async Task<IActionResult> AfterLoginAsync(Controller c, UserManager<ApplicationUser> users, ApplicationUser? user, string? returnUrl)
     {
         if (string.IsNullOrEmpty(returnUrl) && user is not null)

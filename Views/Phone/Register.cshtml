@@ -1,0 +1,73 @@
+@model PhoneRegisterViewModel
+@{ ViewData["Title"] = L["Create an account with your phone"].Value; }
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-3"><i class="bi bi-phone"></i> @L["Create an account with your phone"]</h1>
+                @if (ViewData["SmsOn"] is not true)
+                {
+                    <div class="alert alert-warning js-sms-off">@L["Sign-up by SMS is not available right now. Please sign up with your e-mail."]</div>
+                }
+                else if (!Model.CodeSent)
+                {
+                    <p class="text-muted small">@L["No e-mail needed. We send a code to your phone to check the number. Order updates then come by SMS."]</p>
+                    <form asp-action="SendSignUpCode" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                        <div class="mb-3">
+                            <label asp-for="Phone" class="form-label"></label>
+                            <input asp-for="Phone" class="form-control js-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="012 345 678" autofocus />
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
+                        </div>
+                        <partial name="_Captcha" />
+                        <button type="submit" class="btn btn-primary w-100 js-send-code">@L["Send me a code"]</button>
+                    </form>
+                }
+                else
+                {
+                    <form asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                        <input type="hidden" asp-for="Phone" />
+                        <input type="hidden" asp-for="CodeSent" />
+                        <p class="mb-2">@L["Phone number"]: <strong>@Model.Phone</strong></p>
+                        <div class="mb-3">
+                            <label asp-for="Code" class="form-label"></label>
+                            <input asp-for="Code" class="form-control text-center font-monospace js-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" autofocus />
+                            <span asp-validation-for="Code" class="text-danger small"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="FullName" class="form-label"></label>
+                            <input asp-for="FullName" class="form-control" autocomplete="name" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Province" class="form-label"></label>
+                            <select asp-for="Province" class="form-select"><option value="">@L["Choose…"]</option>@foreach (var pv in Provinces.All) { <option value="@pv">@L[pv]</option> }</select>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label asp-for="Password" class="form-label"></label>
+                                <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                                <span asp-validation-for="Password" class="text-danger small"></span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label asp-for="ConfirmPassword" class="form-label"></label>
+                                <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                            </div>
+                        </div>
+                        <div class="form-text mb-3">@L["With a password you can also log in when no SMS arrives."]</div>
+                        <button type="submit" class="btn btn-primary w-100 js-create-phone-account">@L["Create account"]</button>
+                    </form>
+                    <a asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="btn btn-link btn-sm w-100 mt-2">@L["Use another number or ask for a new code"]</a>
+                }
+                <p class="small text-muted mt-3 mb-1">@L["Want to sell or deliver? Sellers and drivers sign up with their e-mail."]</p>
+                <p class="mb-0 text-center small">
+                    <a asp-controller="Account" asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]">@L["Sign up with e-mail instead"]</a> ·
+                    <a asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]">@L["Log in with your phone"]</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -14,7 +14,7 @@
             {
                 <tr>
                     <td class="fw-semibold">@u.FullName</td>
-                    <td>@u.Email</td>
+                    <td>@(u.Email != "" ? u.Email : u.LoginPhone is null ? "" : OnlineStore.Helpers.PhoneNumbers.Display(u.LoginPhone))</td>
                     <td>@u.PhoneNumber</td>
                     <td>@u.CreatedAtUtc.ToLocalTime().ToDate()</td>
                     <td class="text-center">@u.Count</td>
