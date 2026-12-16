@@ -31,11 +31,33 @@ public interface IPaymentGateway
     string? ReadWebhook(string body, IHeaderDictionary headers, string? contentType);
 }
 
+/// <summary>What the gateway said about a refund. <see cref="RefundOutcome.Unknown"/> means "maybe sent": never try again by itself.</summary>
+public record GatewayRefund(RefundOutcome Outcome, string? Reference, string? Message);
+
+public enum RefundOutcome { Sent, Refused, Unknown }
+
+/// <summary>A gateway that can send money back to the buyer's card or account.</summary>
+public interface IRefundGateway
+{
+    /// <summary>False when refunds are switched off or not set up for this gateway.</summary>
+    bool CanRefund { get; }
+    /// <summary>Refunds <paramref name="amount"/> of the approved payment <paramref name="tx"/>. Must not throw.</summary>
+    Task<GatewayRefund> RefundAsync(PaymentTransaction tx, decimal amount, string refundId, CancellationToken ct);
+}
+
 // ====================================================================== Simulator
 
 /// <summary>Test gateway: a page in this site approves or declines the payment and sends a signed webhook. No money moves.</summary>
-public class SimulatorGateway(IOptions<PaymentSettings> options) : IPaymentGateway
+public class SimulatorGateway(IOptions<PaymentSettings> options) : IPaymentGateway, IRefundGateway
 {
+    public bool CanRefund => true;
+
+    /// <summary>Refunds always go through, unless <c>Payments:SimulatorRefunds</c> is "Refuse" (to try the failure path).</summary>
+    public Task<GatewayRefund> RefundAsync(PaymentTransaction tx, decimal amount, string refundId, CancellationToken ct) =>
+        Task.FromResult(options.Value.SimulatorRefunds.Equals("Refuse", StringComparison.OrdinalIgnoreCase)
+            ? new GatewayRefund(RefundOutcome.Refused, null, "Refused by the simulator")
+            : new GatewayRefund(RefundOutcome.Sent, "SIMR-" + refundId, $"Refunded {amount:0.00} {tx.Currency} by the simulator"));
+
     public const string SignatureHeader = "X-Simulator-Signature";
     public string Name => "simulator";
     public string DisplayName => "Payment simulator";
@@ -82,8 +104,67 @@ public class SimulatorGateway(IOptions<PaymentSettings> options) : IPaymentGatew
 /// webhook ("return_url" / pushback) and redirects the buyer back. Every webhook is confirmed with the Check Transaction API.
 /// Check the field list against the PayWay documentation of your merchant account before going live.
 /// </summary>
-public class PayWayGateway(IOptions<PaymentSettings> options, IHttpClientFactory http, ILogger<PayWayGateway> logger) : IPaymentGateway
+public class PayWayGateway(IOptions<PaymentSettings> options, IHttpClientFactory http, ILogger<PayWayGateway> logger) : IPaymentGateway, IRefundGateway
 {
+    public bool CanRefund => IsConfigured && S.RefundsEnabled && !string.IsNullOrWhiteSpace(S.RsaPublicKey);
+
+    /// <summary>
+    /// PayWay Refund API: merchant_auth is {mc_id, tran_id, refund_amount} encrypted with the RSA public key PayWay gives the
+    /// merchant, and the hash is HMAC-SHA512(request_time + merchant_id + merchant_auth) with the API key.
+    /// Off until Payments:PayWay:RefundsEnabled is true. Check the fields against your PayWay documentation and refund once in
+    /// the sandbox before switching it on for live payments.
+    /// </summary>
+    public async Task<GatewayRefund> RefundAsync(PaymentTransaction tx, decimal amount, string refundId, CancellationToken ct)
+    {
+        string auth;
+        try { auth = RsaEncrypt(JsonSerializer.Serialize(new { mc_id = S.MerchantId, tran_id = tx.TranId, refund_amount = Money(amount) }), S.RsaPublicKey); }
+        catch (CryptographicException ex)
+        {
+            logger.LogError(ex, "PayWay refund: the RSA public key can't be read");
+            return new(RefundOutcome.Refused, null, "PayWay RSA public key is not valid");
+        }
+        var reqTime = DateTime.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
+        var payload = new { request_time = reqTime, merchant_id = S.MerchantId, merchant_auth = auth, hash = Hash(reqTime + S.MerchantId + auth) };
+        try
+        {
+            using var res = await http.CreateClient("payments").PostAsJsonAsync($"{S.BaseUrl.TrimEnd('/')}/api/merchant-portal/merchant-access/online-transaction/refund", payload, ct);
+            var text = await res.Content.ReadAsStringAsync(ct);
+            if ((int)res.StatusCode >= 500) return new(RefundOutcome.Unknown, null, $"PayWay HTTP {(int)res.StatusCode}");
+            using var doc = JsonDocument.Parse(text);
+            var root = doc.RootElement;
+            var status = root.TryGetProperty("status", out var st) && st.ValueKind == JsonValueKind.Object ? st : root;
+            var code = Str(status, "code");
+            var message = Str(status, "message");
+            var txStatus = Str(root, "transaction_status")?.ToUpperInvariant();
+            if (code is "00" or "0" && txStatus is null or "REFUNDED" or "PARTIALLY_REFUNDED" or "PARTIAL-REFUNDED")
+                return new(RefundOutcome.Sent, Str(root, "refund_id") ?? Str(root, "apv") ?? refundId, message ?? "Refunded by ABA PayWay");
+            if (!res.IsSuccessStatusCode || code is not null)
+                return new(RefundOutcome.Refused, null, $"PayWay: {code} {message}".Trim());
+            return new(RefundOutcome.Unknown, null, "PayWay gave an answer the site does not understand");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            // The refund may or may not have gone through: never retry by itself.
+            logger.LogWarning(ex, "PayWay refund {RefundId} for {TranId}: no clear answer", refundId, tx.TranId);
+            return new(RefundOutcome.Unknown, null, "PayWay could not be reached or gave no clear answer");
+        }
+    }
+
+    /// <summary>RSA (PKCS#1 v1.5) in blocks that fit the key, joined and Base64-encoded.</summary>
+    internal static string RsaEncrypt(string text, string publicKeyPem)
+    {
+        using var rsa = RSA.Create();
+        var pem = publicKeyPem.Trim();
+        if (!pem.StartsWith("-----", StringComparison.Ordinal)) pem = $"-----BEGIN PUBLIC KEY-----\n{pem}\n-----END PUBLIC KEY-----";
+        rsa.ImportFromPem(pem);
+        var data = Encoding.UTF8.GetBytes(text);
+        var block = rsa.KeySize / 8 - 11;
+        using var output = new MemoryStream();
+        for (var i = 0; i < data.Length; i += block)
+            output.Write(rsa.Encrypt(data.AsSpan(i, Math.Min(block, data.Length - i)).ToArray(), RSAEncryptionPadding.Pkcs1));
+        return Convert.ToBase64String(output.ToArray());
+    }
+
     private PayWaySettings S => options.Value.PayWay;
     public string Name => "payway";
     public string DisplayName => "ABA PayWay";

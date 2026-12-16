@@ -23,6 +23,7 @@
                         <input asp-for="RememberMe" class="form-check-input" />
                         <label asp-for="RememberMe" class="form-check-label"></label>
                     </div>
+                    @if (ViewData["ShowCaptcha"] is true) { <partial name="_Captcha" /> }
                     <button type="submit" class="btn btn-primary w-100">@L["Log in"]</button>
                 </form>
                 @if (ViewData["Unconfirmed"] is string unconfirmed)

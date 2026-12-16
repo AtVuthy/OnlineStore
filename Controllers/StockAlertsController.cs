@@ -12,7 +12,7 @@ namespace OnlineStore.Controllers;
 [Authorize(Roles = Roles.Buyer)]
 public class StockAlertsController(IStockAlertService alerts, UserManager<ApplicationUser> userManager, IStringLocalizer<SharedResource> L) : Controller
 {
-    [HttpPost]
+    [HttpPost, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(OnlineStore.Services.RequestLimits.Forms)]
     public async Task<IActionResult> Toggle(int productId, string? returnUrl)
     {
         var r = await alerts.ToggleAsync(userManager.GetUserId(User)!, productId);

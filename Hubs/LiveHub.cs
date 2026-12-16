@@ -119,6 +119,7 @@ public class LiveNotifier(Notifier mail, ILiveEvents live) : INotifier
 {
     public async Task OrderPlacedAsync(int orderId) { await mail.OrderPlacedAsync(orderId); await live.OrderChangedAsync(orderId, "placed"); }
     public async Task PaymentReceivedAsync(int orderId) { await mail.PaymentReceivedAsync(orderId); await live.OrderChangedAsync(orderId, "paid"); }
+    public async Task RefundSentAsync(int orderId, decimal amount) { await mail.RefundSentAsync(orderId, amount); await live.OrderChangedAsync(orderId, "refunded"); }
     public async Task ItemShippedAsync(int orderItemId) { await mail.ItemShippedAsync(orderItemId); await ForItem(orderItemId, "shipped"); }
     public async Task OrderDeliveredAsync(int orderId) { await mail.OrderDeliveredAsync(orderId); await live.OrderChangedAsync(orderId, "delivered"); }
     public async Task OrderCancelledAsync(int orderId) { await mail.OrderCancelledAsync(orderId); await live.OrderChangedAsync(orderId, "cancelled"); }

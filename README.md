@@ -97,6 +97,14 @@ In **Development**, the demo accounts log in without two-step login (`Account:Re
 
 **Change these passwords (the `Seed` section) before deploying.** Store the connection string and passwords in environment variables or user secrets in production.
 
+## Automated tests
+
+```bash
+dotnet test tests/OnlineStore.Tests
+```
+
+About 70 tests of the money rules (checkout totals, delivery, coupons, points, commission, cancellations and refunds), the request limits and the captcha. They need no SQL Server and take a few seconds. GitHub runs them on every push (`.github/workflows/tests.yml`). See [tests/OnlineStore.Tests/README.md](tests/OnlineStore.Tests/README.md). The browser tests are in `tests/e2e`.
+
 ## Deploying to Windows Server (IIS)
 
 See **[deploy/DEPLOY-WINDOWS.md](deploy/DEPLOY-WINDOWS.md)**. In short: install the .NET 10 Hosting Bundle, run `deploy/create-database.sql` in SSMS, then run `deploy/Install-OnlineStore.ps1` as Administrator. On a live server set `"Seed": { "SampleData": false }` (the installer does this), so no demo shops, products or orders are created.
@@ -134,6 +142,8 @@ wwwroot/      lib/chart.js (Chart.js 4.4.7, MIT), lib/signalr (@microsoft/signal
 * **Ownership checks:** sellers' queries are always filtered by their own user id (editing another seller's product returns 404); buyers only see their own cart and orders.
 * Global anti-forgery validation on every POST; local-only return URLs.
 * Image uploads: JPG/PNG/WEBP only, 5 MB max, random file names, stored in `wwwroot/uploads/products`.
+* **Request limits** (`RateLimits` section): per IP address, 20 log-in or two-step code tries in 5 minutes, 10 new accounts an hour and 10 password e-mails in 15 minutes; per user, 20 coupon codes in 10 minutes and 30 questions, reports, reviews or chat messages a minute. Above that, the visitor sees "Too many tries. Please wait … minute(s)". Off in Development, so the browser tests can run.
+* **Captcha** (`Captcha` section, Cloudflare Turnstile, off until the keys are set): on sign-up and "Forgot password", and on the log-in form after 3 wrong passwords from one address. Most people never see a puzzle.
 * No card data is collected or stored. Payment status is only changed on the server: by delivery, by an admin, or after the gateway's own API confirms an online payment. Webhooks are never trusted on their own, and the simulator's are HMAC-signed.
 
 ## Online payments (KHQR and card)
@@ -160,8 +170,27 @@ Flow:
    * The amount and currency must match before the order becomes **Paid**. A serializable transaction makes sure a webhook and a poll arriving together are applied only once.
 4. **Time limit.** An order not paid within `PaymentTimeoutMinutes` (30) is cancelled by the background job (`PaymentSweepService`), and the stock is released. A payment that still arrives later is recorded as *Refund due*.
 5. **Records.** Every attempt is stored in `PaymentTransactions` (shown to admins on the order).
+6. **Refunds.** Money owed back on a card or KHQR payment (*Refund due*) is sent back through the same gateway by the background job, within a minute. See *Automatic refunds* below.
 
 No card data ever reaches this site.
+
+### Automatic refunds
+
+When a paid card or KHQR order (or one of its items) is cancelled, a return is refunded, or a seller gives a discount after payment, the amount goes to **Refund due**. If the gateway that took the payment can refund, the site sends it back by itself (`Services/Payments/RefundService.cs`), and the buyer gets a "Refund sent" e-mail.
+
+| Gateway | Refunds |
+|---|---|
+| `Simulator` | Yes. Set `Payments:SimulatorRefunds` to `Refuse` to see what a failed refund looks like. |
+| `PayWay` | Yes, once `Payments:PayWay:RefundsEnabled` is `true` and `RsaPublicKey` holds the RSA public key PayWay gives for its Refund API. **Off by default:** ask PayWay to confirm the request format for your merchant account and try one refund in the sandbox first. |
+| `Bakong` | No: Bakong KHQR has no refund API. Send the money from your bank app and click **Mark refund sent**. |
+| Cash on delivery, bank transfer | No. Send the money and click **Mark refund sent**. |
+
+Safety rules:
+* A refund is saved as **Sending** before the gateway is called, so the same money is never sent twice, also when two admins click at the same time.
+* A refund is never more than the payment brought in. Anything above that stays as *Refund due* for the admin.
+* If the gateway says no, or gives no clear answer (for example a time-out), the refund is marked **Failed** and **is not tried again by itself**, because the money may already be on its way. The admin checks the gateway's portal, then clicks **Send refund of … through …** again, or sends the money by hand and clicks **Mark refund sent**.
+* A refund still *Sending* after 10 minutes (the site stopped while waiting) is marked *Failed* in the same way.
+* Every refund is listed on the admin order page under **Refunds through the gateway**. Switch the background job off with `Payments:AutoRefunds` = `false`; the button still works.
 
 ## Delivery fees by province
 

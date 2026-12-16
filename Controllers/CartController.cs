@@ -34,7 +34,7 @@ public class CartController(ICartService cart, UserManager<ApplicationUser> user
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost]
+    [HttpPost, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(OnlineStore.Services.RequestLimits.Coupons)]
     public async Task<IActionResult> ApplyCoupon(string? code, string? returnUrl)
     {
         var result = await cart.ApplyCouponAsync(UserId, code);

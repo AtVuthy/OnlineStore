@@ -129,6 +129,46 @@ public class SellerPayout
     public List<DeliveryJob> Jobs { get; set; } = [];
 }
 
+/// <summary>
+/// Money sent back to the buyer through the payment gateway (card or KHQR refund).
+/// The row is written as <see cref="RefundStatus.Sending"/> before the gateway is called, so the same money is never sent twice.
+/// </summary>
+public class PaymentRefund
+{
+    public int PaymentRefundId { get; set; }
+    public int OrderId { get; set; }
+    public Order? Order { get; set; }
+
+    /// <summary>The payment that is refunded (a refund can't be more than what that payment brought in).</summary>
+    public int PaymentTransactionId { get; set; }
+    public PaymentTransaction? Transaction { get; set; }
+
+    [StringLength(20)]
+    public string Provider { get; set; } = "";
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal Amount { get; set; }
+
+    public RefundStatus Status { get; set; } = RefundStatus.Sending;
+
+    /// <summary>Our id for the refund, sent to the gateway when it takes one.</summary>
+    [StringLength(20)]
+    public string RefundId { get; set; } = "";
+
+    [StringLength(120)]
+    public string? ProviderReference { get; set; }
+
+    [StringLength(500)]
+    public string? Message { get; set; }
+
+    /// <summary>"Automatic" or the admin who pressed the button.</summary>
+    [StringLength(256)]
+    public string RequestedBy { get; set; } = "";
+
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? CompletedAtUtc { get; set; }
+}
+
 /// <summary>One online payment attempt (card or KHQR) for an order.</summary>
 public class PaymentTransaction
 {

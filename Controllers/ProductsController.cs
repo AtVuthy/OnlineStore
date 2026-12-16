@@ -166,7 +166,7 @@ public class ProductsController(ApplicationDbContext db, UserManager<Application
     }
 
     /// <summary>A buyer asks the store a question on the product page.</summary>
-    [HttpPost, Authorize(Roles = Roles.Buyer)]
+    [HttpPost, Authorize(Roles = Roles.Buyer), Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(OnlineStore.Services.RequestLimits.Forms)]
     public async Task<IActionResult> Ask(int productId, string? question, [FromServices] IQuestionService questions, [FromServices] Microsoft.Extensions.Localization.IStringLocalizer<OnlineStore.Localization.SharedResource> L)
     {
         var r = await questions.AskAsync(productId, userManager.GetUserId(User)!, question);

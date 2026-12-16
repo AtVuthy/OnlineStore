@@ -13,7 +13,7 @@ namespace OnlineStore.Areas.Admin.Controllers;
 
 [Area("Admin"), Authorize(Roles = Roles.Admin)]
 [Authorize(Policy = StaffPolicies.Finance)]
-public class OrdersController(ApplicationDbContext db, IOrderService orders, IExportService export, IStringLocalizer<SharedResource> L) : Controller
+public class OrdersController(ApplicationDbContext db, IOrderService orders, IExportService export, OnlineStore.Services.Payments.IRefundService refunds, IStringLocalizer<SharedResource> L) : Controller
 {
     /// <summary>The filters of the order list, shared by the page and the Excel/CSV export.</summary>
     public static IQueryable<Order> Filter(IQueryable<Order> query, OrderFilterViewModel f)
@@ -78,9 +78,11 @@ public class OrdersController(ApplicationDbContext db, IOrderService orders, IEx
         var order = await db.Orders.AsNoTracking().Include(o => o.Buyer).Include(o => o.Payment).Include(o => o.Transactions)
             .Include(o => o.Coupons).Include(o => o.SellerDiscounts).Include(o => o.Items).ThenInclude(i => i.Courier)
             .Include(o => o.Jobs).ThenInclude(j => j.Driver)
-            .Include(o => o.Items).ThenInclude(i => i.Seller)
+            .Include(o => o.Items).ThenInclude(i => i.Seller).Include(o => o.Refunds)
             .FirstOrDefaultAsync(o => o.OrderId == id);
-        return order is null ? NotFound() : View(order);
+        if (order is null) return NotFound();
+        ViewData["RefundGateway"] = await refunds.AutomaticGatewayAsync(id);
+        return View(order);
     }
 
     public async Task<IActionResult> Invoice(int id, [FromServices] Microsoft.Extensions.Options.IOptions<StoreSettings> store)
@@ -94,6 +96,15 @@ public class OrdersController(ApplicationDbContext db, IOrderService orders, IEx
     {
         var r = await orders.MarkPaidAsync(id, User.Identity?.Name ?? "admin");
         TempData[r.Succeeded ? "Success" : "Error"] = r.Succeeded ? L["Payment marked as received."].Value : r.Error ?? "";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>Sends the refund due back through the card / KHQR gateway that took the payment.</summary>
+    [HttpPost]
+    public async Task<IActionResult> SendRefund(int id)
+    {
+        var r = await refunds.SendAsync(id, User.Identity?.Name ?? "admin");
+        TempData[r.Succeeded ? "Success" : "Error"] = r.Succeeded ? L["Refund of {0} sent to the buyer.", r.Value!.Amount.Money()].Value : r.Error ?? "";
         return RedirectToAction(nameof(Details), new { id });
     }
 

@@ -82,7 +82,7 @@ public class MessagesController(ApplicationDbContext db, IChatService chat, User
         return RedirectToAction(nameof(Index), new { id = r.Value!.ConversationId, productId, orderId });
     }
 
-    [HttpPost]
+    [HttpPost, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(OnlineStore.Services.RequestLimits.Forms)]
     public async Task<IActionResult> Send(int conversationId, string? body, int? productId, int? orderId)
     {
         var r = await chat.SendAsync(conversationId, Me, body, productId, orderId);
@@ -92,7 +92,7 @@ public class MessagesController(ApplicationDbContext db, IChatService chat, User
         return RedirectToAction(nameof(Index), new { id = conversationId });
     }
 
-    [HttpPost]
+    [HttpPost, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(OnlineStore.Services.RequestLimits.Forms)]
     [RequestSizeLimit(VoiceStorage.MaxBytes + 64 * 1024)]
     public async Task<IActionResult> SendVoice(int conversationId, IFormFile? audio, int seconds, int? productId, int? orderId)
     {

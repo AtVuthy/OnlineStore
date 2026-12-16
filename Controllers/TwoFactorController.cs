@@ -157,7 +157,7 @@ public class TwoFactorController(
         return View(new TwoFactorLoginViewModel { RememberMe = rememberMe });
     }
 
-    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
+    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(OnlineStore.Services.RequestLimits.Login)]
     public async Task<IActionResult> Login(TwoFactorLoginViewModel model, string? returnUrl = null)
     {
         ViewData["ReturnUrl"] = returnUrl;
@@ -189,7 +189,7 @@ public class TwoFactorController(
         return View(new RecoveryCodeLoginViewModel());
     }
 
-    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
+    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(OnlineStore.Services.RequestLimits.Login)]
     public async Task<IActionResult> Recovery(RecoveryCodeLoginViewModel model, string? returnUrl = null)
     {
         ViewData["ReturnUrl"] = returnUrl;
