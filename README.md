@@ -378,7 +378,7 @@ All in the `Account` section of the settings.
 * Buyers and drivers can turn it on and off themselves. List more roles (`"Admin,Seller,Driver"`) or none (`""`).
 * Turning it on or off, and adding or removing a Google/Facebook login, sends a **security e-mail**. An admin can turn it off for someone who lost their phone (*Admin → user → Two-step login → Turn off*).
 
-**Google / Facebook** (`Google:ClientId/ClientSecret`, `Facebook:ClientId/ClientSecret`; set-up steps in DEPLOY-WINDOWS.md)
+**Google / Facebook** (`Google:ClientId/ClientSecret`, `Facebook:ClientId/ClientSecret`; set-up steps in DEPLOY-WINDOWS.md, and a step-by-step guide in [docs/GOOGLE-FACEBOOK-LOGIN.md](docs/GOOGLE-FACEBOOK-LOGIN.md))
 * "Continue with Google / Facebook" on the log-in and register pages. The first time, people confirm their name, phone, province and whether they buy or sell; the e-mail always comes from Google/Facebook.
 * An e-mail that already has an account is never joined automatically: the owner logs in with the password and clicks **Connect** in **My Profile** (where logins can also be removed, except the last way to log in).
 * Cancelling on Google/Facebook brings people back to the log-in page with a message.
