@@ -9,6 +9,10 @@
     ViewData["OgInStock"] = p.Stock > 0;
     ViewData["OgImage"] = p.ImageUrl ?? p.Images.FirstOrDefault()?.Url;
     ViewData["OgDescription"] = $"{((decimal)ViewData["OgPrice"]!).Money()} · {p.Seller?.StoreName}" + (string.IsNullOrWhiteSpace(p.Description) ? "" : " — " + p.Description.Trim());
+    // Search engines: schema.org Product (price, stock, stars) and one address for the page.
+    var seoBase = !string.IsNullOrWhiteSpace(Store.Value.PublicBaseUrl) ? Store.Value.PublicBaseUrl.TrimEnd('/') : $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}";
+    ViewData["Canonical"] = OnlineStore.Helpers.StructuredData.ProductUrl(seoBase, p.ProductId);
+    ViewData["JsonLd"] = OnlineStore.Helpers.StructuredData.ProductJson(p, seoBase);
     var isBuyer = User.IsInRole(Roles.Buyer);
     var signedIn = User.Identity?.IsAuthenticated == true;
 }

@@ -677,3 +677,8 @@ Every order in **My orders** and on the order page has a **Buy again** button. I
 
 ## Popular right now (home page)
 The home page has a **Popular right now** row of up to 8 products. **Admin picks come first**: in **Admin → All products**, click the star on a product (click again to take it off). The product picked last is shown first. If fewer than 8 are picked, the **best sellers** fill the rest (most units sold, cancelled lines not counted; a product with no sales is never shown as a best seller). Only listed, in-stock products of approved stores are shown, and only products that are on sale can be picked. Migration `FeaturedProducts` adds `Products.FeaturedAtUtc` (empty = not picked). The Staff role **Catalogue** can pick products. "View all" opens the shop sorted by *Best selling*.
+
+## Search engines (Google, Bing …)
+* **`/sitemap.xml`** lists the home page, the shop, each category, each store and every product that buyers can see (listed, approved, store approved). It is built live and kept for one hour. **`/robots.txt`** points to it and tells search engines to stay out of the signed-in pages (Admin, Seller, Driver, Cart, Checkout, Account, Orders, Pay …). Those pages also send `X-Robots-Tag: noindex`.
+* Every page has one **canonical address** (search words, sorting and filters are left out, so they are not counted as separate pages). Product pages carry **schema.org Product** data (price, in stock, stars) and the home page carries a **WebSite** search box.
+* Set **`Store:PublicBaseUrl`** to the real `https://` address so the sitemap and canonical links use it. After going live, add the site in **Google Search Console** and submit `https://your-address/sitemap.xml`.
