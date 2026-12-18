@@ -83,6 +83,7 @@ else if (Model.Status == OrderStatus.Pending)
 @{ ViewData["ShowSeller"] = true; }
 @{ ViewData["ShowCode"] = true; }
 <div data-live-region="order"><partial name="_JobInfo" model="Model" view-data="ViewData" /><partial name="_OrderSummary" model="Model" view-data="ViewData" /></div>
+<partial name="_DriverMap" model="Model" />
 
 @if (canCancel)
 {

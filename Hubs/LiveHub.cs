@@ -43,6 +43,8 @@ public interface ILiveEvents
     Task PayoutChangedAsync(string sellerId);
     /// <summary>Delivery jobs changed in a province: drivers' job lists refresh (and one driver, e.g. the one who was offered or holds the job).</summary>
     Task JobsChangedAsync(string province, string? driverId);
+    /// <summary>The driver of a delivery on the way moved: the buyer's open order page updates its map.</summary>
+    Task DriverLocationAsync(string buyerId, object position);
     Task ChatAsync(IEnumerable<string> userIds, object message);
     Task UnreadAsync(string userId, int count);
     /// <summary>Support chat: the message goes to every admin's open pages.</summary>
@@ -87,6 +89,12 @@ public class LiveEvents(IHubContext<LiveHub> hub, ApplicationDbContext db, ILogg
             if (driverId is not null) await hub.Clients.Group(LiveHub.UserGroup(driverId)).SendAsync("dashboard", payload);
         }
         catch (Exception ex) { logger.LogWarning(ex, "Live job update failed"); }
+    }
+
+    public async Task DriverLocationAsync(string buyerId, object position)
+    {
+        try { await hub.Clients.Group(LiveHub.UserGroup(buyerId)).SendAsync("driverLocation", position); }
+        catch (Exception ex) { logger.LogWarning(ex, "Live driver location push failed"); }
     }
 
     public async Task ChatAsync(IEnumerable<string> userIds, object message)

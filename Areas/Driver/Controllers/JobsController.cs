@@ -29,12 +29,13 @@ public class DriverJobsViewModel
 /// <summary>Driver home: go online, see jobs in your provinces, accept, pick up and deliver with the buyer's code.</summary>
 [Area("Driver"), Authorize(Roles = Roles.Driver)]
 public class JobsController(ApplicationDbContext db, IJobService jobs, UserManager<ApplicationUser> userManager, IOptions<StoreSettings> store,
-    IStringLocalizer<SharedResource> L) : Controller
+    IDriverLocationService tracking, IStringLocalizer<SharedResource> L) : Controller
 {
     private string Me => userManager.GetUserId(User)!;
 
     public async Task<IActionResult> Index()
     {
+        ViewData["Tracking"] = tracking.Enabled;
         var driver = await db.Users.AsNoTracking().FirstAsync(u => u.Id == Me);
         var model = new DriverJobsViewModel
         {
@@ -56,6 +57,20 @@ public class JobsController(ApplicationDbContext db, IJobService jobs, UserManag
         View(await db.DeliveryJobs.AsNoTracking().Include(j => j.Order).Include(j => j.Seller)
             .Where(j => j.DriverId == Me && (j.Status == JobStatus.Delivered || j.Status == JobStatus.Cancelled))
             .OrderByDescending(j => j.DeliveredAtUtc ?? j.CancelledAtUtc).Take(100).ToListAsync());
+
+    /// <summary>
+    /// The driver's phone reports where it is (every few seconds, while the driver chose to share). It only reaches the buyers of
+    /// deliveries that are on the way, and only the latest position is kept (in memory). Answers how many such deliveries there are.
+    /// </summary>
+    [HttpPost, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RequestLimits.Forms)]
+    public async Task<IActionResult> Location(double lat, double lng, double? accuracy)
+    {
+        if (!tracking.Enabled) return NotFound();
+        if (!DriverTracking.IsPlausible(lat, lng)) return BadRequest(new { error = "position" });
+        var driver = await db.Users.AsNoTracking().Where(u => u.Id == Me).Select(u => u.DriverStatus).FirstAsync();
+        if (driver != DriverStatus.Approved) return Forbid();
+        return Json(new { jobs = await tracking.ShareAsync(Me, lat, lng, accuracy) });
+    }
 
     [HttpPost]
     public async Task<IActionResult> SetOnline(bool online)

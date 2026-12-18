@@ -1,0 +1,25 @@
+@model Order
+@inject Microsoft.Extensions.Options.IOptions<StoreSettings> Store
+@* Live map of the driver while a delivery is on the way. Hidden until the first position arrives (see wwwroot/js/driver-map.js). *@
+@if (Store.Value.DriverTracking && Model.Jobs.Any(j => j.Status is JobStatus.Open or JobStatus.Accepted or JobStatus.PickedUp))
+{
+    if (Context.Items["leaflet"] is null)
+    {
+        Context.Items["leaflet"] = true;
+        <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" asp-append-version="true" />
+        <script src="~/lib/leaflet/leaflet.js" asp-append-version="true"></script>
+    }
+    <div class="card shadow-sm mb-3 d-none js-driver-map" data-order-id="@Model.OrderId" data-url="@Url.Action("DriverLocation", "Orders", new { id = Model.OrderId })"
+         data-tiles="@Store.Value.MapTileUrl" data-attribution="@Store.Value.MapAttribution"
+         data-lat="@(Model.Latitude is { } la ? Geo.Text(la) : "")" data-lng="@(Model.Longitude is { } lo ? Geo.Text(lo) : "")"
+         data-t-home="@L["Your delivery spot"]" data-t-driver="@L["Your driver"]" data-t-away="@L["About {0} from your delivery spot"]"
+         data-t-updated-s="@L["Updated {0} s ago"]" data-t-updated-m="@L["Updated {0} min ago"]" data-t-waiting="@L["Waiting for the driver's location…"]">
+        <div class="card-header"><i class="bi bi-geo-alt"></i> @L["Where is my driver?"]</div>
+        <div class="card-body">
+            <div class="map-pin rounded border js-dm-map"></div>
+            <div class="mt-2 js-dm-lines" role="status" aria-live="polite"></div>
+            <div class="form-text">@L["The map updates by itself while your driver is on the way."]</div>
+        </div>
+    </div>
+    <script src="~/js/driver-map.js" asp-append-version="true"></script>
+}

@@ -32,6 +32,24 @@ else if (d.DriverStatus == DriverStatus.Suspended)
         </div>
     </div>
 }
+@if (approved && ViewData["Tracking"] as bool? == true)
+{
+    <form asp-action="Location" method="post" class="card card-body shadow-sm mb-3 js-share-panel" data-url="@Url.Action("Location")"
+          data-t-start="@L["Share my location"]" data-t-stop="@L["Stop sharing"]" data-t-off="@L["Location sharing is off."]"
+          data-t-waiting="@L["Waiting for your phone's location…"]" data-t-none="@L["No delivery is on the way, so nothing is shared yet."]"
+          data-t-sharing="@L["Sharing your location with {0} buyer(s). Last sent {1} s ago."]" data-t-error="@L["Could not send your location. Trying again…"]"
+          data-t-denied="@L["Location is blocked. Allow location for this site in your browser settings."]" data-t-unsupported="@L["This phone or browser cannot share its location."]"
+          data-t-off-all="@L["Location sharing is not available right now."]">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <div class="fw-semibold"><i class="bi bi-geo-alt"></i> @L["Share my live location with buyers"]</div>
+                <div class="small text-muted">@L["While you carry a parcel to a buyer, they see you on a map. Keep this page open with the screen on. Nothing is saved: only your latest position is kept for a few minutes, and it is removed when you deliver."]</div>
+                <div class="small mt-1 text-muted js-share-status" role="status" aria-live="polite">@L["Location sharing is off."]</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary js-share-toggle">@L["Share my location"]</button>
+        </div>
+    </form>
+}
 <div data-live-region="mine">
     @if (Model.Mine.Any())
     {
@@ -112,4 +130,8 @@ else if (d.DriverStatus == DriverStatus.Suspended)
 else if (approved)
 {
     <div class="text-muted card card-body">@L["Go online to see deliveries in your provinces."]</div>
+}
+
+@section Scripts {
+    @if (ViewData["Tracking"] as bool? == true) { <script src="~/js/driver-share.js" asp-append-version="true"></script> }
 }
