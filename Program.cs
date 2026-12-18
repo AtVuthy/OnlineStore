@@ -131,6 +131,13 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o =>
     o.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(System.Text.Unicode.UnicodeRanges.All));
 builder.Services.Configure<StoreSettings>(builder.Configuration.GetSection("Store"));
+builder.Services.Configure<SecuritySettings>(builder.Configuration.GetSection("Security"));
+builder.Services.AddHsts(o => o.MaxAge = TimeSpan.FromDays(Math.Clamp(builder.Configuration.GetValue("Security:HstsDays", 365), 1, 730)));
+// Monitoring: /health for uptime monitors, and an e-mail / Telegram alert to the admins when a page crashes.
+builder.Services.Configure<MonitoringSettings>(builder.Configuration.GetSection("Monitoring"));
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database").AddCheck<DiskSpaceHealthCheck>("disk");
+builder.Services.AddSingleton<IErrorAlerts, ErrorAlertService>();
+builder.Services.AddExceptionHandler<ErrorAlertHandler>();
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IImageStorage, LocalImageStorage>();
@@ -157,6 +164,8 @@ builder.Services.AddScoped<IGuideService, GuideService>();
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 builder.Services.AddScoped<IDriverDocuments, DriverDocuments>();
 builder.Services.AddScoped<IJobService, JobService>();
+builder.Services.AddSingleton<IDriverTracking, DriverTracking>();
+builder.Services.AddScoped<IDriverLocationService, DriverLocationService>();
 builder.Services.AddScoped<IReturnService, ReturnService>();
 builder.Services.AddScoped<IReturnPhotos, ReturnPhotos>();
 builder.Services.AddScoped<IWishlistService, WishlistService>();
@@ -267,6 +276,7 @@ else
 }
 
 app.UseHttpsRedirection();
+app.UseSecurityHeaders();
 // Pages for signed-in people only: search engines must not index them (also listed in /robots.txt).
 app.Use(async (ctx, next) =>
 {
@@ -281,6 +291,9 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapHub<OnlineStore.Hubs.LiveHub>("/hubs/live");
+// /health: database and disk (503 only when something is Unhealthy). /health/live: the site is running (no checks).
+app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { ResponseWriter = HealthEndpoints.Write }).AllowAnonymous();
+app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false, ResponseWriter = HealthEndpoints.Write }).AllowAnonymous();
 
 // The driver area opens on its jobs list (/Driver); other areas open on their dashboard.
 app.MapAreaControllerRoute(

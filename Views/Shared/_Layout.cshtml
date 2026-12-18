@@ -60,6 +60,12 @@
         <meta property="product:price:currency" content="USD" />
         <meta property="product:availability" content="@(ViewData["OgInStock"] as bool? == false ? "out of stock" : "in stock")" />
     }
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#212529" />
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="@Store.Value.StoreName" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -291,6 +297,7 @@
             <a class="text-muted" asp-area="" asp-controller="Account" asp-action="Register" asp-route-seller="true">@L["Sell on {0}", Store.Value.StoreName]</a>
             &middot; @L["Delivery to all provinces of Cambodia"]
             &middot; <a class="text-muted" asp-area="" asp-controller="Guide" asp-action="Index"><i class="bi bi-play-btn"></i> @L["Guide videos"]</a>
+            <span id="installApp" class="d-none">&middot; <a class="text-muted" href="#"><i class="bi bi-download"></i> @L["Install the app"]</a></span>
         </span>
     </div>
 </footer>
@@ -318,6 +325,7 @@
     };
 </script>
 <script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/pwa.js" asp-append-version="true"></script>
 @if (signedIn)
 {
     <script src="~/lib/signalr/signalr.min.js"></script>

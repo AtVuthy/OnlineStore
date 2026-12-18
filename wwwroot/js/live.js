@@ -59,6 +59,9 @@
         if (e.order && words[e.kind]) toast(`${words[e.kind]} · ${e.order}`);
     });
 
+    // A driver on the way moved: the buyer's order page moves the driver on its map (see driver-map.js).
+    conn.on("driverLocation", m => document.dispatchEvent(new CustomEvent("live:driverLocation", { detail: m })));
+
     conn.on("unread", n => document.querySelectorAll(".js-unread").forEach(b => { b.textContent = n; b.classList.toggle("d-none", !n); }));
     // Admins: unanswered messages from sellers and drivers (support chat).
     conn.on("supportUnread", n => document.querySelectorAll(".js-support-unread").forEach(b => { b.textContent = n; b.classList.toggle("d-none", !n); }));

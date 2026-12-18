@@ -361,3 +361,10 @@ Also keep a copy of `appsettings.Production.json`, `App_Data\keys`, `App_Data\vo
 7. Browse to the site. The first start creates the tables and the admin account from the `Seed` settings.
 
 You can also deploy from Visual Studio: right-click the project, choose **Publish**, then **Web Server (IIS)**, then **Web Deploy**. Steps 1, 2 and 6 are still needed.
+
+### Monitoring: know when the shop is down
+
+1. **Uptime check.** Open `https://shop.example.com/health` in a browser: it should show `"status":"Healthy"`. Then add that address to a free uptime service (UptimeRobot, Better Stack …) with a 1 to 5 minute check, and set it to e-mail or message you when it is down. The page returns **503** when the database is unreachable or the disk is almost full.
+2. **Error alerts.** Fill in the `Email` section (see *E-mail*) and, if you like, `Monitoring:AlertEmails` in `appsettings.Production.json`. Admins who linked Telegram get the alert there too. Restart the site after changing the file: `Restart-WebAppPool OnlineStore`.
+3. **Where the details are.** The alert only names the kind of error and the page. For the full error, turn on `stdoutLogEnabled="true"` in `web.config` and read the newest file in `C:\inetpub\OnlineStore\logs`, or open **Event Viewer → Windows Logs → Application**. Turn the log off again when you are done (the folder grows).
+4. **Test it once.** Stop the SQL Server service for a minute: the uptime check should turn red and `/health` should show `"database":"Unhealthy"`. Start SQL Server again.

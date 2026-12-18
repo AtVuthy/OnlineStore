@@ -47,6 +47,14 @@ public class OrdersController(ApplicationDbContext db, IOrderService orders, Use
         return View(order);
     }
 
+    /// <summary>Where the driver is now (JSON), for the map on the buyer's order page. Only the buyer of the order, only deliveries on the way.</summary>
+    [HttpGet]
+    public async Task<IActionResult> DriverLocation(int id, [FromServices] IDriverLocationService tracking)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Json(new { jobs = await tracking.ForOrderAsync(id, UserId) });
+    }
+
     public async Task<IActionResult> Invoice(int id, [FromServices] Microsoft.Extensions.Options.IOptions<StoreSettings> store)
     {
         var order = await OnlineStore.Models.ViewModels.InvoiceViewModel.LoadAsync(db, id);
