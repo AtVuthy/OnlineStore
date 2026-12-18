@@ -682,3 +682,10 @@ The home page has a **Popular right now** row of up to 8 products. **Admin picks
 * **`/sitemap.xml`** lists the home page, the shop, each category, each store and every product that buyers can see (listed, approved, store approved). It is built live and kept for one hour. **`/robots.txt`** points to it and tells search engines to stay out of the signed-in pages (Admin, Seller, Driver, Cart, Checkout, Account, Orders, Pay …). Those pages also send `X-Robots-Tag: noindex`.
 * Every page has one **canonical address** (search words, sorting and filters are left out, so they are not counted as separate pages). Product pages carry **schema.org Product** data (price, in stock, stars) and the home page carries a **WebSite** search box.
 * Set **`Store:PublicBaseUrl`** to the real `https://` address so the sitemap and canonical links use it. After going live, add the site in **Google Search Console** and submit `https://your-address/sitemap.xml`.
+
+## Install on the phone (web app)
+Buyers can add the shop to their phone's home screen and open it like an app (no app store).
+* **`/manifest.webmanifest`** gives the app its name (`Store:StoreName`), colours and icons (`wwwroot/img/icon-*.png`; replace them to use your own logo: 192×192, 512×512 and a 512×512 "maskable" one with extra margin).
+* **Android / Chrome:** an **Install the app** link appears in the page footer when the browser allows it. **iPhone / Safari:** Share → *Add to Home Screen*.
+* **`/sw.js`** (service worker): pages always come from the internet and are **never stored** (they hold carts, orders and chat). If the phone is offline, people see `/offline.html` (English, Khmer and Chinese) with a *Try again* button. CSS, scripts, icons and up to 80 product photos are kept for speed. Forms, payments, chat and videos are never touched. To clear everyone's old copies after changing these files, change `CACHE_VERSION` in `sw.js`.
+* Installing needs **HTTPS** (or `localhost`).
