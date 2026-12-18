@@ -25,11 +25,24 @@
         var ogLocale = System.Globalization.CultureInfo.CurrentUICulture.Name switch { var c when c.StartsWith("km") => "km_KH", var c when c.StartsWith("zh") => "zh_CN", _ => "en_US" };
     }
     <meta name="description" content="@ogDesc" />
+    @{
+        // The one address search engines should keep for this page: no query string unless the page says so (ViewData["Canonical"]).
+        var canonical = ViewData["Canonical"] as string ?? ogBase + Context.Request.Path.Value;
+        if (ViewData["Canonical"] is null && Context.Request.Path.Value?.TrimEnd('/').Equals("/Products", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            // A shop list: keep the category / store (they are real pages); drop search words, sorting and filters (duplicates).
+            var keep = new[] { "categoryId", "sellerId" }.Where(k => Context.Request.Query.ContainsKey(k) && Context.Request.Query[k].ToString().Length > 0)
+                .Select(k => k + "=" + Uri.EscapeDataString(Context.Request.Query[k].ToString())).ToList();
+            if (keep.Count > 0) canonical += "?" + string.Join("&", keep);
+        }
+    }
+    <link rel="canonical" href="@canonical" />
+    @if (ViewData["JsonLd"] is string jsonLd) { <script type="application/ld+json">@Html.Raw(jsonLd)</script> }
     <meta property="og:site_name" content="@Store.Value.StoreName" />
     <meta property="og:title" content="@ogTitle" />
     <meta property="og:description" content="@ogDesc" />
     <meta property="og:type" content="@(ViewData["OgType"] as string ?? "website")" />
-    <meta property="og:url" content="@(ogBase + Context.Request.Path + Context.Request.QueryString)" />
+    <meta property="og:url" content="@(ViewData["Canonical"] as string ?? ogBase + Context.Request.Path + Context.Request.QueryString)" />
     <meta property="og:locale" content="@ogLocale" />
     @if (!string.IsNullOrEmpty(ogImage))
     {

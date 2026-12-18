@@ -1,7 +1,11 @@
+@inject Microsoft.Extensions.Options.IOptions<StoreSettings> Store
 @model List<Product>
 @{
     ViewData["Title"] = L["Home"].Value;
     var categories = ViewData["Categories"] as List<(Category Category, int Count)> ?? [];
+    var seoBase = !string.IsNullOrWhiteSpace(Store.Value.PublicBaseUrl) ? Store.Value.PublicBaseUrl.TrimEnd('/') : $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}";
+    ViewData["Canonical"] = seoBase + "/";
+    ViewData["JsonLd"] = OnlineStore.Helpers.StructuredData.WebSiteJson(Store.Value.StoreName, seoBase);
 }
 @if (ViewData["Banners"] is List<Banner> { Count: > 0 } banners)
 {

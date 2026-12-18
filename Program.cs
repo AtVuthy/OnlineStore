@@ -267,6 +267,12 @@ else
 }
 
 app.UseHttpsRedirection();
+// Pages for signed-in people only: search engines must not index them (also listed in /robots.txt).
+app.Use(async (ctx, next) =>
+{
+    if (OnlineStore.Helpers.StructuredData.IsPrivatePath(ctx.Request.Path)) ctx.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+    await next();
+});
 app.UseStaticFiles();
 app.UseRequestLocalization();
 app.UseRouting();
