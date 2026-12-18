@@ -131,6 +131,11 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o =>
     o.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(System.Text.Unicode.UnicodeRanges.All));
 builder.Services.Configure<StoreSettings>(builder.Configuration.GetSection("Store"));
+// Monitoring: /health for uptime monitors, and an e-mail / Telegram alert to the admins when a page crashes.
+builder.Services.Configure<MonitoringSettings>(builder.Configuration.GetSection("Monitoring"));
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database").AddCheck<DiskSpaceHealthCheck>("disk");
+builder.Services.AddSingleton<IErrorAlerts, ErrorAlertService>();
+builder.Services.AddExceptionHandler<ErrorAlertHandler>();
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IImageStorage, LocalImageStorage>();
@@ -275,6 +280,9 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapHub<OnlineStore.Hubs.LiveHub>("/hubs/live");
+// /health: database and disk (503 only when something is Unhealthy). /health/live: the site is running (no checks).
+app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { ResponseWriter = HealthEndpoints.Write }).AllowAnonymous();
+app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false, ResponseWriter = HealthEndpoints.Write }).AllowAnonymous();
 
 // The driver area opens on its jobs list (/Driver); other areas open on their dashboard.
 app.MapAreaControllerRoute(
