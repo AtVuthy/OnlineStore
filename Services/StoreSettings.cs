@@ -34,6 +34,9 @@ public class StoreSettings
     /// <summary>A driver holding this much cash on delivery (not yet handed in) can't accept new jobs.</summary>
     public decimal DriverCashLimit { get; set; } = 100m;
 
+    /// <summary>Buyers see their driver on a map while the delivery is on the way. Drivers choose to share their location; only the latest position is kept, in memory.</summary>
+    public bool DriverTracking { get; set; } = true;
+
     /// <summary>A job offered to the seller's favourite driver opens to all drivers after this many minutes.</summary>
     public int DriverOfferMinutes { get; set; } = 10;
 
