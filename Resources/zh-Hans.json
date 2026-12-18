@@ -2157,5 +2157,6 @@
   "Show first in Popular on the home page": "在首页“热门”中优先显示",
   "\"{0}\" is not on sale, so it can't be shown on the home page.": "“{0}”未上架，无法在首页显示。",
   "\"{0}\" was taken off the home page.": "“{0}”已从首页移除。",
-  "\"{0}\" now shows first in Popular on the home page.": "“{0}”现在优先显示在首页的“热门”中。"
+  "\"{0}\" now shows first in Popular on the home page.": "“{0}”现在优先显示在首页的“热门”中。",
+  "Install the app": "安装应用"
 }

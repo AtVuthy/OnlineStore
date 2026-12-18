@@ -677,3 +677,10 @@ Every order in **My orders** and on the order page has a **Buy again** button. I
 
 ## Popular right now (home page)
 The home page has a **Popular right now** row of up to 8 products. **Admin picks come first**: in **Admin → All products**, click the star on a product (click again to take it off). The product picked last is shown first. If fewer than 8 are picked, the **best sellers** fill the rest (most units sold, cancelled lines not counted; a product with no sales is never shown as a best seller). Only listed, in-stock products of approved stores are shown, and only products that are on sale can be picked. Migration `FeaturedProducts` adds `Products.FeaturedAtUtc` (empty = not picked). The Staff role **Catalogue** can pick products. "View all" opens the shop sorted by *Best selling*.
+
+## Install on the phone (web app)
+Buyers can add the shop to their phone's home screen and open it like an app (no app store).
+* **`/manifest.webmanifest`** gives the app its name (`Store:StoreName`), colours and icons (`wwwroot/img/icon-*.png`; replace them to use your own logo: 192×192, 512×512 and a 512×512 "maskable" one with extra margin).
+* **Android / Chrome:** an **Install the app** link appears in the page footer when the browser allows it. **iPhone / Safari:** Share → *Add to Home Screen*.
+* **`/sw.js`** (service worker): pages always come from the internet and are **never stored** (they hold carts, orders and chat). If the phone is offline, people see `/offline.html` (English, Khmer and Chinese) with a *Try again* button. CSS, scripts, icons and up to 80 product photos are kept for speed. Forms, payments, chat and videos are never touched. To clear everyone's old copies after changing these files, change `CACHE_VERSION` in `sw.js`.
+* Installing needs **HTTPS** (or `localhost`).
