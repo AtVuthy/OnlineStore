@@ -2275,5 +2275,12 @@
   "Phones and small tablets only": "តែទូរស័ព្ទ និងថេប្លេតតូចប៉ុណ្ណោះ",
   "Computers and large tablets only": "តែកុំព្យូទ័រ និងថេប្លេតធំប៉ុណ្ណោះ",
   "Applies to every page, including the seller, driver and admin areas. On other screens the bar scrolls away as usual. Changes show within a minute. \"Hide when scrolling down\" leaves more room to read on a phone.": "អនុវត្តលើគ្រប់ទំព័រ រួមទាំងផ្នែកអ្នកលក់ អ្នកដឹកជញ្ជូន និងអ្នកគ្រប់គ្រង។ នៅលើអេក្រង់ផ្សេងទៀត របារនឹងរមូរចេញដូចធម្មតា។ ការផ្លាស់ប្តូរបង្ហាញក្នុងរយៈពេលមួយនាទី។ «លាក់ពេលរមូរចុះក្រោម» ទុកកន្លែងបន្ថែមសម្រាប់អានលើទូរស័ព្ទ។",
-  "Menu bar settings saved.": "បានរក្សាទុកការកំណត់របារម៉ឺនុយ។"
+  "Menu bar settings saved.": "បានរក្សាទុកការកំណត់របារម៉ឺនុយ។",
+  "Backups: the last good one is {0} hour(s) old (database {1} MB, files {2} MB).": "ការបម្រុងទុក៖ ការបម្រុងទុកល្អចុងក្រោយមានអាយុ {0} ម៉ោង (មូលដ្ឋានទិន្នន័យ {1} MB ឯកសារ {2} MB)។",
+  "No copy outside this server yet. A backup on the same computer does not protect you from a broken or stolen server.": "មិនទាន់មានច្បាប់ចម្លងនៅក្រៅម៉ាស៊ីនមេនេះទេ។ ការបម្រុងទុកលើកុំព្យូទ័រតែមួយមិនការពារអ្នកពីម៉ាស៊ីនមេដែលខូច ឬត្រូវបានលួចទេ។",
+  "Backups are not set up.": "មិនទាន់បានរៀបចំការបម្រុងទុកទេ។",
+  "If the server fails, your orders, accounts and photos can be lost for good. Set them up now: see the Backups section of the deploy guide (Register-BackupTask.ps1).": "ប្រសិនបើម៉ាស៊ីនមេខូច ការបញ្ជាទិញ គណនី និងរូបថតរបស់អ្នកអាចបាត់បង់ជាអចិន្ត្រៃយ៍។ សូមរៀបចំឥឡូវនេះ៖ មើលផ្នែក «ការបម្រុងទុក» នៃមគ្គុទ្ទេសក៍ដាក់ឱ្យប្រើ (Register-BackupTask.ps1)។",
+  "Backups are late or failing.": "ការបម្រុងទុកយឺត ឬបរាជ័យ។",
+  "Look at backup.log in the backup folder, and run Backup-OnlineStore.ps1 by hand. See the Backups section of the deploy guide.": "សូមមើល backup.log ក្នុងថតបម្រុងទុក ហើយដំណើរការ Backup-OnlineStore.ps1 ដោយដៃ។ មើលផ្នែក «ការបម្រុងទុក» នៃមគ្គុទ្ទេសក៍ដាក់ឱ្យប្រើ។",
+  "We keep your account and order records while your account is open and for as long as accounting, tax and dispute rules require. Chat messages and return photos stay with the order they belong to. Driver ID photos are kept while the driver account is active. We also keep backup copies of our records; they are replaced regularly, so information that was erased also disappears from the backups within a few weeks.": "យើងរក្សាទុកកំណត់ត្រាគណនី និងការបញ្ជាទិញរបស់អ្នក ខណៈគណនីរបស់អ្នកនៅបើក និងរយៈពេលដែលច្បាប់គណនេយ្យ ពន្ធ និងវិវាទតម្រូវ។ សារជជែក និងរូបថតសងទំនិញស្ថិតនៅជាមួយការបញ្ជាទិញដែលវាជាកម្មសិទ្ធិ។ រូបថតអត្តសញ្ញាណប័ណ្ណអ្នកដឹកជញ្ជូនត្រូវបានរក្សាទុកខណៈគណនីអ្នកដឹកជញ្ជូននៅសកម្ម។ យើងក៏រក្សាទុកច្បាប់ចម្លងបម្រុងទុកនៃកំណត់ត្រារបស់យើងដែរ។ វាត្រូវបានជំនួសជាទៀងទាត់ ដូច្នេះព័ត៌មានដែលត្រូវបានលុបក៏បាត់ពីការបម្រុងទុកក្នុងរយៈពេលពីរបីសប្តាហ៍។"
 }

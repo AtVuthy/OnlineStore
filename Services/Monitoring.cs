@@ -97,6 +97,11 @@ public interface IErrorAlerts
 {
     /// <summary>Tells the admins about an unexpected error. False when it was not sent (alerts off, same error just reported, too many alerts).</summary>
     Task<bool> ReportAsync(Exception error, string path);
+    /// <summary>
+    /// Tells the admins about something that is not a crash (for example "no backup for 2 days"). The same <paramref name="key"/> is sent at most once per
+    /// <paramref name="every"/>. <paramref name="lines"/>: the first is the headline, the rest are details. Never put personal data in them.
+    /// </summary>
+    Task<bool> NotifyAsync(string key, string title, IReadOnlyList<string> lines, TimeSpan every);
 }
 
 public class ErrorAlertService(IServiceScopeFactory scopes, EmailQueue email, TelegramQueue telegram, IOptions<MonitoringSettings> options,
@@ -138,12 +143,30 @@ public class ErrorAlertService(IServiceScopeFactory scopes, EmailQueue email, Te
                 foreach (var old in lastSent.Where(kv => now - kv.Value > TimeSpan.FromHours(1)).Select(kv => kv.Key).ToList()) lastSent.Remove(old);
         }
 
-        var name = string.IsNullOrWhiteSpace(store.Value.StoreName) ? "OnlineStore" : store.Value.StoreName;
         var shownPath = new string(path.TakeWhile(c => c != '?').Take(120).Where(c => !char.IsControl(c)).ToArray());   // never the query string
-        var subject = $"[{name}] Error on the site: {kind}";
         var lines = new[] { $"A page failed with an unexpected error.", $"Error: {kind}", $"Where: {place}", $"Page: {shownPath}", $"Time (UTC): {now:yyyy-MM-dd HH:mm}",
             "Details are in the site's log." };
+        return await SendToAdminsAsync($"Error on the site: {kind}", lines);
+    }
 
+    public async Task<bool> NotifyAsync(string key, string title, IReadOnlyList<string> lines, TimeSpan every)
+    {
+        if (!options.Value.ErrorAlerts) return false;
+        var now = clock.GetUtcNow();
+        lock (gate)
+        {
+            if (lastSent.TryGetValue("notify:" + key, out var last) && now - last < every) return false;
+            lastSent["notify:" + key] = now;
+        }
+        return await SendToAdminsAsync(title, [.. lines, $"Time (UTC): {now:yyyy-MM-dd HH:mm}"]);
+    }
+
+    /// <summary>E-mail (and Telegram) to the full admins and Monitoring:AlertEmails. A failure here is logged, never thrown: an alert must not cause a second problem.</summary>
+    private async Task<bool> SendToAdminsAsync(string title, IReadOnlyList<string> lines)
+    {
+        var s = options.Value;
+        var name = string.IsNullOrWhiteSpace(store.Value.StoreName) ? "OnlineStore" : store.Value.StoreName;
+        var subject = $"[{name}] {title}";
         try
         {
             using var scope = scopes.CreateScope();
@@ -164,7 +187,7 @@ public class ErrorAlertService(IServiceScopeFactory scopes, EmailQueue email, Te
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Could not send the error alert");   // an alert must never cause a second error
+            logger.LogWarning(ex, "Could not send the alert");
             return false;
         }
     }

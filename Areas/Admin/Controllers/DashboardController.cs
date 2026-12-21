@@ -10,10 +10,13 @@ namespace OnlineStore.Areas.Admin.Controllers;
 
 [Area("Admin"), Authorize(Roles = Roles.Admin)]
 [Authorize(Policy = StaffPolicies.AnyMember)]
-public class DashboardController(ApplicationDbContext db, Microsoft.Extensions.Localization.IStringLocalizer<OnlineStore.Localization.SharedResource> L) : Controller
+public class DashboardController(ApplicationDbContext db, Microsoft.Extensions.Localization.IStringLocalizer<OnlineStore.Localization.SharedResource> L,
+    OnlineStore.Services.IBackupStatus backups, IAuthorizationService authorization) : Controller
 {
     public async Task<IActionResult> Index()
     {
+        // Only full admins run the server, so only they see the backup state (and the nagging when backups are not set up).
+        if ((await authorization.AuthorizeAsync(User, StaffPolicies.FullAdmin)).Succeeded) ViewData["Backup"] = await backups.GetAsync();
         var monthStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, DateTimeKind.Utc);
         var paid = db.Payments.Where(p => p.Status == PaymentStatus.Paid);
         var sold = db.OrderItems.Where(i => i.FulfilmentStatus != FulfilmentStatus.Cancelled && i.Order!.Status != OrderStatus.Cancelled);

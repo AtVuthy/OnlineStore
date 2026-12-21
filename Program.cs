@@ -140,7 +140,10 @@ builder.Services.Configure<SecuritySettings>(builder.Configuration.GetSection("S
 builder.Services.AddHsts(o => o.MaxAge = TimeSpan.FromDays(Math.Clamp(builder.Configuration.GetValue("Security:HstsDays", 365), 1, 730)));
 // Monitoring: /health for uptime monitors, and an e-mail / Telegram alert to the admins when a page crashes.
 builder.Services.Configure<MonitoringSettings>(builder.Configuration.GetSection("Monitoring"));
-builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database").AddCheck<DiskSpaceHealthCheck>("disk");
+builder.Services.Configure<BackupSettings>(builder.Configuration.GetSection("Backup"));
+builder.Services.AddSingleton<IBackupStatus, BackupStatusReader>();
+builder.Services.AddHostedService<BackupWatchService>();
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database").AddCheck<DiskSpaceHealthCheck>("disk").AddCheck<BackupHealthCheck>("backup");
 builder.Services.AddSingleton<IErrorAlerts, ErrorAlertService>();
 builder.Services.AddExceptionHandler<ErrorAlertHandler>();
 builder.Services.AddScoped<ICartService, CartService>();
