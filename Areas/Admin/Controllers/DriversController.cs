@@ -19,7 +19,7 @@ public class DriversController(ApplicationDbContext db, IJobService jobs, IDrive
 {
     public async Task<IActionResult> Index(DriverStatus? status)
     {
-        var q = db.Users.AsNoTracking().Where(u => u.DriverStatus != DriverStatus.None);
+        var q = db.Users.AsNoTracking().Where(u => u.DriverStatus != DriverStatus.None && u.DeletedAtUtc == null);
         if (status.HasValue) q = q.Where(u => u.DriverStatus == status);
         var rows = await q.OrderBy(u => u.DriverStatus == DriverStatus.Pending ? 0 : 1).ThenBy(u => u.FullName)
             .Select(u => new DriverRow(u,
@@ -34,7 +34,7 @@ public class DriversController(ApplicationDbContext db, IJobService jobs, IDrive
 
     public async Task<IActionResult> Details(string id)
     {
-        var d = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id && u.DriverStatus != DriverStatus.None);
+        var d = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id && u.DriverStatus != DriverStatus.None && u.DeletedAtUtc == null);
         if (d is null) return NotFound();
         ViewData["Jobs"] = await db.DeliveryJobs.AsNoTracking().Include(j => j.Order).Include(j => j.Seller)
             .Where(j => j.DriverId == id).OrderByDescending(j => j.CreatedAtUtc).Take(50).ToListAsync();

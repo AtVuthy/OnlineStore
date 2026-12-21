@@ -141,6 +141,7 @@ public class LiveNotifier(Notifier mail, ILiveEvents live) : INotifier
     public Task ConfirmEmailAsync(string userId, string confirmPath) => mail.ConfirmEmailAsync(userId, confirmPath);
     public Task ReturnUpdatedAsync(int returnId) => mail.ReturnUpdatedAsync(returnId);
     public Task SecurityNoticeAsync(string userId, SecurityEvent what, string? provider = null) => mail.SecurityNoticeAsync(userId, what, provider);
+    public Task AccountDeletedAsync(string email, string fullName, string? language) => mail.AccountDeletedAsync(email, fullName, language);
     public Task SupportMessageAsync(long messageId) => mail.SupportMessageAsync(messageId);
     public Task BackInStockAsync(string userId, List<int> productIds) => mail.BackInStockAsync(userId, productIds);
     public Task ProductHiddenAsync(int productId) => mail.ProductHiddenAsync(productId);

@@ -250,6 +250,9 @@ namespace OnlineStore.Data.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("DisabledPaymentMethods")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
