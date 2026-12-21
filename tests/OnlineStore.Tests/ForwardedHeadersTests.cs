@@ -111,7 +111,7 @@ public class ForwardedHeadersTests
         var options = new ForwardedHeadersOptions();
         ForwardedHeadersSetup.Configure(options, new ProxySettings { Enabled = true, Preset = "cloudflare" }, warnings.Add);
         Assert.Empty(warnings);                                   // every built-in range parses
-        Assert.Equal(ForwardedHeadersSetup.CloudflareNetworks.Length, options.KnownNetworks.Count);
+        Assert.Equal(ForwardedHeadersSetup.CloudflareNetworks.Length, options.KnownIPNetworks.Count);
         Assert.Empty(options.KnownProxies);
         Assert.Equal("CF-Connecting-IP", options.ForwardedForHeaderName);
     }

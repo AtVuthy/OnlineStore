@@ -120,7 +120,8 @@ public class UnsubscribeTests
         var mail = Assert.Single(Drain(queue));
         Assert.StartsWith("https://shop.test/unsubscribe/", mail.UnsubscribeUrl);
         Assert.Contains($"href=\"{mail.UnsubscribeUrl}\"", mail.HtmlBody);
-        Assert.Equal(new UnsubscribeTarget(Shop.Buyer, UnsubscribeKind.PriceAlerts, null), Service(shop).Read(mail.UnsubscribeUrl![mail.UnsubscribeUrl.LastIndexOf('/')..].TrimStart('/')));
+        var url = mail.UnsubscribeUrl!;
+        Assert.Equal(new UnsubscribeTarget(Shop.Buyer, UnsubscribeKind.PriceAlerts, null), Service(shop).Read(url[(url.LastIndexOf('/') + 1)..]));
     }
 
     [Fact]
@@ -134,7 +135,8 @@ public class UnsubscribeTests
         await NewNotifier(shop, queue).StoreNewsAsync(follow.StoreFollowId, [shop.Rice], []);
 
         var mail = Assert.Single(Drain(queue));
-        var target = Service(shop).Read(mail.UnsubscribeUrl![(mail.UnsubscribeUrl.LastIndexOf('/') + 1)..]);
+        var url = mail.UnsubscribeUrl!;
+        var target = Service(shop).Read(url[(url.LastIndexOf('/') + 1)..]);
         Assert.Equal(new UnsubscribeTarget(Shop.Buyer, UnsubscribeKind.StoreNews, Shop.Green), target);
     }
 
@@ -173,9 +175,19 @@ public class UnsubscribeTests
             var sender = new EmailSenderService(queue, Options.Create(new EmailSettings { PickupDirectory = dir }), env, NullLogger<EmailSenderService>.Instance);
             queue.Enqueue(message);
             await sender.StartAsync(CancellationToken.None);
-            for (var i = 0; i < 50 && !(Directory.Exists(dir) && Directory.GetFiles(dir).Length > 0); i++) await Task.Delay(100);
+            // The mail library creates the file before it has finished writing it: wait until it has content and stops growing.
+            string text = "";
+            for (var i = 0; i < 100; i++)
+            {
+                await Task.Delay(100);
+                if (!Directory.Exists(dir) || Directory.GetFiles(dir).Length == 0) continue;
+                string now;
+                try { now = File.ReadAllText(Directory.GetFiles(dir).Single()); } catch (IOException) { continue; }   // still being written
+                if (now.Length > 0 && now == text && now.Contains("Subject:")) break;
+                text = now;
+            }
             await sender.StopAsync(CancellationToken.None);
-            return File.ReadAllText(Directory.GetFiles(dir).Single());
+            return text;
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }

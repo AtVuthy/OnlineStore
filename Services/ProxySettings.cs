@@ -50,7 +50,7 @@ public static class ForwardedHeadersSetup
         options.ForwardLimit = Math.Clamp(s.ForwardLimit, 1, 5);
         // The framework trusts only the computer itself (loopback) until told otherwise. Our own list replaces that when it is not empty.
         var hasOwn = s.IsCloudflare || s.KnownProxies.Length > 0 || s.KnownNetworks.Length > 0;
-        if (hasOwn) { options.KnownProxies.Clear(); options.KnownNetworks.Clear(); }
+        if (hasOwn) { options.KnownProxies.Clear(); options.KnownIPNetworks.Clear(); }
 
         foreach (var text in s.KnownProxies.Where(x => !string.IsNullOrWhiteSpace(x)))
         {
@@ -60,7 +60,7 @@ public static class ForwardedHeadersSetup
         var networks = s.KnownNetworks.Concat(s.IsCloudflare ? CloudflareNetworks : []);
         foreach (var text in networks.Where(x => !string.IsNullOrWhiteSpace(x)))
         {
-            if (TryParseNetwork(text.Trim(), out var network)) options.KnownNetworks.Add(network);
+            if (TryParseNetwork(text.Trim(), out var network)) options.KnownIPNetworks.Add(network);
             else warn($"Proxy:KnownNetworks entry \"{text}\" is not a range like 10.0.0.0/24 and was ignored.");
         }
         if (!string.IsNullOrWhiteSpace(s.Preset) && !s.IsCloudflare) warn($"Proxy:Preset \"{s.Preset}\" is not known (use \"Cloudflare\") and was ignored.");
@@ -69,13 +69,5 @@ public static class ForwardedHeadersSetup
         if (header is not null) options.ForwardedForHeaderName = header;
     }
 
-    private static bool TryParseNetwork(string text, out Microsoft.AspNetCore.HttpOverrides.IPNetwork network)
-    {
-        network = default!;
-        var parts = text.Split('/');
-        if (parts.Length != 2 || !IPAddress.TryParse(parts[0], out var prefix) || !int.TryParse(parts[1], out var length)) return false;
-        if (length < 0 || length > (prefix.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? 32 : 128)) return false;
-        network = new Microsoft.AspNetCore.HttpOverrides.IPNetwork(prefix, length);
-        return true;
-    }
+    private static bool TryParseNetwork(string text, out System.Net.IPNetwork network) => System.Net.IPNetwork.TryParse(text, out network);
 }
