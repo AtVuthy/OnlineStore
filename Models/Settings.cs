@@ -66,6 +66,12 @@ public class MarketplaceSetting
     [Range(1, 168), Display(Name = "Send the reminder after (hours)")]
     public int CartReminderHours { get; set; } = 24;
 
+    /// <summary>How the top menu bar behaves while scrolling (Admin → Settings → Top menu bar). New and existing shops start with "pinned".</summary>
+    public OnlineStore.Helpers.MenuBarMode MenuBarMode { get; set; } = OnlineStore.Helpers.MenuBarMode.Pinned;
+
+    /// <summary>On which screens the menu bar setting applies: everywhere, phones and small tablets only, or computers only.</summary>
+    public OnlineStore.Helpers.MenuBarDevices MenuBarDevices { get; set; } = OnlineStore.Helpers.MenuBarDevices.All;
+
     /// <summary>Show the price in Riel (approximate) under the $ price.</summary>
     [Display(Name = "Show prices in Riel too")]
     public bool ShowRielPrices { get; set; } = true;

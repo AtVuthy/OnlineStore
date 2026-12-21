@@ -8,8 +8,14 @@
 @inject Microsoft.AspNetCore.Authorization.IAuthorizationService Auth
 @inject UserManager<ApplicationUser> UserManager
 @inject Microsoft.Extensions.Options.IOptions<StoreSettings> Store
+@inject IMarketplaceSettings MarketSettings
+@{
+    // The error page uses this layout too: if the database is down, fall back to the defaults instead of failing again.
+    MarketplaceSetting menuBarSettings;
+    try { menuBarSettings = await MarketSettings.GetAsync(); } catch (Exception) { menuBarSettings = new MarketplaceSetting(); }
+}
 <!DOCTYPE html>
-<html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name">
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name" class="@MenuBar.HtmlClasses(menuBarSettings.MenuBarMode, menuBarSettings.MenuBarDevices)">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -96,7 +102,7 @@
 }
 <body data-user-id="@myId" data-admin="@(isAdmin ? "1" : "0")" data-wishlist="@(isBuyer ? "buyer" : signedIn ? "off" : "anon")" data-wish-ids="@Url.Action("Ids", "Wishlist", new { area = "" })" data-wish-toggle="@Url.Action("Toggle", "Wishlist", new { area = "" })" data-login-url="@Url.Action("Login", "Account", new { area = "" })">
 <div class="d-none js-af">@Html.AntiForgeryToken()</div>
-<header>
+<header class="site-header">
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
         <div class="container">
             <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index"><i class="bi bi-shop text-warning"></i> @Store.Value.StoreName</a>
@@ -327,6 +333,7 @@
 </script>
 <script src="~/js/site.js" asp-append-version="true"></script>
 <script src="~/js/pwa.js" asp-append-version="true"></script>
+<script src="~/js/menu-bar.js" asp-append-version="true"></script>
 @if (signedIn)
 {
     <script src="~/lib/signalr/signalr.min.js"></script>

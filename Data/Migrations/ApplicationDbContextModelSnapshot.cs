@@ -1214,6 +1214,12 @@ namespace OnlineStore.Data.Migrations
                     b.Property<int>("MaxRedeemPercent")
                         .HasColumnType("int");
 
+                    b.Property<int>("MenuBarDevices")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MenuBarMode")
+                        .HasColumnType("int");
+
                     b.Property<int>("PointsForOneDollar")
                         .HasColumnType("int");
 

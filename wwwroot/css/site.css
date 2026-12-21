@@ -78,6 +78,23 @@ main { flex: 1; }
 
 /* Map pin picker */
 .map-pin { height: 260px; z-index: 0; }
+
+/* Top menu bar: pinned / hidden while scrolling down (Admin -> Settings -> Top menu bar). The classes sit on <html>. */
+html.nav-pin { scroll-padding-top: var(--nav-offset, 5rem); }              /* links to #sections must not hide under the bar (menu-bar.js measures the bar) */
+html.nav-pin header.site-header { position: sticky; top: 0; z-index: 1030; }   /* above page content, below dialogs (1055) and toasts */
+html.nav-autohide header.site-header { transition: transform .25s ease; }
+html.nav-autohide header.site-header.is-hidden { transform: translateY(-100%); }
+@media (prefers-reduced-motion: reduce) { html.nav-autohide header.site-header { transition: none; } }
+@media (min-width: 992px) {                                                  /* phones only: not on computers */
+    html.nav-pin-phones { scroll-padding-top: 0; }
+    html.nav-pin-phones header.site-header { position: static; transform: none; }
+}
+@media (max-width: 991.98px) {
+    html.nav-pin-computers { scroll-padding-top: 0; }                          /* computers only: not on phones */
+    html.nav-pin-computers header.site-header { position: static; transform: none; }
+    /* the folded menu of a pinned bar must stay reachable on a short screen */
+    html.nav-pin:not(.nav-pin-computers) header.site-header .navbar-collapse { max-height: calc(100vh - 4.5rem); overflow-y: auto; }
+}
 /* Emoji markers on the live driver map */
 .driver-marker { font-size: 28px; line-height: 32px; text-align: center; background: none; border: 0; text-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
 

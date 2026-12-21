@@ -2264,5 +2264,16 @@
   "This link does not work": "តំណនេះមិនដំណើរការទេ",
   "The link is not valid any more. You can switch these e-mails off in My Profile.": "តំណនេះលែងមានសុពលភាពហើយ។ អ្នកអាចបិទអ៊ីមែលទាំងនេះក្នុង «ប្រវត្តិរូបរបស់ខ្ញុំ»។",
   "Open My Profile": "បើកប្រវត្តិរូបរបស់ខ្ញុំ",
-  "Unsubscribe from these e-mails": "ឈប់ទទួលអ៊ីមែលទាំងនេះ"
+  "Unsubscribe from these e-mails": "ឈប់ទទួលអ៊ីមែលទាំងនេះ",
+  "Top menu bar": "របារម៉ឺនុយខាងលើ",
+  "When visitors scroll down the page": "ពេលអ្នកទស្សនារមូរទំព័រចុះក្រោម",
+  "Keep the menu bar pinned at the top": "ខ្ទាស់របារម៉ឺនុយនៅខាងលើជានិច្ច",
+  "Hide it when scrolling down and show it again when scrolling up": "លាក់វាពេលរមូរចុះក្រោម ហើយបង្ហាញម្តងទៀតពេលរមូរឡើងលើ",
+  "Do not pin it: it scrolls away with the page": "កុំខ្ទាស់វា៖ វារមូរចេញទៅជាមួយទំព័រ",
+  "Applies to": "អនុវត្តចំពោះ",
+  "All screens": "អេក្រង់ទាំងអស់",
+  "Phones and small tablets only": "តែទូរស័ព្ទ និងថេប្លេតតូចប៉ុណ្ណោះ",
+  "Computers and large tablets only": "តែកុំព្យូទ័រ និងថេប្លេតធំប៉ុណ្ណោះ",
+  "Applies to every page, including the seller, driver and admin areas. On other screens the bar scrolls away as usual. Changes show within a minute. \"Hide when scrolling down\" leaves more room to read on a phone.": "អនុវត្តលើគ្រប់ទំព័រ រួមទាំងផ្នែកអ្នកលក់ អ្នកដឹកជញ្ជូន និងអ្នកគ្រប់គ្រង។ នៅលើអេក្រង់ផ្សេងទៀត របារនឹងរមូរចេញដូចធម្មតា។ ការផ្លាស់ប្តូរបង្ហាញក្នុងរយៈពេលមួយនាទី។ «លាក់ពេលរមូរចុះក្រោម» ទុកកន្លែងបន្ថែមសម្រាប់អានលើទូរស័ព្ទ។",
+  "Menu bar settings saved.": "បានរក្សាទុកការកំណត់របារម៉ឺនុយ។"
 }
