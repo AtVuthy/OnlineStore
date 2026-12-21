@@ -2264,5 +2264,16 @@
   "This link does not work": "此链接无效",
   "The link is not valid any more. You can switch these e-mails off in My Profile.": "该链接已失效。您可以在“我的资料”中关闭这些邮件。",
   "Open My Profile": "打开我的资料",
-  "Unsubscribe from these e-mails": "退订这些邮件"
+  "Unsubscribe from these e-mails": "退订这些邮件",
+  "Top menu bar": "顶部菜单栏",
+  "When visitors scroll down the page": "当访客向下滚动页面时",
+  "Keep the menu bar pinned at the top": "将菜单栏固定在顶部",
+  "Hide it when scrolling down and show it again when scrolling up": "向下滚动时隐藏，向上滚动时再次显示",
+  "Do not pin it: it scrolls away with the page": "不固定：随页面一起滚走",
+  "Applies to": "适用于",
+  "All screens": "所有屏幕",
+  "Phones and small tablets only": "仅手机和小型平板",
+  "Computers and large tablets only": "仅电脑和大型平板",
+  "Applies to every page, including the seller, driver and admin areas. On other screens the bar scrolls away as usual. Changes show within a minute. \"Hide when scrolling down\" leaves more room to read on a phone.": "适用于每个页面，包括卖家、骑手和管理员区域。在其他屏幕上，菜单栏照常随页面滚走。更改会在一分钟内生效。“向下滚动时隐藏”可在手机上留出更多阅读空间。",
+  "Menu bar settings saved.": "菜单栏设置已保存。"
 }

@@ -110,6 +110,17 @@ public class SettingsController(ApplicationDbContext db, IMarketplaceSettings se
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Top menu bar: pinned, hidden while scrolling down, or normal; on all screens, phones only or computers only.</summary>
+    [HttpPost]
+    public async Task<IActionResult> SaveMenuBar(string? mode, string? devices)
+    {
+        var parsedMode = Helpers.MenuBar.ParseMode(mode);
+        var parsedDevices = Helpers.MenuBar.ParseDevices(devices);
+        await settings.SaveAsync(s => { s.MenuBarMode = parsedMode; s.MenuBarDevices = parsedDevices; });
+        TempData["Success"] = L["Menu bar settings saved."].Value;
+        return RedirectToAction(nameof(Index));
+    }
+
     /// <summary>Prices in Riel: on/off and the exchange rate the admin types in.</summary>
     [HttpPost]
     public async Task<IActionResult> SaveRiel(bool showRielPrices, int rielPerDollar)

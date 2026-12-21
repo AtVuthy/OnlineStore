@@ -737,3 +737,17 @@ If visitors reach the shop through Cloudflare, a load balancer or a reverse prox
 * It is applied first in the request pipeline, so HSTS, the HTTPS redirect, the request limits and the logs all see the real visitor and `https`.
 * Also set `Store:PublicBaseUrl` to your `https://` address (sitemap, links in e-mails and canonical links use it).
 * Check: after switching on, open the site from your phone, then look at *Admin → Activity log* (or the `IpAddress` of a new entry): it should show your address, not Cloudflare's.
+
+## Top menu bar: pinned or hidden while scrolling (admin setting)
+**Admin → Settings → Top menu bar** (full admins only) sets how the menu bar behaves when a visitor scrolls down. The choice is saved in the database and shows on every page within a minute (no restart):
+
+| Setting | What visitors see |
+|---|---|
+| **Keep the menu bar pinned at the top** (default) | The bar stays at the top of the screen while scrolling. |
+| **Hide it when scrolling down and show it again when scrolling up** | More room to read on a phone. The bar stays while the folded menu is open, a menu is dropped down, or the search box has the cursor, and is never hidden near the top of the page. |
+| **Do not pin it** | The bar scrolls away with the page, as before. |
+
+**Applies to** can limit this to *phones and small tablets* (screens narrower than 992 px, where the menu is folded), *computers and large tablets*, or *all screens*; on the other screens the bar scrolls away as usual.
+* It applies to every page, including the seller, driver and admin areas. Dialogs and pop-up notices stay above the bar, and links to `#sections` (for example "questions" on a product page) are scrolled so the section is not hidden under it, even when the bar is taller than usual.
+* Technical: the choice becomes classes on `<html>` (`nav-pin`, `nav-pin-phones`, `nav-pin-computers`, `nav-autohide`); the CSS is in `wwwroot/css/site.css` and the script in `wwwroot/js/menu-bar.js`. If the database cannot be read (the error page), the defaults are used. Migration `MenuBarSetting` adds two columns, and existing shops start as *pinned on all screens*.
+* Browser check of all modes on a computer and phone screen (23 checks, real Bootstrap and site CSS, no database): `cd tests/e2e/menu-bar && node run.js`.
