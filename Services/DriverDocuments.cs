@@ -11,6 +11,8 @@ public interface IDriverDocuments
 {
     Task<(string? Name, string? Error)> SaveAsync(IFormFile file);
     (Stream Stream, string ContentType)? Open(string? name);
+    /// <summary>Removes a saved file (when the driver deletes the account).</summary>
+    void Delete(string? name);
 }
 
 public class DriverDocuments(IWebHostEnvironment env, IStringLocalizer<SharedResource> L) : IDriverDocuments
@@ -40,5 +42,12 @@ public class DriverDocuments(IWebHostEnvironment env, IStringLocalizer<SharedRes
         if (string.IsNullOrEmpty(name) || name != Path.GetFileName(name) || !Types.TryGetValue(Path.GetExtension(name).ToLowerInvariant(), out var type)) return null;
         var path = Path.Combine(Folder, name);
         return File.Exists(path) ? (File.OpenRead(path), type) : null;
+    }
+
+    public void Delete(string? name)
+    {
+        if (string.IsNullOrEmpty(name) || name != Path.GetFileName(name)) return;
+        var path = Path.Combine(Folder, name);
+        try { if (File.Exists(path)) File.Delete(path); } catch (IOException) { /* in use: the next clean-up can try again */ }
     }
 }

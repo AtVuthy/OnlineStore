@@ -119,6 +119,13 @@ public class ApplicationUser : IdentityUser
     /// <summary>The invite bonus was given (after this person's first delivered order).</summary>
     public bool ReferralRewarded { get; set; }
 
+    /// <summary>
+    /// Set when the account was deleted at the person's request (or by an admin on their request). The row stays, because orders,
+    /// payouts and chats point to it, but every personal detail is erased and nobody can log in to it.
+    /// </summary>
+    public DateTime? DeletedAtUtc { get; set; }
+    public bool IsDeleted => DeletedAtUtc is not null;
+
     /// <summary>When the person agreed to the Terms of Use and Privacy Policy at sign-up, and which wording (<c>Legal.Version</c>). Null for accounts made before the pages existed.</summary>
     public DateTime? TermsAcceptedAtUtc { get; set; }
     [StringLength(10)] public string? TermsVersion { get; set; }
