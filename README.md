@@ -710,3 +710,17 @@ Buyers can add the shop to their phone's home screen and open it like an app (no
 * **`/privacy` and `/terms`** (English, Khmer, Chinese) are linked in the footer and in the sitemap. They are written to match what the shop does, but they are a **starting template, not legal advice**: have a lawyer check them, fix anything that does not fit your business (company name, how long you keep data, age limit, law), and change `Legal.Version` in `Helpers/Legal.cs` to the new date. Admins see a reminder on both pages. Put your contact e-mail in **`Store:ContactEmail`** (the phone and address come from `Store:InvoicePhone` / `InvoiceAddress`). Use `https://your-address/privacy` as the privacy policy address when you set up Google and Facebook sign-in.
 * **"I agree to the Terms of Use and the Privacy Policy"** is a required box on e-mail, Google / Facebook and phone sign-up. The time and the wording date are saved on the account (`TermsAcceptedAtUtc`, `TermsVersion`; empty for accounts made before). Existing users are not asked again.
 * **Unsubscribe links:** cart reminder, price-drop and store-news e-mails end with *Unsubscribe from these e-mails* and carry the `List-Unsubscribe` headers, so Gmail, Outlook and Yahoo show their own *Unsubscribe* button. The link (`/unsubscribe/<signed token>`) needs no log-in: opening it only asks "are you sure?" (mail scanners open links), and the button, or the mail program's one-click POST, switches that kind off: cart reminders and price alerts (the same switches as in *My Profile*) or following that store. Order, payment, delivery, return and security e-mails never have one. The link is only added when `Store:PublicBaseUrl` is set. Tokens do not expire but stop working if `App_Data\keys` is lost.
+
+## Speed: browser caching of files
+Files in `wwwroot` are now kept by browsers instead of being asked for on every visit (`Helpers/StaticFileCache.cs`):
+
+| Files | Browsers keep them |
+|---|---|
+| `/css` and `/js` opened with `?v=…` (the pages add it automatically, and it changes whenever the file changes) | 1 year |
+| `/lib` (jQuery, Bootstrap, Leaflet …) | 7 days |
+| `/uploads` (product photos, random names: a new photo is a new address) | 30 days |
+| `/img`, `favicon.ico` | 1 day |
+| `/guides` (the admin can replace a video under the same name) | 1 hour |
+| `/sw.js`, `/offline.html`, and `/css` / `/js` without `?v=` | must be checked every time (answered "not changed" when they are the same) |
+
+After you change a file in `wwwroot/css` or `wwwroot/js`, nothing else is needed: its `?v=` changes and visitors get the new one at once. Add `asp-append-version="true"` to any new `<script>` or `<link>` of your own files.
