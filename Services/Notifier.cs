@@ -71,7 +71,8 @@ public interface INotifier
 public enum SecurityEvent { TwoFactorOn, TwoFactorOff, TwoFactorOffByAdmin, LoginAdded, LoginRemoved }
 
 public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue telegram, IStringLocalizer<SharedResource> L, IOptions<StoreSettings> store,
-    IOptions<PaymentSettings> payments, IHttpContextAccessor http, ILogger<Notifier> logger, SmsQueue sms, IOptions<SmsSettings> smsSettings) : INotifier
+    IOptions<PaymentSettings> payments, IHttpContextAccessor http, ILogger<Notifier> logger, SmsQueue sms, IOptions<SmsSettings> smsSettings,
+    IUnsubscribeService unsubscribe) : INotifier
 {
     private string BaseUrl
     {
@@ -497,7 +498,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
             List(L["On sale now:"], saleProductIds, true);
             b.Line(L["You get this e-mail because you follow {0}. To stop, open the store page and click \"Following\".", store]);
             return b.Button(L["Visit {0}", store], $"/Products?sellerId={f.SellerId}");
-        });
+        }, marketing: new Unsub(UnsubscribeKind.StoreNews, f.SellerId));
     }
 
     public async Task PriceDropAsync(string buyerId, IReadOnlyList<(int ProductId, string Name, decimal Was, decimal Now)> drops)
@@ -513,7 +514,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
             if (drops.Count > 10) b.Line(L["… and {0} more.", drops.Count - 10]);
             b.Line(L["Sale prices can end soon. You can switch these e-mails off in My Profile."]);
             return drops.Count == 1 ? b.Button(L["See the product"], $"/Products/Details/{drops[0].ProductId}") : b.Button(L["See my wishlist"], "/Wishlist");
-        });
+        }, marketing: new Unsub(UnsubscribeKind.PriceAlerts));
     }
 
     public async Task CartReminderAsync(int cartId, IReadOnlyList<(string Store, string Code, int Percent, DateTime EndsAtUtc)> coupons)
@@ -533,7 +534,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
                 b.Note(L["{0} gives you {1}% off their items with the code {2} (only for you, until {3}).", c.Store, c.Percent, c.Code, c.EndsAtUtc.ToLocalTime().ToDateTime()]);
             b.Line(L["Prices and stock can change, so don't wait too long. You can switch these e-mails off in My Profile."]);
             return b.Button(L["Finish my order"], "/Cart");
-        });
+        }, marketing: new Unsub(UnsubscribeKind.CartReminders));
     }
 
     public async Task ProductCheckedAsync(int productId)
@@ -670,7 +671,10 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
     private SmsScope SmsAllowed() { smsAllowed = true; return new SmsScope(this); }
     private readonly struct SmsScope(Notifier n) : IDisposable { public void Dispose() => n.smsAllowed = false; }
 
-    private void Send(ApplicationUser? to, Func<MailBuilder> compose, bool emailOnly = false)
+    /// <summary>Marketing e-mails (reminders, price drops, store news) carry an unsubscribe link and the List-Unsubscribe headers.</summary>
+    private record Unsub(UnsubscribeKind Kind, string? StoreId = null);
+
+    private void Send(ApplicationUser? to, Func<MailBuilder> compose, bool emailOnly = false, Unsub? marketing = null)
     {
         if (to is null) return;
         // Accounts made with a phone number have no e-mail: they get the subject line by SMS instead (not password links).
@@ -683,7 +687,12 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
             CultureInfo.CurrentUICulture = CultureInfo.CurrentCulture = new CultureInfo(lang);
             var mail = compose();
             if (to.Email is not null)
-                queue.Enqueue(new EmailMessage(to.Email, to.FullName, mail.Subject, mail.Html(store.Value.StoreName, BaseUrl, L["You receive this e-mail because you have an account at {0}.", store.Value.StoreName])));
+            {
+                var baseUrl = BaseUrl;
+                var unsubUrl = marketing is not null && baseUrl.Length > 0 ? $"{baseUrl}/unsubscribe/{unsubscribe.CreateToken(to.Id, marketing.Kind, marketing.StoreId)}" : null;
+                queue.Enqueue(new EmailMessage(to.Email, to.FullName, mail.Subject,
+                    mail.Html(store.Value.StoreName, baseUrl, L["You receive this e-mail because you have an account at {0}.", store.Value.StoreName], unsubUrl, L["Unsubscribe from these e-mails"]), unsubUrl));
+            }
             if (bySms) sms.Enqueue(new SmsMessage(to.LoginPhone!, mail.Sms(store.Value.StoreName, BaseUrl)));
             // The same notification on Telegram, when the user connected it (never for password links).
             if (!emailOnly && to.TelegramChatId is { } chat) telegram.Enqueue(mail.Telegram(chat, BaseUrl));
@@ -762,8 +771,11 @@ public class MailBuilder(string subject)
         return new TelegramMessage(chatId, html, button?.Text, url);
     }
 
-    public string Html(string storeName, string baseUrl, string footer)
+    public string Html(string storeName, string baseUrl, string footer, string? unsubscribeUrl = null, string? unsubscribeText = null)
     {
+        var unsub = unsubscribeUrl is not null && unsubscribeText is not null
+            ? $"<p style=\"color:#6c757d;font-size:12px;text-align:center;margin-top:4px\"><a href=\"{WebUtility.HtmlEncode(unsubscribeUrl)}\" style=\"color:#6c757d\">{WebUtility.HtmlEncode(unsubscribeText)}</a></p>"
+            : "";
         var btn = button is { } b && !string.IsNullOrEmpty(baseUrl)
             ? $"<p style=\"margin:20px 0\"><a href=\"{baseUrl}{b.Path}\" style=\"background:#ffc107;color:#212529;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600\">{WebUtility.HtmlEncode(b.Text)}</a></p>"
             : "";
@@ -776,6 +788,7 @@ public class MailBuilder(string subject)
                 {body}{btn}
               </div>
               <p style="color:#6c757d;font-size:12px;text-align:center;margin-top:12px">{WebUtility.HtmlEncode(footer)}</p>
+              {unsub}
             </div></body></html>
             """;
     }

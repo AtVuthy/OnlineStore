@@ -1,0 +1,6 @@
+@{ ViewData["Title"] = L["Unsubscribe"].Value; }
+<div class="row justify-content-center"><div class="col-md-7 col-lg-5"><div class="card shadow-sm"><div class="card-body p-4 text-center">
+    <h1 class="h4 mb-3 text-warning"><i class="bi bi-exclamation-triangle"></i> @L["This link does not work"]</h1>
+    <p class="js-unsubscribe-invalid">@L["The link is not valid any more. You can switch these e-mails off in My Profile."]</p>
+    <a class="btn btn-outline-primary" asp-controller="Account" asp-action="Profile">@L["Open My Profile"]</a>
+</div></div></div></div>

@@ -20,7 +20,8 @@ public class EmailSettings
     public string PickupDirectory { get; set; } = "";
 }
 
-public record EmailMessage(string To, string ToName, string Subject, string HtmlBody);
+/// <param name="UnsubscribeUrl">For marketing e-mails: an https address that switches them off. It goes into the List-Unsubscribe headers (the mail program's own Unsubscribe button).</param>
+public record EmailMessage(string To, string ToName, string Subject, string HtmlBody, string? UnsubscribeUrl = null);
 
 /// <summary>E-mails are queued and sent in the background, so a slow mail server never slows down a page.</summary>
 public class EmailQueue
@@ -65,6 +66,12 @@ public class EmailSenderService(EmailQueue queue, IOptions<EmailSettings> option
             Subject = m.Subject, Body = m.HtmlBody, IsBodyHtml = true,
             SubjectEncoding = System.Text.Encoding.UTF8, BodyEncoding = System.Text.Encoding.UTF8
         };
+        // Gmail, Outlook and Yahoo show an Unsubscribe button next to the sender when these two headers are there (RFC 8058, one click).
+        if (m.UnsubscribeUrl is { } unsub && unsub.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !unsub.Any(char.IsControl) && !unsub.Contains('>'))
+        {
+            mail.Headers.Add("List-Unsubscribe", $"<{unsub}>");
+            mail.Headers.Add("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+        }
         using var client = new SmtpClient();
         if (!string.IsNullOrWhiteSpace(s.PickupDirectory))
         {

@@ -2250,5 +2250,19 @@
   "These terms are governed by the laws of the Kingdom of Cambodia. We may update them; the date at the top shows the latest version.": "លក្ខខណ្ឌទាំងនេះស្ថិតក្រោមច្បាប់នៃព្រះរាជាណាចក្រកម្ពុជា។ យើងអាចធ្វើបច្ចុប្បន្នភាពវា កាលបរិច្ឆេទនៅខាងលើបង្ហាញកំណែចុងក្រោយ។",
   "Only admins see this note. This page is a starting template that matches how the shop works. Please have it checked by a lawyer, fix anything that does not match your business (company name, retention times, age limit, law), and change the date in Helpers/Legal.cs when you do. Add your contact e-mail in the Store:ContactEmail setting.": "មានតែអ្នកគ្រប់គ្រងទេដែលឃើញកំណត់ចំណាំនេះ។ ទំព័រនេះជាគំរូចាប់ផ្តើមដែលត្រូវនឹងរបៀបដែលហាងដំណើរការ។ សូមឱ្យមេធាវីត្រួតពិនិត្យ កែអ្វីដែលមិនត្រូវនឹងអាជីវកម្មរបស់អ្នក (ឈ្មោះក្រុមហ៊ុន រយៈពេលរក្សាទុក អាយុកំណត់ ច្បាប់) ហើយប្តូរកាលបរិច្ឆេទក្នុង Helpers/Legal.cs ពេលអ្នកធ្វើដូច្នោះ។ បន្ថែមអ៊ីមែលទំនាក់ទំនងរបស់អ្នកក្នុងការកំណត់ Store:ContactEmail។",
   "I agree to the {0} and the {1}.": "ខ្ញុំយល់ព្រមតាម{0} និង{1}។",
-  "Please agree to the Terms of Use and the Privacy Policy.": "សូមយល់ព្រមតាមលក្ខខណ្ឌប្រើប្រាស់ និងគោលការណ៍ឯកជនភាព។"
+  "Please agree to the Terms of Use and the Privacy Policy.": "សូមយល់ព្រមតាមលក្ខខណ្ឌប្រើប្រាស់ និងគោលការណ៍ឯកជនភាព។",
+  "Unsubscribe": "ឈប់ទទួលអ៊ីមែល",
+  "cart reminder e-mails": "អ៊ីមែលរំលឹកកន្ត្រក",
+  "price-drop e-mails": "អ៊ីមែលតម្លៃធ្លាក់ចុះ",
+  "news e-mails from {0}": "អ៊ីមែលព័ត៌មានពី {0}",
+  "Do you want to stop getting {0}?": "តើអ្នកចង់ឈប់ទទួល{0} ឬទេ?",
+  "Yes, unsubscribe me": "បាទ/ចាស ឈប់ទទួលអ៊ីមែល",
+  "No, keep them": "ទេ រក្សាទុក",
+  "You are unsubscribed": "អ្នកបានឈប់ទទួលអ៊ីមែលហើយ",
+  "You will not get {0} any more.": "អ្នកនឹងលែងទទួលបាន{0}ទៀតហើយ។",
+  "You can change this any time in My Profile.": "អ្នកអាចផ្លាស់ប្តូរបានគ្រប់ពេលក្នុង «ប្រវត្តិរូបរបស់ខ្ញុំ»។",
+  "This link does not work": "តំណនេះមិនដំណើរការទេ",
+  "The link is not valid any more. You can switch these e-mails off in My Profile.": "តំណនេះលែងមានសុពលភាពហើយ។ អ្នកអាចបិទអ៊ីមែលទាំងនេះក្នុង «ប្រវត្តិរូបរបស់ខ្ញុំ»។",
+  "Open My Profile": "បើកប្រវត្តិរូបរបស់ខ្ញុំ",
+  "Unsubscribe from these e-mails": "ឈប់ទទួលអ៊ីមែលទាំងនេះ"
 }

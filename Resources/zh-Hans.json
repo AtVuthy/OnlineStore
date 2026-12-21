@@ -2250,5 +2250,19 @@
   "These terms are governed by the laws of the Kingdom of Cambodia. We may update them; the date at the top shows the latest version.": "这些条款受柬埔寨王国法律管辖。我们可能会更新条款；顶部的日期表示最新版本。",
   "Only admins see this note. This page is a starting template that matches how the shop works. Please have it checked by a lawyer, fix anything that does not match your business (company name, retention times, age limit, law), and change the date in Helpers/Legal.cs when you do. Add your contact e-mail in the Store:ContactEmail setting.": "只有管理员能看到此提示。本页是符合商城运作方式的起始模板。请让律师审核，修改与您业务不符之处（公司名称、保存期限、年龄限制、适用法律），修改后请更新 Helpers/Legal.cs 中的日期。请在 Store:ContactEmail 设置中填写您的联系邮箱。",
   "I agree to the {0} and the {1}.": "我同意{0}和{1}。",
-  "Please agree to the Terms of Use and the Privacy Policy.": "请同意使用条款和隐私政策。"
+  "Please agree to the Terms of Use and the Privacy Policy.": "请同意使用条款和隐私政策。",
+  "Unsubscribe": "退订",
+  "cart reminder e-mails": "购物车提醒邮件",
+  "price-drop e-mails": "降价提醒邮件",
+  "news e-mails from {0}": "来自 {0} 的动态邮件",
+  "Do you want to stop getting {0}?": "您要停止接收{0}吗？",
+  "Yes, unsubscribe me": "是的，请退订",
+  "No, keep them": "不，继续接收",
+  "You are unsubscribed": "您已退订",
+  "You will not get {0} any more.": "您将不再收到{0}。",
+  "You can change this any time in My Profile.": "您可以随时在“我的资料”中更改。",
+  "This link does not work": "此链接无效",
+  "The link is not valid any more. You can switch these e-mails off in My Profile.": "该链接已失效。您可以在“我的资料”中关闭这些邮件。",
+  "Open My Profile": "打开我的资料",
+  "Unsubscribe from these e-mails": "退订这些邮件"
 }
