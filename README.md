@@ -724,3 +724,16 @@ Files in `wwwroot` are now kept by browsers instead of being asked for on every 
 | `/sw.js`, `/offline.html`, and `/css` / `/js` without `?v=` | must be checked every time (answered "not changed" when they are the same) |
 
 After you change a file in `wwwroot/css` or `wwwroot/js`, nothing else is needed: its `?v=` changes and visitors get the new one at once. Add `asp-append-version="true"` to any new `<script>` or `<link>` of your own files.
+
+## Behind Cloudflare or another proxy
+If visitors reach the shop through Cloudflare, a load balancer or a reverse proxy, the server only sees the proxy's address. Then the request limits (log-in tries, sign-ups, SMS codes) count all visitors together, the activity log shows the proxy's address, and HTTPS is not recognised. Switch on the **`Proxy`** section:
+
+```json
+"Proxy": { "Enabled": true, "Preset": "Cloudflare" }
+```
+* **`Preset: "Cloudflare"`** trusts Cloudflare's published address ranges (built in, see https://www.cloudflare.com/ips/) and reads the visitor from `CF-Connecting-IP`. Add newer ranges in `KnownNetworks` if Cloudflare publishes any.
+* **Another proxy:** list it in `KnownProxies` (`["10.0.0.5"]`) or `KnownNetworks` (`["10.0.0.0/24"]`), and set `ForwardedForHeader` if it does not use `X-Forwarded-For` (for example `X-Real-IP`). With `Enabled` and nothing listed, only a proxy on the same computer (loopback) is trusted.
+* **Why the list matters:** the address in a header can be written by anyone. It is only believed when the connection really comes from one of your proxies, so a visitor cannot fake an address to get past the request limits. Mistyped entries are skipped with a `warn:` line in the log, and never stop the site.
+* It is applied first in the request pipeline, so HSTS, the HTTPS redirect, the request limits and the logs all see the real visitor and `https`.
+* Also set `Store:PublicBaseUrl` to your `https://` address (sitemap, links in e-mails and canonical links use it).
+* Check: after switching on, open the site from your phone, then look at *Admin → Activity log* (or the `IpAddress` of a new entry): it should show your address, not Cloudflare's.
