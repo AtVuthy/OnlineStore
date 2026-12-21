@@ -309,14 +309,74 @@ After updating to the version with **follow a store, price-drop e-mails and Buy 
 
 ## Backups
 
-Back up these two things, for example every night:
+A backup you have never restored is a hope, not a backup. This version makes backups automatic, checks them, and shows you if they stop.
 
-| What | Where | How |
-|---|---|---|
-| Database | `OnlineStoreDB` | SSMS: right-click the database, then **Tasks → Back Up**. Or schedule `BACKUP DATABASE OnlineStoreDB TO DISK='D:\Backup\OnlineStoreDB.bak'` with SQL Server Agent, or Windows Task Scheduler + `sqlcmd` on Express. |
-| Product photos | `C:\inetpub\OnlineStore\wwwroot\uploads` | Copy the folder |
+### What is backed up
 
-Also keep a copy of `appsettings.Production.json`, `App_Data\keys`, `App_Data\voice` (chat voice messages), `App_Data\returns` (photos of return requests) and `App_Data\driver-documents` (drivers' ID photos; they contain personal data, so keep the backup private). Without the keys, everyone is signed out and has to log in again.
+Each night one **set** is made (a folder named like `2026-12-22_023000`) with:
+
+| File | What is in it |
+|---|---|
+| `database.bak` | The whole SQL Server database (orders, accounts, products, payouts ...), compressed when your SQL Server edition allows it, and checked with `RESTORE VERIFYONLY` |
+| `files.zip` | `App_Data` (**the encryption keys**, chat voice messages, return photos, drivers' ID photos), `wwwroot\uploads` (product photos) and `appsettings.Production.json` |
+| `manifest.json` | Sizes and SHA-256 checksums. It is written last: a set without it is a failed run and is cleaned up |
+
+Without `App_Data\keys` a restored site logs everyone out and cannot read some saved tokens, so the keys are part of the backup. Sets older than 14 days are removed (the newest 3 are always kept).
+
+### Set it up (once, about 10 minutes)
+
+1. **Choose where backups go.** A **different disk** from the site (for example `D:\Backup\OnlineStore`), and a **second place** away from this computer (`-OffsiteFolder`): a network share (`\\nas\backups\onlinestore`), an external disk that you swap, or a folder that a sync program uploads to the cloud (OneDrive, Google Drive for desktop, Dropbox ...). If the server is stolen, burns or is hit by ransomware, backups on the same computer go with it.
+2. Open **Windows PowerShell as Administrator**, go to the `deploy\backup` folder of the downloaded site and run:
+
+```powershell
+.\Register-BackupTask.ps1 -BackupPath D:\Backup\OnlineStore -OffsiteFolder \\nas\backups\onlinestore
+```
+
+It copies the scripts to `C:\ProgramData\OnlineStore\Backup` (the task runs as SYSTEM, so that folder is limited to Administrators and SYSTEM), limits the backup folder to Administrators and SYSTEM too, creates a task **OnlineStore Backup** for **02:30 every night** (change it with `-At 03:15`), runs it once and tells you whether it worked. Run it again after updating the site to refresh the copies.
+
+3. **If it says "permission denied"**, the account that runs the task (SYSTEM) may not back up the database yet. In SSMS, as an administrator, run (replace `OnlineStoreDB` if your database has another name):
+
+```sql
+CREATE LOGIN [NT AUTHORITY\SYSTEM] FROM WINDOWS;
+USE [OnlineStoreDB];
+CREATE USER [NT AUTHORITY\SYSTEM] FOR LOGIN [NT AUTHORITY\SYSTEM];
+ALTER ROLE db_backupoperator ADD MEMBER [NT AUTHORITY\SYSTEM];
+```
+
+   Do **not** give this right to the web site's own login (`onlinestore`): the site does not need it. Then run `Register-BackupTask.ps1` again.
+4. **Check it.** Open **Admin dashboard**: a green line *Backups: the last good one is N hour(s) old* appears (only full admins see it), and `https://your-site/health` shows `"backup":"Healthy"`. If a backup is late or failing the dashboard turns yellow or red, `/health` shows *Degraded* or *Unhealthy*, and the admins get an e-mail (at most once a day). Thresholds are in the `Backup` section of `appsettings.Production.json` (`MaxAgeHours` 36, `CriticalAgeHours` 72).
+
+To back up by hand at any time: `.\Backup-OnlineStore.ps1 -BackupPath D:\Backup\OnlineStore`. The story of every run is in `backup.log` in the backup folder.
+
+### Restore (practice it once on a test server!)
+
+1. On the server (an Administrator PowerShell), pick a set and run:
+
+```powershell
+C:\ProgramData\OnlineStore\Backup\Restore-OnlineStore.ps1 -BackupSet D:\Backup\OnlineStore\2026-12-22_023000 -HealthUrl https://your-site/health
+```
+
+2. It checks the checksums (a damaged set is refused), asks you to type `RESTORE`, makes a **safety backup of the current state first**, stops the site, replaces the database and the files, starts the site and checks `/health`. Everything since that backup (orders, accounts, photos) is lost, so tell people first.
+3. **New server:** first do the normal installation (steps 1 to 4 above): create the empty database and the login with `create-database.sql` **using the same login name and password as before**, then run `Install-OnlineStore.ps1`. Then run the restore command with `-IncludeSettings` (it puts back `appsettings.Production.json` with your passwords, and the encryption keys). The script also ties the site's database user to its login again, which is what breaks after a restore onto another server ("orphaned user"); if it cannot, it prints the one SQL line to run yourself.
+4. Log in, open a few orders and a product photo, and check the dashboard.
+
+### Good to know
+
+* **Personal data:** backups hold everything, including drivers' ID photos and the settings file with passwords. Keep the backup and offsite folders private (the script restricts the local one), and use BitLocker or an encrypted drive for disks you carry away. The ZIP and the `.bak` are **not** encrypted.
+* **Deleted accounts** (*My Profile > Your data*) are erased from the live database at once, but an older backup still has them until it is removed (14 days by default). If you restore, people who deleted their account would come back: delete them again (*Admin > person > Delete account*). Keep this in mind when you choose `-KeepDays`.
+* **SQL Server on another computer:** run the backup script on the SQL Server computer (or use SQL Server Agent), because the database file is written there.
+* **Compression:** if your SQL Server edition cannot compress backups, the script falls back to uncompressed files by itself.
+* **Space:** plan for about 14 times the size of one set, plus the same again for the offsite place. `Admin dashboard` shows the sizes.
+* **The scripts' own tests** (no SQL Server needed): `pwsh deploy\backup\Test-BackupLib.ps1` (also run on every push by GitHub).
+
+| Message in `backup.log` | What to do |
+|---|---|
+| `Cannot open backup device ... Access is denied` or `permission was denied` | Step 3 above (SYSTEM needs `db_backupoperator`), or SQL Server's service account cannot write to the folder |
+| `Cannot find ...appsettings.Production.json` | Wrong `-InstallPath` (default `C:\inetpub\OnlineStore`) |
+| `... is not visible from this computer` | SQL Server is on another computer: run the script there |
+| `Another backup is still running` | A run is in progress, or crashed: the lock is ignored after 6 hours |
+| `The copy to ... failed` | The offsite place is not reachable. The local backup is fine; the dashboard says there is no copy outside this server |
+| `The backups are on the same drive as the site` | Choose another disk with `-BackupPath` |
 
 ## Troubleshooting
 

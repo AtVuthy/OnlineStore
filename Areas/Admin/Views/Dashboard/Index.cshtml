@@ -4,6 +4,31 @@
     <h1 class="h3 mb-0"><i class="bi bi-speedometer2"></i> @L["Admin dashboard"]</h1>
     <span class="badge text-bg-secondary js-live-status">○ @L["Live"]</span>
 </div>
+@if (ViewData["Backup"] is BackupReport backup)
+{
+    var db = backup.Status;
+    switch (backup.Level)
+    {
+        case BackupLevel.Good:
+            <div class="alert alert-success py-2 d-flex flex-wrap justify-content-between align-items-center gap-2 js-backup-good">
+                <span><i class="bi bi-shield-check"></i> @L["Backups: the last good one is {0} hour(s) old (database {1} MB, files {2} MB).", backup.AgeHours ?? 0, ((db?.DatabaseBytes ?? 0) / 1048576.0).ToString("0.0"), ((db?.FilesBytes ?? 0) / 1048576.0).ToString("0.0")]</span>
+                @if (db is not null && !db.OffsiteOk)
+                {
+                    <span class="small js-backup-no-offsite"><i class="bi bi-exclamation-triangle"></i> @L["No copy outside this server yet. A backup on the same computer does not protect you from a broken or stolen server."]</span>
+                }
+            </div>
+            break;
+        case BackupLevel.NotSetUp:
+            <div class="alert alert-warning js-backup-not-set-up"><i class="bi bi-exclamation-triangle"></i> <strong>@L["Backups are not set up."]</strong> @L["If the server fails, your orders, accounts and photos can be lost for good. Set them up now: see the Backups section of the deploy guide (Register-BackupTask.ps1)."]</div>
+            break;
+        default:
+            <div class="alert @(backup.Level == BackupLevel.Critical ? "alert-danger" : "alert-warning") js-backup-problem">
+                <i class="bi bi-exclamation-octagon"></i> <strong>@L["Backups are late or failing."]</strong> @backup.Summary
+                <div class="small mt-1">@L["Look at backup.log in the backup folder, and run Backup-OnlineStore.ps1 by hand. See the Backups section of the deploy guide."]</div>
+            </div>
+            break;
+    }
+}
 @if (ViewData["DisputedReturns"] is int disputedReturns && disputedReturns > 0)
 {
     <div class="alert alert-danger d-flex justify-content-between align-items-center gap-2 js-disputed-returns"><span><i class="bi bi-arrow-return-left"></i> @L["{0} return(s) are waiting for your decision.", disputedReturns]</span><a class="btn btn-sm btn-danger" asp-controller="Returns" asp-action="Index" asp-route-status="Disputed">@L["Open"]</a></div>

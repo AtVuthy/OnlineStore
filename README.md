@@ -763,3 +763,11 @@ If visitors reach the shop through Cloudflare, a load balancer or a reverse prox
   * A goodbye e-mail goes to the old address, and `Deleted` shows on the person's page in the admin area.
 * **Admins:** *Admin → person → Delete account (erase data)* (full admins) does the same for someone who asked the marketplace to do it, with the same refusals. Check who is asking first. The action is written to the activity log.
 * The *Privacy Policy* describes all of this. Migration `AccountDeletion` adds `AspNetUsers.DeletedAtUtc`.
+
+## Automatic backups
+`deploy/backup/` has PowerShell scripts for Windows Server (full steps in [deploy/DEPLOY-WINDOWS.md](deploy/DEPLOY-WINDOWS.md#backups)):
+* **`Register-BackupTask.ps1`** sets up a nightly task (02:30), locks the folders to Administrators, runs a first backup and tells you if it worked. **`Backup-OnlineStore.ps1`** makes one set per night: `database.bak` (checked with `RESTORE VERIFYONLY`), `files.zip` (`App_Data` with the encryption keys, voice messages, return photos, ID photos; product photos; settings) and a `manifest.json` with SHA-256 checksums. It removes sets older than 14 days (the newest 3 are always kept), can copy each set to `-OffsiteFolder` (checksums checked again there) and never leaves a half-made set behind.
+* **`Restore-OnlineStore.ps1`** checks the checksums, asks you to type `RESTORE`, makes a safety backup first, stops the site, restores the database and files, starts the site and checks `/health`.
+* **The site watches the backups.** The script writes `App_Data/backup-status.json`; the **Admin dashboard** (full admins) shows green / yellow / red, `/health` has a `backup` check (*Degraded* after `Backup:MaxAgeHours` = 36, *Unhealthy* after `CriticalAgeHours` = 72), and the admins get an e-mail (once a day) when no good backup was made for too long. Before backups are set up the dashboard says so; `/health` stays quiet.
+* The scripts are tested end to end without SQL Server (a stand-in writes the `.bak`) by `pwsh deploy/backup/Test-BackupLib.ps1`, which GitHub runs on every push: rotation, failure paths, a damaged backup, a leftover lock, a hostile ZIP, restore and a restore onto a new server.
+* **Privacy:** a deleted account (*My Profile > Your data*) disappears from backups when the sets that contain it are removed (14 days by default). The Privacy Policy says so.

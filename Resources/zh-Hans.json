@@ -2317,5 +2317,12 @@
   "Delete account (erase data)": "删除账户（清除数据）",
   "The account was deleted and the personal information erased.": "账户已删除，个人信息已清除。",
   "Download a copy of your data, or delete your account.": "下载您的数据副本，或删除您的账户。",
-  "Download a copy of your data or delete your account yourself in My Profile → Your data (or contact us below). We keep only what the law requires us to keep, such as order and payment records, without your name.": "您可以在“我的资料 → 您的数据”中自行下载数据副本或删除账户（也可通过下方联系方式联系我们）。我们只保留法律要求保存的内容，例如订单和付款记录，且不含您的姓名。"
+  "Download a copy of your data or delete your account yourself in My Profile → Your data (or contact us below). We keep only what the law requires us to keep, such as order and payment records, without your name.": "您可以在“我的资料 → 您的数据”中自行下载数据副本或删除账户（也可通过下方联系方式联系我们）。我们只保留法律要求保存的内容，例如订单和付款记录，且不含您的姓名。",
+  "Backups: the last good one is {0} hour(s) old (database {1} MB, files {2} MB).": "备份：最近一次成功的备份是 {0} 小时前（数据库 {1} MB，文件 {2} MB）。",
+  "No copy outside this server yet. A backup on the same computer does not protect you from a broken or stolen server.": "服务器外还没有副本。备份在同一台电脑上，无法在服务器损坏或被盗时保护您。",
+  "Backups are not set up.": "尚未设置备份。",
+  "If the server fails, your orders, accounts and photos can be lost for good. Set them up now: see the Backups section of the deploy guide (Register-BackupTask.ps1).": "如果服务器出故障，您的订单、账户和照片可能永久丢失。请现在就设置：参见部署指南中的“备份”部分（Register-BackupTask.ps1）。",
+  "Backups are late or failing.": "备份延迟或失败。",
+  "Look at backup.log in the backup folder, and run Backup-OnlineStore.ps1 by hand. See the Backups section of the deploy guide.": "请查看备份文件夹中的 backup.log，并手动运行 Backup-OnlineStore.ps1。参见部署指南中的“备份”部分。",
+  "We keep your account and order records while your account is open and for as long as accounting, tax and dispute rules require. Chat messages and return photos stay with the order they belong to. Driver ID photos are kept while the driver account is active. We also keep backup copies of our records; they are replaced regularly, so information that was erased also disappears from the backups within a few weeks.": "只要您的账户处于开通状态，并在会计、税务和纠纷规定要求的期限内，我们会保存您的账户和订单记录。聊天消息和退货照片随所属订单保存。骑手的证件照片在骑手账户有效期间保存。我们还保存记录的备份副本；备份会定期更换，因此已清除的信息也会在几周内从备份中消失。"
 }

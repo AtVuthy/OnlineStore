@@ -241,3 +241,4 @@ if ($passwordsToShow) {
 }
 Write-Host ""
 Write-Host "  Next: add HTTPS (DEPLOY-WINDOWS.md, step 5) and set your bank account in appsettings.Production.json."
+Write-Host "  And set up nightly backups (they are not on yet): backup\Register-BackupTask.ps1, see DEPLOY-WINDOWS.md > Backups." -ForegroundColor Yellow
