@@ -92,6 +92,8 @@
                         </div>
                     </div>
                     <partial name="_Captcha" />
+                    <partial name="~/Views/Legal/_AcceptTerms.cshtml" model="Model.AcceptTerms" />
+                    <span asp-validation-for="AcceptTerms" class="text-danger small d-block mb-2"></span>
                     <button type="submit" class="btn btn-primary w-100">@L["Create account"]</button>
                 </form>
                 <p class="mt-3 mb-0 text-center small">@L["Already have an account?"] <a asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]">@L["Log in"]</a></p>

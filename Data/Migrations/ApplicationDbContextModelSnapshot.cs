@@ -400,6 +400,13 @@ namespace OnlineStore.Data.Migrations
                     b.Property<DateTime?>("TelegramLinkExpiresAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("TermsAcceptedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TermsVersion")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
 

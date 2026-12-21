@@ -80,6 +80,7 @@ public class AccountController(
 
         var user = new ApplicationUser
         {
+            TermsAcceptedAtUtc = DateTime.UtcNow, TermsVersion = Legal.Version,
             UserName = model.Email.Trim(),
             Email = model.Email.Trim(),
             FullName = model.FullName.Trim(),
@@ -453,6 +454,7 @@ public class AccountController(
         var seller = model.AccountType == "seller";
         var user = new ApplicationUser
         {
+            TermsAcceptedAtUtc = DateTime.UtcNow, TermsVersion = Legal.Version,
             UserName = model.Email, Email = model.Email,
             EmailConfirmed = true,   // Google and Facebook only give out addresses they have checked
             FullName = model.FullName.Trim(),

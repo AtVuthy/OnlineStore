@@ -1,0 +1,69 @@
+@inject Microsoft.Extensions.Options.IOptions<StoreSettings> Store
+@{
+    var shop = Store.Value.StoreName;
+    ViewData["Title"] = L["Privacy Policy"].Value;
+    ViewData["OgDescription"] = L["What personal information {0} collects, why, and your choices.", shop].Value;
+}
+<div class="row justify-content-center">
+<div class="col-lg-9 legal">
+    <h1 class="h2 mb-1">@L["Privacy Policy"]</h1>
+    <p class="text-muted small">@L["Last updated: {0}", Legal.Date.ToDateTime(TimeOnly.MinValue).ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture)]</p>
+    <partial name="_Banner" />
+
+    <p>@L["{0} is an online marketplace in Cambodia that connects buyers, sellers and delivery drivers. This page explains what personal information we collect, why we use it, who sees it, and the choices you have.", shop]</p>
+
+    <h2 class="h5 mt-4">@L["What we collect"]</h2>
+    <ul>
+        <li>@L["Your account: name, e-mail address and/or phone number, province, language, and your password (we keep only a secure hash, never the password itself)."]</li>
+        <li>@L["Orders and delivery: delivery address, phone number, an optional map pin of your delivery spot, the delivery time you choose, the items you buy, the payment method and whether it was paid. We do not store card numbers: cards are handled by the payment company."]</li>
+        <li>@L["Messages: chat and voice messages you send to sellers, drivers or the marketplace, and photos you send with a return request or a report."]</li>
+        <li>@L["Sellers: store name, address, store map pin, payout details and the products you list."]</li>
+        <li>@L["Drivers: vehicle type, plate number, provinces, and a photo of your ID card or licence (only marketplace administrators can see it). While you choose to share it during a delivery, your live location."]</li>
+        <li>@L["Technical data: cookies (see below), your IP address (used for security and to limit abuse) and error logs."]</li>
+    </ul>
+
+    <h2 class="h5 mt-4">@L["Why we use it"]</h2>
+    <p>@L["To run your account and orders, deliver your items, process payments and refunds, send order updates, prevent fraud and abuse, answer support requests and improve the shop. We do not sell your personal information."]</p>
+
+    <h2 class="h5 mt-4">@L["Who sees it"]</h2>
+    <ul>
+        <li>@L["Sellers see what they need to fulfil your order: your name, delivery address, phone number and the items they sell you."]</li>
+        <li>@L["The driver who delivers your order sees your name, phone number and delivery address."]</li>
+        <li>@L["Marketplace administrators see accounts and orders to run the service and to decide disputes."]</li>
+        <li>@L["Companies that help us run the shop, see below."]</li>
+    </ul>
+
+    <h2 class="h5 mt-4">@L["Companies that help us"]</h2>
+    <p>@L["Depending on how the shop is set up, we use: payment companies (card and KHQR payments), an SMS provider (sign-in codes and order updates), an e-mail service, Telegram (if you connect it), Google or Facebook (if you choose to log in with them), and Cloudflare Turnstile (to stop robots). Fonts and map pictures load from Google Fonts and OpenStreetMap, which can see your IP address when your browser asks for them. These companies only receive what they need for their job."]</p>
+
+    <h2 class="h5 mt-4">@L["Live location of drivers"]</h2>
+    <p>@L["A driver can choose to share their live location while carrying an order to you. Only you can see it, only while the order is on the way, and it is not saved: only the latest position is kept for a few minutes."]</p>
+
+    <h2 class="h5 mt-4">@L["Cookies"]</h2>
+    <p>@L["We use cookies that the shop needs: to keep you signed in, to remember your language, your cart and the products you looked at, and for security checks. We do not use advertising cookies."]</p>
+
+    <h2 class="h5 mt-4">@L["How long we keep it"]</h2>
+    <p>@L["We keep your account and order records while your account is open and for as long as accounting, tax and dispute rules require. Chat messages and return photos stay with the order they belong to. Driver ID photos are kept while the driver account is active."]</p>
+
+    <h2 class="h5 mt-4">@L["Your choices"]</h2>
+    <ul>
+        <li>@L["Change your name, phone number and address in My Profile."]</li>
+        <li>@L["Switch off cart reminder and price-drop e-mails in My Profile, or with the unsubscribe link in each e-mail. Unfollow a store to stop its news."]</li>
+        <li>@L["Stop sharing your location at any time (drivers)."]</li>
+        <li>@L["Ask us to send you a copy of your data or to delete your account by contacting us below. We may keep what the law requires us to keep, such as order records."]</li>
+    </ul>
+
+    <h2 class="h5 mt-4">@L["Security"]</h2>
+    <p>@L["Passwords are stored as hashes, admins and sellers must use two-step login, and the shop is served over HTTPS. No system is perfectly secure, so please use a strong, unique password."]</p>
+
+    <h2 class="h5 mt-4">@L["Children"]</h2>
+    <p>@L["The shop is not meant for children under 16, and we do not knowingly collect their information."]</p>
+
+    <h2 class="h5 mt-4">@L["Changes"]</h2>
+    <p>@L["We may update this page. The date at the top shows the latest version."]</p>
+
+    <h2 class="h5 mt-4">@L["Contact us"]</h2>
+    <partial name="_Contact" />
+    <p class="small text-muted">@L["See also our {0}.", Html.Raw($"<a href=\"/terms\">{System.Net.WebUtility.HtmlEncode(L["Terms of Use"].Value)}</a>")]</p>
+</div>
+</div>

@@ -1,0 +1,7 @@
+@* Shown only to admins: the pages are a starting template, not legal advice. *@
+@if (User.IsInRole(Roles.Admin))
+{
+    <div class="alert alert-warning small">
+        <i class="bi bi-exclamation-triangle"></i> @L["Only admins see this note. This page is a starting template that matches how the shop works. Please have it checked by a lawyer, fix anything that does not match your business (company name, retention times, age limit, law), and change the date in Helpers/Legal.cs when you do. Add your contact e-mail in the Store:ContactEmail setting."]
+    </div>
+}
