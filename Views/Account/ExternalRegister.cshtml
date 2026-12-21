@@ -26,6 +26,8 @@
                         <div><label asp-for="StoreDescription" class="form-label"></label><textarea asp-for="StoreDescription" class="form-control" rows="2"></textarea></div>
                     </div>
                     <p class="small text-muted">@L["Want to deliver? Drivers register with the full form, because we need a photo of your ID."] <a asp-action="Register" asp-route-driver="true">@L["Register as a driver"]</a></p>
+                    <partial name="~/Views/Legal/_AcceptTerms.cshtml" model="Model.AcceptTerms" />
+                    <span asp-validation-for="AcceptTerms" class="text-danger small d-block mb-2"></span>
                     <button type="submit" class="btn btn-primary w-100">@L["Create account"]</button>
                 </form>
             </div>

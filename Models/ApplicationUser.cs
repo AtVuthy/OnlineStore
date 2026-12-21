@@ -119,6 +119,10 @@ public class ApplicationUser : IdentityUser
     /// <summary>The invite bonus was given (after this person's first delivered order).</summary>
     public bool ReferralRewarded { get; set; }
 
+    /// <summary>When the person agreed to the Terms of Use and Privacy Policy at sign-up, and which wording (<c>Legal.Version</c>). Null for accounts made before the pages existed.</summary>
+    public DateTime? TermsAcceptedAtUtc { get; set; }
+    [StringLength(10)] public string? TermsVersion { get; set; }
+
     /// <summary>Buyer switched off "you left items in your cart" e-mails (My Profile).</summary>
     public bool CartRemindersOff { get; set; }
 

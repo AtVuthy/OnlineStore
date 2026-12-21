@@ -144,10 +144,12 @@ public class PhoneController(UserManager<ApplicationUser> userManager, SignInMan
         if (string.IsNullOrWhiteSpace(model.FullName)) ModelState.AddModelError(nameof(model.FullName), L["The {0} field is required.", L["Full Name"]]);
         if (string.IsNullOrWhiteSpace(model.Code)) ModelState.AddModelError(nameof(model.Code), L["Please type the code from the SMS."]);
         if (string.IsNullOrEmpty(model.Password)) ModelState.AddModelError(nameof(model.Password), L["The {0} field is required.", L["Password"]]);
+        if (!model.AcceptTerms) ModelState.AddModelError(nameof(model.AcceptTerms), L["Please agree to the Terms of Use and the Privacy Policy."]);
         if (!ModelState.IsValid || phone is null) return View(model);
 
         var user = new ApplicationUser
         {
+            TermsAcceptedAtUtc = DateTime.UtcNow, TermsVersion = Legal.Version,
             UserName = phone,
             LoginPhone = phone,
             PhoneNumber = PhoneNumbers.Display(phone),

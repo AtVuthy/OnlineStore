@@ -62,6 +62,8 @@ public class SeoController(ApplicationDbContext db, IOptions<StoreSettings> stor
 
         Add(baseUrl + "/", null, "daily", "1.0");
         Add(baseUrl + "/Products", null, "daily", "0.9");
+        Add(baseUrl + "/privacy", null, "yearly", "0.2");
+        Add(baseUrl + "/terms", null, "yearly", "0.2");
 
         // Only what a visitor can really open: listed, approved products of approved stores.
         var visible = db.Products.AsNoTracking().Visible();

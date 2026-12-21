@@ -1,0 +1,67 @@
+@inject Microsoft.Extensions.Options.IOptions<StoreSettings> Store
+@{
+    var shop = Store.Value.StoreName;
+    ViewData["Title"] = L["Terms of Use"].Value;
+    ViewData["OgDescription"] = L["The rules for buying, selling and delivering on {0}.", shop].Value;
+}
+<div class="row justify-content-center">
+<div class="col-lg-9 legal">
+    <h1 class="h2 mb-1">@L["Terms of Use"]</h1>
+    <p class="text-muted small">@L["Last updated: {0}", Legal.Date.ToDateTime(TimeOnly.MinValue).ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture)]</p>
+    <partial name="_Banner" />
+
+    <p>@L["By creating an account or placing an order on {0} you agree to these terms. If you do not agree, please do not use the shop.", shop]</p>
+
+    <h2 class="h5 mt-4">@L["About the shop"]</h2>
+    <p>@L["{0} is a marketplace. Independent sellers list products, buyers order them, and delivery drivers deliver them. We provide the platform. Unless we say otherwise, a sale is between the buyer and the seller.", shop]</p>
+
+    <h2 class="h5 mt-4">@L["Accounts"]</h2>
+    <ul>
+        <li>@L["Give true information and keep your password secret. You are responsible for what happens in your account."]</li>
+        <li>@L["Sellers and drivers need the marketplace's approval and can be suspended. Admins and sellers must use two-step login."]</li>
+        <li>@L["You must be old enough to make a contract in Cambodia, or have a parent or guardian's permission."]</li>
+    </ul>
+
+    <h2 class="h5 mt-4">@L["Buying"]</h2>
+    <ul>
+        <li>@L["Prices are in US dollars (shown in Riel as a guide). You pay the price shown at checkout, plus the delivery fee of each store, which depends on your province."]</li>
+        <li>@L["Orders paid online are confirmed after the payment succeeds. Bank transfers are confirmed when the marketplace checks them. Cash on delivery is paid to the driver when you receive the order."]</li>
+        <li>@L["Give a correct delivery address and phone number, and show the driver your 4-digit code only when you receive your parcel."]</li>
+    </ul>
+
+    <h2 class="h5 mt-4">@L["Cancelling, returns and refunds"]</h2>
+    <ul>
+        <li>@L["You can cancel an order while it is still pending. If you already paid online, the money is refunded to the way you paid or as arranged by the marketplace."]</li>
+        <li>@L["After delivery you can ask for a return or report a problem within {0} days. The seller answers, and the marketplace decides if you do not agree.", Store.Value.ReturnDays]</li>
+    </ul>
+
+    <h2 class="h5 mt-4">@L["Sellers"]</h2>
+    <p>@L["Sellers must only list products they may legally sell, describe them honestly, keep prices and stock correct, ship orders on time, and follow the commission and payout rules. The marketplace may hide products or suspend stores after reports or checks."]</p>
+
+    <h2 class="h5 mt-4">@L["Drivers"]</h2>
+    <p>@L["Drivers must keep their documents valid, deliver safely, hand over a parcel only against the buyer's code, and hand in any cash they collect as the marketplace requires."]</p>
+
+    <h2 class="h5 mt-4">@L["What is not allowed"]</h2>
+    <ul>
+        <li>@L["Illegal, fake or dangerous goods."]</li>
+        <li>@L["Fake reviews, spam, harassment or abuse of the chat."]</li>
+        <li>@L["Trying to break, overload or get around the shop, or misusing coupons, points or flash sales."]</li>
+    </ul>
+
+    <h2 class="h5 mt-4">@L["Your content"]</h2>
+    <p>@L["You keep your rights to what you post (reviews, photos, product descriptions). You allow us to show it on the shop and in link previews so that the shop can work."]</p>
+
+    <h2 class="h5 mt-4">@L["Limits of our responsibility"]</h2>
+    <p>@L["We try to keep the shop running, but we cannot promise it will always be available. As far as the law allows, we are not responsible for the products sold by sellers or for losses caused by things outside our control. Nothing here limits your rights under Cambodian consumer law."]</p>
+
+    <h2 class="h5 mt-4">@L["Suspending accounts"]</h2>
+    <p>@L["We may suspend or close an account that breaks these terms or harms others."]</p>
+
+    <h2 class="h5 mt-4">@L["Law and changes"]</h2>
+    <p>@L["These terms are governed by the laws of the Kingdom of Cambodia. We may update them; the date at the top shows the latest version."]</p>
+
+    <h2 class="h5 mt-4">@L["Contact us"]</h2>
+    <partial name="_Contact" />
+    <p class="small text-muted">@L["See also our {0}.", Html.Raw($"<a href=\"/privacy\">{System.Net.WebUtility.HtmlEncode(L["Privacy Policy"].Value)}</a>")]</p>
+</div>
+</div>

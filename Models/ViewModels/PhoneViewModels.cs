@@ -21,6 +21,9 @@ public class PhoneLoginViewModel
 /// <summary>Create a buyer account with a phone number instead of an e-mail address.</summary>
 public class PhoneRegisterViewModel
 {
+    /// <summary>Checked in the second step (the one that creates the account), not when the code is asked for.</summary>
+    public bool AcceptTerms { get; set; }
+
     [Required, StringLength(30), Display(Name = "Phone number")]
     public string Phone { get; set; } = "";
 

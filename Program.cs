@@ -131,6 +131,11 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o =>
     o.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(System.Text.Unicode.UnicodeRanges.All));
 builder.Services.Configure<StoreSettings>(builder.Configuration.GetSection("Store"));
+// Behind Cloudflare or another reverse proxy: read the visitor's real address and HTTPS from the proxy's headers (Proxy section; off by default).
+var proxySettings = builder.Configuration.GetSection("Proxy").Get<ProxySettings>() ?? new ProxySettings();
+if (proxySettings.Enabled)
+    builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
+        ForwardedHeadersSetup.Configure(o, proxySettings, msg => Console.WriteLine("warn: " + msg)));
 builder.Services.Configure<SecuritySettings>(builder.Configuration.GetSection("Security"));
 builder.Services.AddHsts(o => o.MaxAge = TimeSpan.FromDays(Math.Clamp(builder.Configuration.GetValue("Security:HstsDays", 365), 1, 730)));
 // Monitoring: /health for uptime monitors, and an e-mail / Telegram alert to the admins when a page crashes.
@@ -164,6 +169,7 @@ builder.Services.AddScoped<IGuideService, GuideService>();
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 builder.Services.AddScoped<IDriverDocuments, DriverDocuments>();
 builder.Services.AddScoped<IJobService, JobService>();
+builder.Services.AddScoped<IUnsubscribeService, UnsubscribeService>();
 builder.Services.AddSingleton<IDriverTracking, DriverTracking>();
 builder.Services.AddScoped<IDriverLocationService, DriverLocationService>();
 builder.Services.AddScoped<IReturnService, ReturnService>();
@@ -265,6 +271,9 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+// First of all: HSTS, the HTTPS redirect, request limits and logs must all see the real visitor and the real scheme.
+if (proxySettings.Enabled) app.UseForwardedHeaders();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
@@ -283,7 +292,7 @@ app.Use(async (ctx, next) =>
     if (OnlineStore.Helpers.StructuredData.IsPrivatePath(ctx.Request.Path)) ctx.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
     await next();
 });
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = OnlineStore.Helpers.StaticFileCache.Apply });
 app.UseRequestLocalization();
 app.UseRouting();
 app.UseAuthentication();

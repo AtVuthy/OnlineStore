@@ -49,6 +49,9 @@ public class StoreSettings
     // Shown on invoices (empty = not printed).
     public string InvoiceCompanyName { get; set; } = "";
     public string InvoiceAddress { get; set; } = "";
+
+    /// <summary>The shop's contact e-mail, shown on the Privacy Policy and Terms pages.</summary>
+    public string ContactEmail { get; set; } = "";
     public string InvoicePhone { get; set; } = "";
     public string InvoiceEmail { get; set; } = "";
     /// <summary>VAT TIN, e.g. "K001-123456789".</summary>

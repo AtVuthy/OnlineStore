@@ -368,3 +368,15 @@ You can also deploy from Visual Studio: right-click the project, choose **Publis
 2. **Error alerts.** Fill in the `Email` section (see *E-mail*) and, if you like, `Monitoring:AlertEmails` in `appsettings.Production.json`. Admins who linked Telegram get the alert there too. Restart the site after changing the file: `Restart-WebAppPool OnlineStore`.
 3. **Where the details are.** The alert only names the kind of error and the page. For the full error, turn on `stdoutLogEnabled="true"` in `web.config` and read the newest file in `C:\inetpub\OnlineStore\logs`, or open **Event Viewer → Windows Logs → Application**. Turn the log off again when you are done (the folder grows).
 4. **Test it once.** Stop the SQL Server service for a minute: the uptime check should turn red and `/health` should show `"database":"Unhealthy"`. Start SQL Server again.
+
+### Behind Cloudflare (or another proxy)
+
+If your domain goes through Cloudflare (orange cloud), the server sees Cloudflare's addresses and not your visitors'. Add this to `appsettings.Production.json` (see `Proxy` in the example file) and restart with `Restart-WebAppPool OnlineStore`:
+
+```json
+"Proxy": { "Enabled": true, "Preset": "Cloudflare" }
+```
+
+* Without it, 20 log-in tries per 5 minutes would be shared by **everyone** using Cloudflare's nearest server, and real customers would see "Please wait".
+* In Cloudflare set **SSL/TLS mode** to *Full (strict)* (with a certificate on IIS, see Step 5), otherwise visitors can get redirect loops.
+* Optional: in IIS or the Windows firewall, allow ports 80 and 443 only from Cloudflare's addresses (https://www.cloudflare.com/ips/), so nobody can bypass it.

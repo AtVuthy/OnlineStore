@@ -1,0 +1,11 @@
+@model bool
+@using System.Net
+@* The "I agree" box of the sign-up forms. The property is called AcceptTerms. *@
+@{
+    string Link(string action, string text) => $"<a href=\"/{action}\" target=\"_blank\" rel=\"noopener\">{WebUtility.HtmlEncode(text)}</a>";
+}
+<div class="form-check mb-3">
+    <input class="form-check-input js-accept-terms" type="checkbox" id="AcceptTerms" name="AcceptTerms" value="true" @(Model ? "checked" : "") required />
+    <input type="hidden" name="AcceptTerms" value="false" />
+    <label class="form-check-label small" for="AcceptTerms">@Html.Raw(string.Format(L["I agree to the {0} and the {1}."].Value, Link("terms", L["Terms of Use"].Value), Link("privacy", L["Privacy Policy"].Value)))</label>
+</div>

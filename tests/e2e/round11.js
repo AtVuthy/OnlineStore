@@ -193,6 +193,7 @@ const gameId = P => P.url().match(/Details\/(\d+)/)[1];
   await OP.goto(BASE + '/Account/Register');
   await OP.fill('#FullName', 'Second Buyer'); await OP.fill('#Email', otherEmail);
   await OP.fill('#Password', 'Gamer@12345'); await OP.fill('#ConfirmPassword', 'Gamer@12345');
+  await OP.check('#AcceptTerms');   // Terms of Use and Privacy Policy
   await submit(OP, 'main form button[type=submit].btn-primary');
   sql(`UPDATE AspNetUsers SET BuyerGuideWatched=99 WHERE Email='${otherEmail}'`);
   await addToCart(OP, 2); await OP.goto(BASE + '/Cart');

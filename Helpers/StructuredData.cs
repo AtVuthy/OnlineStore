@@ -12,7 +12,7 @@ public static class StructuredData
     [
         "/Admin", "/Seller", "/Driver", "/Account", "/Cart", "/Checkout", "/Pay", "/Orders", "/Wishlist", "/Messages",
         "/Returns", "/Addresses", "/Points", "/Reports", "/StockAlerts", "/Follows", "/Games", "/Phone", "/TwoFactor",
-        "/Language", "/Dev", "/telegram", "/hubs"
+        "/Language", "/Dev", "/telegram", "/hubs", "/Unsubscribe"
     ];
 
     public static bool IsPrivatePath(PathString path) =>

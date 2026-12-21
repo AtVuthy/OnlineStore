@@ -1,0 +1,9 @@
+@inject Microsoft.Extensions.Options.IOptions<StoreSettings> Store
+@* How to reach the shop: whatever the owner filled in (Store:ContactEmail, InvoicePhone, InvoiceAddress), else the chat. *@
+@{ var s = Store.Value; }
+<ul class="list-unstyled">
+    @if (!string.IsNullOrWhiteSpace(s.ContactEmail)) { <li><i class="bi bi-envelope"></i> <a href="mailto:@s.ContactEmail">@s.ContactEmail</a></li> }
+    @if (!string.IsNullOrWhiteSpace(s.InvoicePhone)) { <li><i class="bi bi-telephone"></i> @s.InvoicePhone</li> }
+    @if (!string.IsNullOrWhiteSpace(s.InvoiceAddress)) { <li><i class="bi bi-geo-alt"></i> @s.InvoiceAddress</li> }
+    <li><i class="bi bi-chat-dots"></i> <a asp-controller="Messages" asp-action="Support">@L["Chat with the marketplace"]</a></li>
+</ul>

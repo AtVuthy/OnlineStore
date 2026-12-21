@@ -57,6 +57,8 @@
                             </div>
                         </div>
                         <div class="form-text mb-3">@L["With a password you can also log in when no SMS arrives."]</div>
+                        <partial name="~/Views/Legal/_AcceptTerms.cshtml" model="Model.AcceptTerms" />
+                        <span asp-validation-for="AcceptTerms" class="text-danger small d-block mb-2"></span>
                         <button type="submit" class="btn btn-primary w-100 js-create-phone-account">@L["Create account"]</button>
                     </form>
                     <a asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="btn btn-link btn-sm w-100 mt-2">@L["Use another number or ask for a new code"]</a>

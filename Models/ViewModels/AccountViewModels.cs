@@ -1,9 +1,13 @@
 using System.ComponentModel.DataAnnotations;
+using OnlineStore.Helpers;
 
 namespace OnlineStore.Models.ViewModels;
 
 public class RegisterViewModel
 {
+    [MustBeTrue(ErrorMessage = "Please agree to the Terms of Use and the Privacy Policy.")]
+    public bool AcceptTerms { get; set; }
+
     [StringLength(50), Display(Name = "Province / City")]
     public string? Province { get; set; }
 
@@ -123,6 +127,9 @@ public class ResetPasswordViewModel
 /// <summary>Last step of a first login with Google or Facebook: the e-mail comes from them, the rest from this form.</summary>
 public class ExternalRegisterViewModel
 {
+    [MustBeTrue(ErrorMessage = "Please agree to the Terms of Use and the Privacy Policy.")]
+    public bool AcceptTerms { get; set; }
+
     public string Email { get; set; } = "";
 
     [Required, StringLength(100), Display(Name = "Full Name")]
