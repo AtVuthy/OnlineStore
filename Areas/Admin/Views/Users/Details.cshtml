@@ -13,6 +13,7 @@
     <h1 class="h3 mb-0">@(isSeller ? Model.StoreName : Model.FullName)
         @if (isSeller) { <partial name="_Badge" model="Model.SellerStatus" /> }
         @if (isLocked) { <span class="badge text-bg-danger fs-6 align-middle">@L["Locked"]</span> }
+        @if (Model.IsDeleted) { <span class="badge text-bg-dark fs-6 align-middle js-deleted-badge">@L["Deleted"]</span> }
     </h1>
     <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-outline-secondary" asp-action="@(isSeller ? "Sellers" : "Buyers")"><i class="bi bi-arrow-left"></i> @L["Back"]</a>
@@ -38,6 +39,12 @@
         <form asp-action="ToggleLock" asp-route-id="@Model.Id" method="post" class="js-confirm" data-confirm="@(isLocked ? L["Unlock this account?"] : L["Lock this account? The user is signed out and cannot log in."])">
             <button class="btn @(isLocked ? "btn-success" : "btn-outline-danger")"><i class="bi bi-@(isLocked ? "unlock" : "lock")"></i> @(isLocked ? L["Unlock account"] : L["Lock account"])</button>
         </form>
+        @if (!Model.IsDeleted && (await Auth.AuthorizeAsync(User, StaffPolicies.FullAdmin)).Succeeded)
+        {
+            <form asp-action="Erase" asp-route-id="@Model.Id" method="post" class="js-confirm" data-confirm="@L["Delete this account and erase the personal information? Orders and payments are kept without the name. This cannot be undone. Only do this after checking that the person really asked for it."]">
+                <button class="btn btn-outline-dark js-admin-erase"><i class="bi bi-trash"></i> @L["Delete account (erase data)"]</button>
+            </form>
+        }
     </div>
 </div>
 <div class="row g-4">

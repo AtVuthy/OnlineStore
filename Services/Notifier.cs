@@ -38,6 +38,8 @@ public interface INotifier
     Task ReturnUpdatedAsync(int returnId);
     /// <summary>Security notice: two-step login was turned on/off, or a Google/Facebook login was connected.</summary>
     Task SecurityNoticeAsync(string userId, SecurityEvent what, string? provider = null);
+    /// <summary>Tells a person their account was deleted. The address is passed in because the account no longer has one.</summary>
+    Task AccountDeletedAsync(string email, string fullName, string? language);
     /// <summary>Support chat: a seller or driver wrote to the marketplace (to admins), or the marketplace answered (to the member).</summary>
     Task SupportMessageAsync(long messageId);
     /// <summary>Products the buyer was waiting for can be bought again.</summary>
@@ -362,6 +364,16 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
                 Send(r.Seller, () => Facts(Start(Head(L["Return withdrawn"]), L["Hi {0},", r.Seller!.FullName], L["The buyer withdrew this return request. Nothing more to do."])));
                 break;
         }
+    }
+
+    public Task AccountDeletedAsync(string email, string fullName, string? language)
+    {
+        // The account is already erased, so a throw-away user carries the address and the language for this one e-mail.
+        var who = new ApplicationUser { Id = "deleted-account", FullName = fullName, Email = email, PreferredLanguage = language };
+        Send(who, () => Start(L["Your account was deleted"], L["Hi {0},", fullName],
+                L["As you asked, we deleted your account and erased your personal information: name, e-mail, phone, addresses, messages and photos. Orders and payments are kept without your name, because accounting rules require it."])
+            .Note(L["If you did not ask for this, please contact the marketplace right away."]), emailOnly: true);
+        return Task.CompletedTask;
     }
 
     public async Task SecurityNoticeAsync(string userId, SecurityEvent what, string? provider = null)

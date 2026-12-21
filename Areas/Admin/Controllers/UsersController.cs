@@ -183,6 +183,19 @@ public class UsersController(ApplicationDbContext db, UserManager<ApplicationUse
     }
 
     /// <summary>For someone who lost their phone and recovery codes (check who they are first).</summary>
+    /// <summary>
+    /// A person asked the marketplace (by chat, e-mail or phone) to delete their account. Same rules as when they do it themselves:
+    /// refused while orders, refunds, payouts or deliveries are open. Check who is asking before you use this.
+    /// </summary>
+    [HttpPost, Authorize(Policy = StaffPolicies.FullAdmin)]
+    public async Task<IActionResult> Erase(string id, [FromServices] IPersonalDataService personalData)
+    {
+        var result = await personalData.DeleteAsync(id, "admin " + (User.Identity?.Name ?? ""));
+        if (result.Succeeded) TempData["Success"] = L["The account was deleted and the personal information erased."].Value;
+        else TempData["Error"] = result.Error;
+        return result.Succeeded ? RedirectToAction(nameof(Buyers)) : RedirectToAction(nameof(Details), new { id });
+    }
+
     [HttpPost, Authorize(Policy = StaffPolicies.FullAdmin)]
     public async Task<IActionResult> ResetTwoFactor(string id)
     {

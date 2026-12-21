@@ -173,6 +173,7 @@ builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 builder.Services.AddScoped<IDriverDocuments, DriverDocuments>();
 builder.Services.AddScoped<IJobService, JobService>();
 builder.Services.AddScoped<IUnsubscribeService, UnsubscribeService>();
+builder.Services.AddScoped<IPersonalDataService, PersonalDataService>();
 builder.Services.AddSingleton<IDriverTracking, DriverTracking>();
 builder.Services.AddScoped<IDriverLocationService, DriverLocationService>();
 builder.Services.AddScoped<IReturnService, ReturnService>();

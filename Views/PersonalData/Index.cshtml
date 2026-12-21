@@ -1,0 +1,61 @@
+@using OnlineStore.Controllers
+@model PersonalDataViewModel
+@{ ViewData["Title"] = L["Your data"].Value; }
+<div class="row justify-content-center"><div class="col-lg-8">
+<h1 class="h3 mb-3"><i class="bi bi-person-lock"></i> @L["Your data"]</h1>
+<p class="text-muted">@L["You are in control of the personal information the shop keeps about you. See our {0} for details.", Html.Raw($"<a href=\"/privacy\">{System.Net.WebUtility.HtmlEncode(L["Privacy Policy"].Value)}</a>")]</p>
+
+<div class="card shadow-sm mb-4 js-download-card">
+    <div class="card-header fw-semibold"><i class="bi bi-download"></i> @L["Download my data"]</div>
+    <div class="card-body">
+        <p>@L["You get one ZIP file with a copy of your data in a format other programs can read (my-data.json): your account, orders, addresses, messages you wrote, reviews, and more. Photos and voice messages you sent are included. Other people's messages and details are not."]</p>
+        @if (Model.HasPassword)
+        {
+            <form asp-action="Download" method="post" class="row g-2 align-items-end">
+                <div class="col-sm-7"><label class="form-label" for="dl-password">@L["Your password"]</label><input class="form-control" type="password" id="dl-password" name="password" autocomplete="current-password" required /></div>
+                <div class="col-sm-5 d-grid"><button class="btn btn-primary js-download"><i class="bi bi-download"></i> @L["Download my data"]</button></div>
+            </form>
+        }
+        else
+        {
+            <div class="alert alert-info mb-0 js-no-password">@L["Your account has no password (you log in with Google or Facebook). To confirm that it is you, first choose a password with \"Forgot password\", then come back here."] <a asp-controller="Account" asp-action="ForgotPassword">@L["Forgot password?"]</a></div>
+        }
+    </div>
+</div>
+
+<div class="card shadow-sm border-danger mb-4 js-delete-card">
+    <div class="card-header fw-semibold text-danger"><i class="bi bi-trash"></i> @L["Delete my account"]</div>
+    <div class="card-body">
+        <p class="mb-2">@L["What happens when you delete your account:"]</p>
+        <ul>
+            <li>@L["You are logged out and can never log in to it again."]</li>
+            <li>@L["Your name, e-mail, phone, addresses, map pins, bank details, ID photo, wishlist, saved addresses, points and the text of your messages and reviews are erased."]</li>
+            <li>@L["Orders, payments and payouts are kept without your name, because accounting rules require it. They show as \"Deleted user\"."]</li>
+            <li>@L["If you have a store, its products are removed from the shop."]</li>
+            <li><strong>@L["This cannot be undone."]</strong></li>
+        </ul>
+        @if (Model.Blockers.Count > 0)
+        {
+            <div class="alert alert-warning js-delete-blockers">
+                <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle"></i> @L["You cannot delete the account yet:"]</div>
+                <ul class="mb-0">@foreach (var b in Model.Blockers) { <li>@b</li> }</ul>
+            </div>
+        }
+        else if (!Model.HasPassword)
+        {
+            <div class="alert alert-info mb-0 js-no-password-delete">@L["Your account has no password (you log in with Google or Facebook). To confirm that it is you, first choose a password with \"Forgot password\", then come back here."] <a asp-controller="Account" asp-action="ForgotPassword">@L["Forgot password?"]</a></div>
+        }
+        else
+        {
+            <form asp-action="Delete" method="post" class="js-confirm" data-confirm="@L["Delete your account for good? This cannot be undone."]">
+                <div class="row g-3">
+                    <div class="col-sm-6"><label class="form-label" for="del-password">@L["Your password"]</label><input class="form-control" type="password" id="del-password" name="password" autocomplete="current-password" required /></div>
+                    <div class="col-sm-6"><label class="form-label" for="del-word">@L["Type {0} to confirm", PersonalDataController.ConfirmWord]</label><input class="form-control" id="del-word" name="confirmWord" autocomplete="off" required /></div>
+                </div>
+                <div class="form-check my-3"><input class="form-check-input" type="checkbox" id="understand" name="understand" value="true" required /><input type="hidden" name="understand" value="false" /><label class="form-check-label" for="understand">@L["I understand that this cannot be undone."]</label></div>
+                <button class="btn btn-danger js-delete-account"><i class="bi bi-trash"></i> @L["Delete my account for good"]</button>
+            </form>
+        }
+    </div>
+</div>
+</div></div>
