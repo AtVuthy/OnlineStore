@@ -80,9 +80,11 @@
         else { <div class="mb-3"></div> }
         <div class="mb-3 js-stock">
             @if (p.Stock == 0) { <span class="badge text-bg-secondary fs-6">@L["Out of stock"]</span> }
+            else if (p.IsPreOrder) { <span class="badge text-bg-primary fs-6 js-preorder-badge"><i class="bi bi-calendar-event"></i> @L["Pre-order"]</span> }
             else if (!hasOptions && p.Stock <= 5) { <span class="badge text-bg-warning fs-6">@L["Only {0} left", p.Stock]</span> }
             else { <span class="badge text-bg-success fs-6">@L["In stock"]</span> }
         </div>
+        @if (p.IsPreOrder) { <div class="alert alert-primary py-2 small js-preorder-note"><i class="bi bi-calendar-event"></i> @L["Pre-order: expected on {0}. You pay now and the store sends it from that day. You can cancel until it is shipped.", p.PreOrderReleaseDate!.Value.ToDate()]</div> }
         @if (!string.IsNullOrEmpty(p.Description)) { <p>@p.Description</p> }
 
         <div class="card card-body bg-light border-0 mt-3">
@@ -314,6 +316,40 @@
     <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
         @foreach (var r in Model.AlsoBought) { <div class="col js-also-bought-item" data-product="@r.ProductId"><partial name="_ProductCard" model="r" /></div> }
     </div>
+}
+@if (Model.Bundles.Count > 0)
+{
+    <section class="card shadow-sm my-4 js-bundles">
+        <div class="card-header fw-semibold"><i class="bi bi-box-seam"></i> @L["Buy together and save"]</div>
+        <ul class="list-group list-group-flush">
+        @foreach (var o in Model.Bundles)
+        {
+            <li class="list-group-item js-bundle">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="fw-semibold">@o.Bundle.Name</div>
+                        <div class="small">
+                            @foreach (var (part, k) in o.Parts.Select((x, k) => (x, k)))
+                            {
+                                if (k > 0) { <span class="text-muted"> + </span> }
+                                <a asp-action="Details" asp-route-id="@part.Product.ProductId" class="text-decoration-none">@(part.Quantity > 1 ? $"{part.Quantity} × " : "")@part.Product.ProductName</a>
+                            }
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <s class="text-muted small">@o.RegularPrice.Money()</s> <span class="fw-bold text-danger fs-5">@o.Bundle.Price.Money()</span>
+                        <div class="small text-success">@L["You save {0}", o.Savings.Money()]</div>
+                    </div>
+                    @if (User.IsInRole(Roles.Buyer))
+                    {
+                        <form asp-controller="Cart" asp-action="AddBundle" method="post"><input type="hidden" name="bundleId" value="@o.Bundle.BundleId" /><input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                            <button class="btn btn-warning btn-sm fw-semibold"><i class="bi bi-cart-plus"></i> @L["Add all to cart"]</button></form>
+                    }
+                </div>
+            </li>
+        }
+        </ul>
+    </section>
 }
 @if (Model.Related.Any())
 {

@@ -186,6 +186,7 @@ public class AccountDeletionTests
         r.Env.Db.SellerPayouts.Add(new SellerPayout { SellerId = Shop.TechHub, Amount = 40m, Status = PayoutStatus.Paid, BankName = "ABA", AccountName = "Chea Sophea", AccountNumber = "000123456" });
         r.Env.Db.DeliveryProfiles.Add(new DeliveryProfile { SellerId = Shop.TechHub });
         r.Env.Db.Coupons.Add(new Coupon { Code = "TECH5", SellerId = Shop.TechHub, Type = CouponType.Fixed, Value = 5m });
+        r.Env.Db.Bundles.Add(new Bundle { Name = "Kit", SellerId = Shop.TechHub, Price = 30m, Items = [new BundleItem { ProductId = r.Env.Charger }, new BundleItem { ProductId = r.Env.Backpack }] });
         r.Env.Db.Giveaways.Add(new Giveaway { SellerId = Shop.TechHub, Title = "Lucky draw", Status = GiveawayStatus.Approved, StartsAtUtc = DateTime.UtcNow, EndsAtUtc = DateTime.UtcNow.AddDays(3) });
         r.Env.Db.StoreFollows.Add(new StoreFollow { BuyerId = Shop.Buyer, SellerId = Shop.TechHub });
         r.Env.Db.SaveChanges();
@@ -204,6 +205,7 @@ public class AccountDeletionTests
         Assert.Equal(1, await db.Products.CountAsync(p => p.SellerId == Shop.Green && p.IsActive));      // another store: untouched
         Assert.Empty(db.DeliveryProfiles.Where(x => x.SellerId == Shop.TechHub));
         Assert.False((await db.Coupons.SingleAsync(c => c.Code == "TECH5")).IsActive);
+        Assert.False((await db.Bundles.SingleAsync()).IsActive);                                           // a closed store's bundle is no longer offered
         Assert.Equal(GiveawayStatus.Cancelled, (await db.Giveaways.SingleAsync()).Status);
         Assert.Empty(db.StoreFollows.Where(x => x.SellerId == Shop.TechHub));
     }
@@ -229,6 +231,29 @@ public class AccountDeletionTests
         var oi = await r.Env.Db.OrderItems.AsNoTracking().SingleAsync();
         Assert.Equal(PersonalDataService.DeletedName, oi.DriverName); Assert.Null(oi.DriverPhone);          // copied onto the buyer's order
         Assert.Equal(JobStatus.Delivered, (await r.Env.Db.DeliveryJobs.SingleAsync()).Status);              // the delivery record stays
+    }
+
+    [Fact]
+    public async Task Gift_cards_the_buyer_bought_lose_the_recipients_details_but_keep_their_money_records_and_are_in_the_download()
+    {
+        using var r = new Rig();
+        r.GiveTheBuyerAHistory();
+        r.Env.Db.GiftCardPurchases.Add(new GiftCardPurchase { BuyerId = Shop.Buyer, Amount = 30m, RecipientName = "Vanna", RecipientEmail = "vanna@mail.test", Message = "Happy birthday", TransferReference = "TRF-9" });
+        r.Env.Db.GiftCards.Add(new GiftCard { Code = "GC-AAAA-BBBB-CCCC-DDDD", InitialAmount = 30m, Balance = 30m, ExpiresAtUtc = DateTime.UtcNow.AddMonths(6), BuyerId = Shop.Buyer, RecipientName = "Vanna", RecipientEmail = "vanna@mail.test", Message = "Happy birthday" });
+        r.Env.Db.SaveChanges();
+
+        var (_, _, raw) = await ExportAsync(r, Shop.Buyer);
+        Assert.Contains("giftCardPurchases", raw);
+        Assert.Contains("vanna@mail.test", raw);
+
+        Assert.True((await r.Service.DeleteAsync(Shop.Buyer, "self")).Succeeded);
+        var db = r.Env.Db; db.ChangeTracker.Clear();
+        var card = await db.GiftCards.AsNoTracking().SingleAsync();
+        Assert.Equal(30m, card.Balance);                                  // the card and its money stay
+        Assert.Null(card.RecipientEmail); Assert.Null(card.RecipientName); Assert.Null(card.Message);
+        var purchase = await db.GiftCardPurchases.AsNoTracking().SingleAsync();
+        Assert.Equal(30m, purchase.Amount); Assert.Equal("TRF-9", purchase.TransferReference);
+        Assert.Null(purchase.RecipientEmail); Assert.Null(purchase.Message);
     }
 
     // ------------------------------------------------------------------ what blocks it

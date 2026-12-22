@@ -41,8 +41,18 @@ public class ProductSearchViewModel
     [BindNever] public ApplicationUser? Seller { get; set; }
 }
 
+/// <summary>A "buy together" offer that a buyer can add to the cart from a product page.</summary>
+public class BundleOffer
+{
+    public Bundle Bundle { get; set; } = null!;
+    public List<(Product Product, int Quantity)> Parts { get; set; } = [];
+    public decimal RegularPrice => Parts.Sum(p => p.Product.CurrentPrice * p.Quantity);
+    public decimal Savings => RegularPrice - Bundle.Price;
+}
+
 public class ProductDetailsViewModel
 {
+    public List<BundleOffer> Bundles { get; set; } = [];
     public Product Product { get; set; } = null!;
     public List<Product> Related { get; set; } = [];
     /// <summary>Products other buyers ordered together with this one.</summary>
@@ -68,7 +78,11 @@ public class ProductDetailsViewModel
     public List<ProductQuestion> MyOpenQuestions { get; set; } = [];
 }
 
-public record CartLine(CartItem Item, string? Problem, bool PriceChanged);
+public record CartLine(CartItem Item, string? Problem, bool PriceChanged)
+{
+    /// <summary>What a "buy together" bundle takes off this line.</summary>
+    public decimal BundleDiscount { get; init; }
+}
 
 /// <summary>A coupon in the cart: SellerId = the store it belongs to (null = marketplace coupon).</summary>
 public record CartCouponRow(string? SellerId, string? StoreName, string Code, decimal Amount, string? Error);
@@ -85,7 +99,10 @@ public class CartViewModel
     /// <summary>All coupon discounts (store coupons + marketplace coupon).</summary>
     public decimal Discount { get; set; }
     public List<CartCouponRow> Coupons { get; set; } = [];
-    public decimal Total => Subtotal - Discount + DeliveryFee;
+    /// <summary>"Buy together" bundles that apply to this cart (the seller gives this discount).</summary>
+    public List<OnlineStore.Services.AppliedBundle> Bundles { get; set; } = [];
+    public decimal BundleDiscount => Bundles.Sum(b => b.Amount);
+    public decimal Total => Subtotal - Discount - BundleDiscount + DeliveryFee;
     public bool CanCheckout => Lines.Count > 0 && Lines.All(l => l.Problem is null);
     public int ItemCount => Lines.Sum(l => l.Item.Quantity);
 }
@@ -103,6 +120,10 @@ public class CheckoutViewModel
 
     [Required(ErrorMessage = "Please choose your province or city."), StringLength(50), Display(Name = "Province / City")]
     public string? Province { get; set; }
+
+    /// <summary>A gift card code that pays part or all of the order.</summary>
+    [StringLength(40), Display(Name = "Gift card code (optional)")]
+    public string? GiftCardCode { get; set; }
 
     [StringLength(500), Display(Name = "Delivery Notes (optional)")]
     public string? Notes { get; set; }

@@ -27,6 +27,14 @@ public class CartController(ICartService cart, UserManager<ApplicationUser> user
     }
 
     [HttpPost]
+    public async Task<IActionResult> AddBundle(int bundleId, string? returnUrl = null)
+    {
+        var result = await cart.AddBundleAsync(UserId, bundleId);
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded ? L["The bundle was added to your cart."].Value : result.Error ?? "";
+        return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
     public async Task<IActionResult> Update(int id, int quantity)
     {
         var result = await cart.UpdateAsync(UserId, id, quantity);

@@ -34,7 +34,7 @@
                     <td>@L[p.Category?.CategoryName ?? ""]</td>
                     <td class="text-end">@p.Price.Money()
                         @if (p.OnSale) { <div class="small text-danger js-on-sale">@L["Sale {0} until {1}", p.SalePrice!.Value.Money(), p.SaleEndsAtUtc!.Value.ToLocalTime().AddDays(-1).ToDate()]</div> }</td>
-                    <td class="text-center"><span class="badge @(p.Stock == 0 ? "text-bg-danger" : p.Stock <= 5 ? "text-bg-warning" : "text-bg-light border")">@p.Stock</span>
+                    <td class="text-center"><span class="badge @(p.Stock == 0 ? "text-bg-danger" : p.Stock <= 5 ? "text-bg-warning" : "text-bg-light border")">@p.Stock</span>@if (p.IsPreOrder) { <div class="small text-primary">@L["Pre-order"] · @p.PreOrderReleaseDate!.Value.ToDate()</div> }
                         @if (waiting.TryGetValue(p.ProductId, out var w)) { <div class="small text-primary js-waiting" title="@L["Buyers waiting for this product to be back in stock"]"><i class="bi bi-bell"></i> @L["{0} waiting", w]</div> }</td>
                     <td>@if (p.Approval == ProductApproval.Pending) { <span class="badge text-bg-warning js-approval-pending">@L["Waiting for approval"]</span> }
                         else if (p.Approval == ProductApproval.Rejected) { <span class="badge text-bg-danger js-approval-rejected">@L["Not approved"]</span> <div class="small text-muted">@p.ApprovalNote</div> <a class="small" asp-action="Edit" asp-route-id="@p.ProductId">@L["Fix and send again"]</a> }

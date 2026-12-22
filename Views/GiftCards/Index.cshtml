@@ -1,0 +1,89 @@
+@model OnlineStore.Controllers.GiftCardsPageModel
+@{ ViewData["Title"] = L["Gift cards"].Value; var s = Model.Store; }
+<h1 class="h3 mb-2"><i class="bi bi-gift"></i> @L["Gift cards"]</h1>
+<p class="text-muted">@L["A gift card pays for any order in any store. What you don't use stays on the card, and it is valid for {0} months.", GiftCard.DefaultMonths]</p>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm js-giftcard-buy">
+            <div class="card-header fw-semibold">@L["Buy a gift card"]</div>
+            <form asp-action="Buy" method="post" class="card-body">
+                <div class="mb-3">
+                    <label class="form-label" for="amount">@L["Amount ($)"] <span class="text-muted small">(@GiftCard.MinAmount.Money() – @GiftCard.MaxAmount.Money())</span></label>
+                    <input class="form-control" id="amount" name="amount" type="number" step="0.01" min="@GiftCard.MinAmount" max="@GiftCard.MaxAmount" value="25" required />
+                    <div class="mt-1 d-flex gap-1 flex-wrap">
+                        @foreach (var v in new[] { 10, 25, 50, 100 })
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('amount').value = @v">@(((decimal)v).Money())</button>
+                        }
+                    </div>
+                </div>
+                <div class="mb-2 small fw-semibold">@L["Send it to someone else (optional)"]</div>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6"><input class="form-control" name="recipientName" maxlength="100" placeholder="@L["Their name"]" /></div>
+                    <div class="col-md-6"><input class="form-control" name="recipientEmail" type="email" maxlength="256" placeholder="@L["Their e-mail"]" /></div>
+                    <div class="col-12"><input class="form-control" name="message" maxlength="300" placeholder="@L["A message (optional)"]" /></div>
+                    <div class="col-12 form-text">@L["Without an e-mail address, the card is sent to you."]</div>
+                </div>
+                <div class="border rounded p-3 bg-light mb-3 small">
+                    <strong>@L["Pay by bank transfer"]</strong><br />
+                    @if (!string.IsNullOrWhiteSpace(s.BankName)) { <span><strong>@s.BankName</strong> &middot; @s.BankAccountName &middot; <span class="font-monospace">@s.BankAccountNumber</span></span> }
+                    <div class="mt-2"><label class="form-label small mb-1" for="transferReference">@L["Reference number of your transfer"]</label>
+                    <input class="form-control" id="transferReference" name="transferReference" maxlength="100" required placeholder="@L["e.g. transaction ID from your banking app"]" /></div>
+                    <div class="form-text">@L["Our team checks the transfer and then sends the gift card by e-mail."]</div>
+                </div>
+                <button class="btn btn-warning fw-semibold">@L["Buy gift card"]</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm mb-4 js-giftcard-box" data-check-url="@Url.Action("Check")" data-total="0" data-t-balance="@L["Balance"]" data-t-valid="@L["valid until"]" data-t-error="@L["Could not check the card. Please try again."]">
+            <div class="card-header fw-semibold">@L["Check a gift card"]</div>
+            <div class="card-body">
+                <div class="input-group">
+                    <input class="form-control font-monospace text-uppercase js-giftcard-code" placeholder="GC-XXXX-XXXX-XXXX-XXXX" autocomplete="off" />
+                    <button type="button" class="btn btn-outline-secondary js-giftcard-check">@L["Check"]</button>
+                </div>
+                <div class="small mt-2 js-giftcard-result" role="status"></div>
+                <div class="form-text">@L["Enter the code at checkout to use it."]</div>
+            </div>
+        </div>
+
+        @if (Model.MyCards.Count > 0)
+        {
+            <div class="card shadow-sm mb-4 js-my-cards">
+                <div class="card-header fw-semibold">@L["Gift cards you bought"]</div>
+                <ul class="list-group list-group-flush">
+                @foreach (var c in Model.MyCards)
+                {
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between"><span class="font-monospace">@c.Code</span><span class="fw-semibold">@c.Balance.Money() <span class="text-muted small">/ @c.InitialAmount.Money()</span></span></div>
+                        <div class="small text-muted">@(c.RecipientEmail is null ? L["For you"].Value : L["For {0}", c.RecipientName ?? c.RecipientEmail].Value) &middot;
+                            @if (c.Status == GiftCardStatus.Voided) { <span class="text-danger">@L["Voided"]</span> }
+                            else if (c.IsExpired) { <span class="text-danger">@L["Expired {0}", c.ExpiresAtUtc.ToLocalTime().ToDate()]</span> }
+                            else { <span>@L["Valid until {0}", c.ExpiresAtUtc.ToLocalTime().ToDate()]</span> }</div>
+                    </li>
+                }
+                </ul>
+            </div>
+        }
+
+        @if (Model.Purchases.Count > 0)
+        {
+            <div class="card shadow-sm js-my-purchases">
+                <div class="card-header fw-semibold">@L["Your purchases"]</div>
+                <ul class="list-group list-group-flush">
+                @foreach (var p in Model.Purchases)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-start">
+                        <div><div>@p.Amount.Money() <span class="small text-muted">@p.CreatedAtUtc.ToLocalTime().ToDate()</span></div>
+                            @if (p.Status == GiftCardPurchaseStatus.Declined) { <div class="small text-danger">@p.Note</div> }</div>
+                        <span class="badge @(p.Status == GiftCardPurchaseStatus.Paid ? "text-bg-success" : p.Status == GiftCardPurchaseStatus.Declined ? "text-bg-secondary" : "text-bg-info")">@(p.Status == GiftCardPurchaseStatus.Paid ? L["Sent"] : p.Status == GiftCardPurchaseStatus.Declined ? L["Not accepted"] : L["Waiting for the transfer check"])</span>
+                    </li>
+                }
+                </ul>
+            </div>
+        }
+    </div>
+</div>
+@section Scripts { <script src="~/js/giftcards.js" asp-append-version="true"></script> }

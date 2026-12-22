@@ -93,6 +93,7 @@ public class ReturnService(ApplicationDbContext db, INotifier notifier, IReturnP
 
     private Task<ReturnRequest?> Load(int id) => db.ReturnRequests
         .Include(r => r.OrderItem).ThenInclude(i => i!.Order).ThenInclude(o => o!.Payment)
+        .Include(r => r.OrderItem).ThenInclude(i => i!.Order).ThenInclude(o => o!.GiftCard)
         .Include(r => r.OrderItem).ThenInclude(i => i!.Returns)
         .Include(r => r.OrderItem).ThenInclude(i => i!.Product)
         .Include(r => r.OrderItem).ThenInclude(i => i!.Variant)
@@ -187,12 +188,8 @@ public class ReturnService(ApplicationDbContext db, INotifier notifier, IReturnP
         item.SellerEarning -= r.SellerDeduction;
         item.CommissionAmount -= r.CommissionReturned;
 
-        var payment = item.Order!.Payment;
-        if (payment is not null)
-        {
-            if (payment.Status is PaymentStatus.Paid) payment.RefundDue += r.RefundAmount;
-            else payment.Amount = Math.Max(0, payment.Amount - r.RefundAmount);   // not paid yet: the buyer simply owes less
-        }
+        // Paid: the gift card gets its part back first, the rest is refunded. Not paid yet: the buyer simply owes less.
+        item.Order!.ApplyReduction(r.RefundAmount, r.ReturnNumber);
         if (restock && !r.KeepItem)
         {
             if (item.Variant is not null) item.Variant.Stock += r.Quantity;

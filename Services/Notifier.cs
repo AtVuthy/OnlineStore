@@ -24,6 +24,9 @@ public interface INotifier
     Task ItemCancelledAsync(int orderItemId);
     Task SellerStatusChangedAsync(string sellerId);
     Task PayoutProcessedAsync(int payoutId);
+    /// <summary>A gift card was made: the code goes to the person it is for (or the buyer).</summary>
+    Task GiftCardIssuedAsync(int giftCardId);
+    Task GiftCardPurchaseDeclinedAsync(int purchaseId);
     Task NewReviewAsync(int reviewId);
     Task SellerDiscountAsync(int orderId, string sellerId);
     Task DriverStatusChangedAsync(string driverId);
@@ -232,6 +235,39 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
                 .Line($"{L["Reference"]}: {p.Note}").Button(L["View your earnings"], "/Seller/Earnings")
             : Start(L["Payout request rejected"], L["Hi {0},", p.Seller!.FullName], L["Your payout request of {0} was rejected.", p.Amount.Money()])
                 .Line($"{L["Reason"]}: {p.Note}").Line(L["The amount is available again in your balance."]).Button(L["View your earnings"], "/Seller/Earnings"));
+    }
+
+    public async Task GiftCardIssuedAsync(int giftCardId)
+    {
+        var c = await db.GiftCards.AsNoTracking().FirstOrDefaultAsync(x => x.GiftCardId == giftCardId);
+        if (c is null) return;
+        var buyer = c.BuyerId is null ? null : await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == c.BuyerId);
+        // To the person it is for; a card the buyer keeps for themselves (no e-mail given) goes to the buyer.
+        var to = c.RecipientEmail is not null ? new ApplicationUser { Email = c.RecipientEmail, FullName = c.RecipientName ?? c.RecipientEmail } : buyer;
+        Send(to, () =>
+        {
+            var m = Start(L["Your gift card: {0}", c.InitialAmount.Money()], L["Hi {0},", to!.FullName],
+                buyer is not null && c.RecipientEmail is not null
+                    ? L["{0} sent you a gift card for {1}.", buyer.FullName, store.Value.StoreName]
+                    : L["Here is your gift card for {0}.", store.Value.StoreName]);
+            if (!string.IsNullOrWhiteSpace(c.Message)) m.Quote(c.Message);
+            m.Raw($"<p style=\"margin:12px 0;padding:14px;text-align:center;font-size:20px;letter-spacing:1px;background:#f1f8e9;border-radius:8px\"><strong>{WebUtility.HtmlEncode(c.Code)}</strong><br><span style=\"font-size:14px\">{c.InitialAmount.Money()}</span></p>", $"{L["Gift card code"]}: {c.Code} ({c.InitialAmount.Money()})");
+            m.Line(L["Enter the code at checkout to pay for any order in any store. What you don't use stays on the card. Valid until {0}.", c.ExpiresAtUtc.ToLocalTime().ToDate()]);
+            return m.Button(L["Start shopping"], "/");
+        }, emailOnly: true);
+        // The buyer also gets the code when the card was sent to someone else, so they can pass it on if the e-mail is lost.
+        if (buyer is not null && c.RecipientEmail is not null)
+            Send(buyer, () => Start(L["Your gift card was sent"], L["Hi {0},", buyer.FullName],
+                    L["Your gift card of {0} was sent to {1}.", c.InitialAmount.Money(), c.RecipientEmail]).Line($"{L["Gift card code"]}: {c.Code}"), emailOnly: true);
+    }
+
+    public async Task GiftCardPurchaseDeclinedAsync(int purchaseId)
+    {
+        var p = await db.GiftCardPurchases.AsNoTracking().Include(x => x.Buyer).FirstOrDefaultAsync(x => x.GiftCardPurchaseId == purchaseId);
+        if (p is null) return;
+        Send(p.Buyer, () => Start(L["Your gift card purchase was not accepted"], L["Hi {0},", p.Buyer!.FullName],
+            L["We could not accept your gift card purchase of {0} (transfer {1}).", p.Amount.Money(), p.TransferReference])
+            .Line($"{L["Reason"]}: {p.Note}").Button(L["Gift cards"], "/GiftCards"));
     }
 
     public async Task NewReviewAsync(int reviewId)
@@ -794,6 +830,11 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
             foreach (var (store, fee) in perStore) rows.Add(($"{L["Delivery"]} · {System.Net.WebUtility.HtmlEncode(store)}{where}", fee == 0 ? L["Free"] : fee.Money()));
         else rows.Add((L["Delivery"] + where, o.DeliveryFee == 0 ? L["Free"] : o.DeliveryFee.Money()));
         rows.Add(($"<strong>{L["Total"]}</strong>", $"<strong>{o.TotalAmount.Money()}</strong>"));
+        if (o.GiftCardAmount > 0)
+        {
+            rows.Add((L["Paid with gift card"], "−" + o.GiftCardOutstanding.Money()));
+            rows.Add((L["Left to pay"], o.CashDue.Money()));
+        }
         b.Raw("<table style=\"width:100%;font-size:14px\">" + string.Concat(rows.Select(r => $"<tr><td>{r.Item1}</td><td style=\"text-align:right\">{r.Item2}</td></tr>")) + "</table>",
             $"{L["Total"]}: {o.TotalAmount.Money()}");
     }

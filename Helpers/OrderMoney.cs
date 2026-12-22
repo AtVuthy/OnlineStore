@@ -21,10 +21,13 @@ public static class OrderMoney
         var points = live.Sum(i => i.PointsDiscount);
         foreach (var c in o.Coupons.OrderBy(c => c.SellerId is null ? 1 : 0))
         {
-            var amount = c.SellerId is null ? live.Sum(i => i.PlatformDiscount) - points : live.Where(i => i.SellerId == c.SellerId).Sum(i => i.StoreDiscount);
+            var amount = c.SellerId is null ? live.Sum(i => i.PlatformDiscount) - points : live.Where(i => i.SellerId == c.SellerId).Sum(i => i.StoreDiscount - i.BundleDiscount);
             if (amount > 0) rows.Add(new DiscountRow(c.SellerId is null ? "marketplace" : "store", c.Code, Store(c.SellerId), null, amount));
         }
         if (points > 0) rows.Add(new DiscountRow("points", null, null, null, points));
+        // "Buy together" bundles: the seller's discount, inside the store discount of the lines.
+        foreach (var g in live.Where(i => i.BundleDiscount > 0).GroupBy(i => (i.SellerId, Name: i.BundleName ?? "")))
+            rows.Add(new DiscountRow("bundle", g.Key.Name, Store(g.Key.SellerId), null, g.Sum(i => i.BundleDiscount)));
         foreach (var d in o.SellerDiscounts)
         {
             var amount = live.Where(i => i.SellerId == d.SellerId).Sum(i => i.ManualDiscount);
@@ -39,6 +42,7 @@ public static class OrderMoney
     public static string Label(DiscountRow d, IStringLocalizer L) => d.Kind switch
     {
         "points" => L["Loyalty points"],
+        "bundle" => L["Bundle {0}", d.Code ?? ""],
         "marketplace" => L["Coupon {0}", d.Code ?? ""],
         "store" => L["{0} coupon {1}", d.Store ?? "", d.Code ?? ""],
         "seller" => L["Discount from {0}", d.Store ?? ""],

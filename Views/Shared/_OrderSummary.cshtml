@@ -18,6 +18,8 @@
                     {
                         <tr class="@(i.FulfilmentStatus == FulfilmentStatus.Cancelled ? "text-decoration-line-through text-muted" : "")">
                             <td>@i.ProductName
+                                @if (i.IsWaitingForRelease && i.FulfilmentStatus == FulfilmentStatus.Pending) { <div class="small text-primary js-preorder-note"><i class="bi bi-calendar-event"></i> @L["Pre-order: ships from {0}", i.ShipFrom!.Value.ToDate()]</div> }
+                                @if (i.BundleDiscount > 0) { <div class="small text-success js-bundle-note"><i class="bi bi-box-seam"></i> @L["Bundle {0}", i.BundleName ?? ""] &middot; &minus;@i.BundleDiscount.Money()</div> }
                                 <partial name="_ShipmentInfo" model="i" />
                             </td>
                             @if (showSeller) { <td class="small">@i.Seller?.StoreName</td> }
@@ -55,6 +57,11 @@
                     }
                 </li>
                 <li class="list-group-item d-flex justify-content-between fw-bold fs-5"><span>@L["Total"]</span><span class="text-end">@Model.TotalAmount.Money()<riel usd="@Model.TotalAmount" class="small fw-normal d-block" /></span></li>
+                @if (Model.GiftCardAmount > 0)
+                {
+                    <li class="list-group-item d-flex justify-content-between text-success js-giftcard-row"><span><i class="bi bi-gift"></i> @L["Paid with gift card"]</span><span>&minus;@Model.GiftCardOutstanding.Money()</span></li>
+                    <li class="list-group-item d-flex justify-content-between fw-semibold"><span>@L["Left to pay"]</span><span>@Model.CashDue.Money()</span></li>
+                }
             </ul>
         </div>
     </div>

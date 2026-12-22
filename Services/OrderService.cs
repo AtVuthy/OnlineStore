@@ -66,10 +66,13 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
             var lines = cart.Items.OrderBy(i => i.CartItemId).ToList();
             var subtotal = lines.Sum(i => i.UnitPrice * i.Quantity);
 
+            // "Buy together" bundles: a discount the seller gives, spread over the lines of the set.
+            var bundle = await BundleMath.QuoteAsync(db, lines.Select(i => new BundleLine(i.ProductVariantId is null ? i.ProductId : 0, i.UnitPrice, i.Quantity)).ToList());
+
             // Delivery: each seller ships separately and charges its own fee for the buyer's province.
             if (!Provinces.IsValid(input.Province)) return ServiceResult<Order>.Fail(L["Please choose your province or city."]);
             var deliveries = await delivery.QuoteAsync(input.Province, lines.GroupBy(i => i.Product!.SellerId)
-                .Select(g => (g.Key, g.First().Product!.Seller?.StoreName, g.Sum(i => i.UnitPrice * i.Quantity))));
+                .Select(g => (g.Key, g.First().Product!.Seller?.StoreName, g.Sum(i => i.UnitPrice * i.Quantity - bundle.PerLine[lines.IndexOf(i)]))));
             if (deliveries.FirstOrDefault(d => d.NoDelivery) is { } no)
                 return ServiceResult<Order>.Fail(L["{0} does not deliver to {1}.", no.StoreName ?? "", L[input.Province!]]);
             var deliveryFee = deliveries.Sum(d => d.Fee);
@@ -79,14 +82,14 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
             if (cart.Coupons.Count > 0)
             {
                 quote = await coupons.QuoteAllAsync(buyerId, cart.Coupons.Select(c => (c.SellerId, c.Code)).ToList(),
-                    lines.Select(i => new CouponLine(i.ProductId, i.Product!.SellerId, i.UnitPrice * i.Quantity)).ToList());
+                    lines.Select((i, k) => new CouponLine(i.ProductId, i.Product!.SellerId, i.UnitPrice * i.Quantity - bundle.PerLine[k])).ToList());
                 if (quote.Errors.Count > 0)
                 {
                     var (code, error) = quote.Errors.First().Value;
                     return ServiceResult<Order>.Fail(L["Coupon {0}: {1} Please remove it from your cart or try again.", code, error]);
                 }
             }
-            var discount = quote?.Total ?? 0;
+            var discount = (quote?.Total ?? 0) + bundle.Total;
 
             // Loyalty points: a marketplace-paid discount on the items, spread over the lines. The balance is read inside
             // this serializable transaction, so the same points can't be spent twice by two checkouts at once.
@@ -98,11 +101,24 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
                 pointsPlan = await loyalty.PlanAsync(await loyalty.BalanceAsync(buyerId), subtotal - discount);
                 if (pointsPlan.Points > 0)
                 {
-                    var bases = lines.Select((i, k) => i.UnitPrice * i.Quantity - (quote?.Platform[k] ?? 0) - (quote?.Store[k] ?? 0)).ToList();
+                    var bases = lines.Select((i, k) => i.UnitPrice * i.Quantity - (quote?.Platform[k] ?? 0) - (quote?.Store[k] ?? 0) - bundle.PerLine[k]).ToList();
                     pointsDollars = LoyaltyService.Spread(pointsPlan.Dollars, bases);
                     pointsPerLine = LoyaltyService.Spread(pointsPlan.Points, bases);
                     discount += pointsPlan.Dollars;
                 }
+            }
+
+            // A gift card pays first (the marketplace funds it, so the stores are paid in full); the rest is paid the usual way.
+            // It is read inside this serializable transaction and carries a concurrency token, so a balance can't be spent twice.
+            var total = subtotal - discount + deliveryFee;
+            GiftCard? giftCard = null;
+            var giftAmount = 0m;
+            if (!string.IsNullOrWhiteSpace(input.GiftCardCode))
+            {
+                var (found, giftError) = await GiftCardCodes.FindUsableAsync(db, input.GiftCardCode, L);
+                if (found is null) return ServiceResult<Order>.Fail(giftError!);
+                giftCard = found;
+                giftAmount = Math.Min(found.Balance, total);
             }
 
             // Commission is frozen per line when the order is placed.
@@ -123,7 +139,9 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
                 Subtotal = subtotal,
                 DeliveryFee = deliveryFee,
                 DiscountAmount = discount,
-                TotalAmount = subtotal - discount + deliveryFee,
+                TotalAmount = total,
+                GiftCard = giftCard,
+                GiftCardAmount = giftAmount,
                 Coupons = quote?.Applied.Select(a => new OrderCoupon { CouponId = a.Coupon.CouponId, Code = a.Coupon.Code, SellerId = a.Box, Amount = a.Amount }).ToList() ?? [],
                 Items = lines.Select((i, k) =>
                 {
@@ -135,9 +153,12 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
                         VariantName = i.Variant?.Name,
                         SellerId = i.Product!.SellerId,
                         Quantity = i.Quantity,
-                        UnitPrice = i.UnitPrice
+                        UnitPrice = i.UnitPrice,
+                        ShipFrom = i.Product!.IsPreOrder ? i.Product.PreOrderReleaseDate : null   // a pre-order: the seller may not ship before this day
                     };
-                    line.ApplyMoney((quote?.Platform[k] ?? 0) + pointsDollars[k], quote?.Store[k] ?? 0, rates.GetValueOrDefault(line.SellerId, settings.CommissionPercent));
+                    line.ApplyMoney((quote?.Platform[k] ?? 0) + pointsDollars[k], (quote?.Store[k] ?? 0) + bundle.PerLine[k], rates.GetValueOrDefault(line.SellerId, settings.CommissionPercent));
+                    line.BundleDiscount = bundle.PerLine[k];
+                    line.BundleName = bundle.PerLine[k] > 0 ? bundle.NameOfLine[k] : null;
                     line.PointsUsed = pointsPerLine[k];
                     line.PointsDiscount = pointsDollars[k];
                     return line;
@@ -147,10 +168,24 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
                 Payment = new Payment
                 {
                     PaymentMethod = input.PaymentMethod,
-                    Amount = subtotal - discount + deliveryFee,
+                    Amount = total - giftAmount,
                     ProviderReference = input.PaymentMethod == PaymentMethod.BankTransfer ? input.TransferReference?.Trim() : null
                 }
             };
+            if (giftCard is not null)
+            {
+                giftCard.Balance -= giftAmount;
+                giftCard.Entries.Add(new GiftCardEntry { Kind = GiftCardEntryKind.Used, Amount = -giftAmount, BalanceAfter = giftCard.Balance, Order = order, Note = order.OrderNumber });
+                if (order.Payment!.Amount == 0)
+                {
+                    // The gift card paid everything: nothing is left to collect.
+                    order.Payment.PaymentMethod = PaymentMethod.GiftCard;
+                    order.Payment.ProviderReference = null;
+                    order.Payment.Status = PaymentStatus.Paid;
+                    order.Payment.PaidAtUtc = DateTime.UtcNow;
+                    order.Payment.ConfirmedBy = "Gift card";
+                }
+            }
 
             foreach (var d in deliveries)
                 DeliveryService.Allocate(order.Items.Where(i => i.SellerId == d.SellerId).ToList(), d.Fee);
@@ -172,6 +207,10 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
             await tx.CommitAsync();
             await notifier.OrderPlacedAsync(order.OrderId);
             return ServiceResult<Order>.Ok(order);
+        }
+        catch (DbUpdateConcurrencyException ex) when (ex.Entries.Any(e => e.Entity is GiftCard))
+        {
+            return ServiceResult<Order>.Fail(L["This gift card was just used somewhere else. Please check its balance and try again."]);
         }
         catch (Exception ex) when (ex is DbUpdateException or Microsoft.Data.SqlClient.SqlException)
         {
@@ -237,6 +276,8 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
         if (InActiveJob(item)) return ServiceResult.Fail(L["This item is with a marketplace driver. Cancel the driver request first, or let the driver deliver it."]);
         if (item.Order!.Payment is { IsOnline: true, Status: not PaymentStatus.Paid })
             return ServiceResult.Fail(L["This order is waiting for the buyer's online payment. Ship it once it is paid."]);
+        if (item.IsWaitingForRelease)
+            return ServiceResult.Fail(L["\"{0}\" is a pre-order. You can ship it from {1}.", item.ProductName, item.ShipFrom!.Value.ToDate()]);
 
         // Delivery company: required once the admin has set up couriers.
         Courier? courier = null;
@@ -322,12 +363,8 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
         order.TotalAmount = order.Subtotal - order.DiscountAmount + order.DeliveryFee;
         if (order.Payment is not null)
         {
-            if (paid) order.Payment.RefundDue += oldTotal - order.TotalAmount;
-            else if (order.Payment.Status == PaymentStatus.Pending)
-            {
-                order.Payment.Amount = order.TotalAmount;
-                ExpirePendingAttempts(order, "The order total changed");
-            }
+            order.ApplyReduction(oldTotal - order.TotalAmount, item.ProductName);
+            if (!paid && order.Payment.Status == PaymentStatus.Pending) ExpirePendingAttempts(order, "The order total changed");
         }
         Recalculate(order);
         return await SaveAndNotify(() => order.Status == OrderStatus.Cancelled ? notifier.OrderCancelledAsync(order.OrderId) : notifier.ItemCancelledAsync(item.OrderItemId));
@@ -384,9 +421,14 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
             if (order.Payment.Status == PaymentStatus.Paid)
             {
                 order.Payment.Status = PaymentStatus.Refunded;
-                order.Payment.RefundDue += order.TotalAmount; // what is still held for this order
+                // What is still held for this order: the gift card gets its part back, the rest is refunded.
+                order.Payment.RefundDue += order.TotalAmount - order.ReturnToGiftCard(order.TotalAmount, "Order " + order.OrderNumber + " cancelled");
             }
-            else order.Payment.Status = PaymentStatus.Cancelled;
+            else
+            {
+                order.Payment.Status = PaymentStatus.Cancelled;
+                order.ReturnToGiftCard(order.GiftCardOutstanding, "Order " + order.OrderNumber + " cancelled");
+            }
         }
         ExpirePendingAttempts(order, "The order was cancelled");
         foreach (var job in order.Jobs.Where(j => j.IsActive))
@@ -425,14 +467,14 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
     }
 
     private Task<Order?> LoadAsync(System.Linq.Expressions.Expression<Func<Order, bool>> predicate) =>
-        db.Orders.Include(o => o.Items).ThenInclude(i => i.Product).Include(o => o.Items).ThenInclude(i => i.Variant).Include(o => o.Payment).Include(o => o.Transactions).Include(o => o.SellerDiscounts).Include(o => o.Jobs).FirstOrDefaultAsync(predicate);
+        db.Orders.Include(o => o.Items).ThenInclude(i => i.Product).Include(o => o.Items).ThenInclude(i => i.Variant).Include(o => o.Payment).Include(o => o.GiftCard).Include(o => o.Transactions).Include(o => o.SellerDiscounts).Include(o => o.Jobs).FirstOrDefaultAsync(predicate);
 
     private async Task<OrderItem?> LoadItemAsync(int orderItemId, string sellerId)
     {
         var item = await db.OrderItems.Include(i => i.Product).FirstOrDefaultAsync(i => i.OrderItemId == orderItemId && i.SellerId == sellerId);
         if (item is null) return null;
         // Load the whole order so its status can be recalculated from every line.
-        await db.Orders.Include(o => o.Items).ThenInclude(i => i.Product).Include(o => o.Items).ThenInclude(i => i.Variant).Include(o => o.Payment).Include(o => o.Transactions).Include(o => o.SellerDiscounts).Include(o => o.Jobs)
+        await db.Orders.Include(o => o.Items).ThenInclude(i => i.Product).Include(o => o.Items).ThenInclude(i => i.Variant).Include(o => o.Payment).Include(o => o.GiftCard).Include(o => o.Transactions).Include(o => o.SellerDiscounts).Include(o => o.Jobs)
             .FirstAsync(o => o.OrderId == item.OrderId);
         if (item.Order!.Status == OrderStatus.Cancelled) return null;
         return item;
@@ -501,12 +543,8 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
         var live = order.Items.Where(i => i.FulfilmentStatus != FulfilmentStatus.Cancelled).ToList();
         order.DiscountAmount = live.Sum(i => i.DiscountAmount);
         order.TotalAmount = order.Subtotal - order.DiscountAmount + order.DeliveryFee;
-        if (paid) order.Payment.RefundDue += oldTotal - order.TotalAmount;
-        else if (order.Payment.Status == PaymentStatus.Pending)
-        {
-            order.Payment.Amount = order.TotalAmount;          // cash on delivery: the buyer pays less
-            ExpirePendingAttempts(order, "The order total changed");
-        }
+        order.ApplyReduction(oldTotal - order.TotalAmount, "Seller discount");
+        if (!paid && order.Payment.Status == PaymentStatus.Pending) ExpirePendingAttempts(order, "The order total changed");   // cash on delivery: the buyer pays less
         logger.LogInformation("Seller {Seller} set a discount of {Amount} on order {Order}: {Reason}", sellerId, given, order.OrderNumber, reason);
         return await SaveAndNotify(() => notifier.SellerDiscountAsync(order.OrderId, sellerId));
     }

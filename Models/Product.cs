@@ -77,6 +77,15 @@ public class Product
 
     public int RatingCount { get; set; }
 
+    /// <summary>
+    /// Pre-order: the day the product is expected (null = not a pre-order). Until that day buyers can order it even though it is not in stock yet;
+    /// <see cref="Stock"/> is then the number of pre-orders the seller accepts. After the day it is an ordinary product.
+    /// </summary>
+    public DateOnly? PreOrderReleaseDate { get; set; }
+
+    [NotMapped]
+    public bool IsPreOrder => PreOrderReleaseDate is { } d && d > DateOnly.FromDateTime(DateTime.Now);
+
     /// <summary>Seller can hide a listing; admin can also deactivate it.</summary>
     [Display(Name = "Listed")]
     public bool IsActive { get; set; } = true;

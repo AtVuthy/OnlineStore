@@ -33,7 +33,7 @@ public static class StructuredData
             ["url"] = ProductUrl(baseUrl, p.ProductId),
             ["price"] = price.ToString("0.00", CultureInfo.InvariantCulture),
             ["priceCurrency"] = "USD",
-            ["availability"] = p.Stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            ["availability"] = p.Stock <= 0 ? "https://schema.org/OutOfStock" : p.IsPreOrder ? "https://schema.org/PreOrder" : "https://schema.org/InStock",
             ["itemCondition"] = "https://schema.org/NewCondition"
         };
         if (p.OnSale && p.SaleEndsAtUtc is { } ends) offer["priceValidUntil"] = ends.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

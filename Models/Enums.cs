@@ -25,7 +25,9 @@ public enum PaymentMethod
     [Display(Name = "Cash on Delivery")] CashOnDelivery,
     [Display(Name = "Bank Transfer")] BankTransfer,
     [Display(Name = "Credit / Debit Card")] Card,
-    [Display(Name = "KHQR")] Khqr
+    [Display(Name = "KHQR")] Khqr,
+    /// <summary>An order that a gift card paid in full (never chosen by the buyer).</summary>
+    [Display(Name = "Gift card")] GiftCard
 }
 
 /// <summary>One attempt to pay an order online (card or KHQR) through a payment gateway.</summary>

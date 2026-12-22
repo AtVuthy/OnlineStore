@@ -52,6 +52,8 @@ public class JobService(ApplicationDbContext db, IOptions<StoreSettings> options
             return ServiceResult<DeliveryJob>.Fail(L["A driver has already been requested for this order."]);
         var items = order.Items.Where(i => i.SellerId == sellerId && i.FulfilmentStatus == FulfilmentStatus.Pending).ToList();
         if (items.Count == 0) return ServiceResult<DeliveryJob>.Fail(L["There is nothing left to send in this order."]);
+        if (items.FirstOrDefault(i => i.IsWaitingForRelease) is { } early)
+            return ServiceResult<DeliveryJob>.Fail(L["\"{0}\" is a pre-order. Ask for a driver from {1}.", early.ProductName, early.ShipFrom!.Value.ToDate()]);
 
         var seller = await db.Users.FirstAsync(u => u.Id == sellerId);
         if (string.IsNullOrWhiteSpace(seller.Address))

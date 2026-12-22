@@ -40,6 +40,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<AdminAction> AdminActions => Set<AdminAction>();
     public DbSet<Banner> Banners => Set<Banner>();
     public DbSet<FlashSale> FlashSales => Set<FlashSale>();
+    public DbSet<GiftCard> GiftCards => Set<GiftCard>();
+    public DbSet<GiftCardEntry> GiftCardEntries => Set<GiftCardEntry>();
+    public DbSet<GiftCardPurchase> GiftCardPurchases => Set<GiftCardPurchase>();
+    public DbSet<Bundle> Bundles => Set<Bundle>();
+    public DbSet<BundleItem> BundleItems => Set<BundleItem>();
     public DbSet<PointsTransaction> PointsTransactions => Set<PointsTransaction>();
     public DbSet<Giveaway> Giveaways => Set<Giveaway>();
     public DbSet<GiveawayPrize> GiveawayPrizes => Set<GiveawayPrize>();
@@ -70,6 +75,36 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         });
 
         builder.Entity<Banner>().HasIndex(b => new { b.IsActive, b.SortOrder });
+
+        builder.Entity<GiftCard>(e =>
+        {
+            e.HasIndex(c => c.Code).IsUnique();
+            e.HasIndex(c => c.BuyerId);
+            e.HasMany(c => c.Entries).WithOne(x => x.GiftCard).HasForeignKey(x => x.GiftCardId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<GiftCardEntry>(e =>
+        {
+            e.HasOne(x => x.Order).WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.NoAction);
+        });
+        builder.Entity<GiftCardPurchase>(e =>
+        {
+            e.HasIndex(p => new { p.Status, p.CreatedAtUtc });
+            e.HasOne(p => p.Buyer).WithMany().HasForeignKey(p => p.BuyerId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(p => p.GiftCard).WithMany().HasForeignKey(p => p.GiftCardId).OnDelete(DeleteBehavior.NoAction);
+        });
+        builder.Entity<Order>().HasOne(o => o.GiftCard).WithMany().HasForeignKey(o => o.GiftCardId).OnDelete(DeleteBehavior.NoAction);
+
+        builder.Entity<Bundle>(e =>
+        {
+            e.HasIndex(b => b.SellerId);
+            e.HasOne(b => b.Seller).WithMany().HasForeignKey(b => b.SellerId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(b => b.Items).WithOne(i => i.Bundle).HasForeignKey(i => i.BundleId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<BundleItem>(e =>
+        {
+            e.HasIndex(i => new { i.BundleId, i.ProductId }).IsUnique();
+            e.HasOne(i => i.Product).WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Cascade);
+        });
 
         builder.Entity<FlashSale>(e =>
         {

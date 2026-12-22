@@ -1,0 +1,44 @@
+@model PaginatedList<GiftCard>
+@{ ViewData["Title"] = L["Gift cards"].Value; var state = ViewData["State"] as string; }
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-gift"></i> @L["Gift cards"]</h1>
+    <a class="btn btn-outline-primary position-relative" asp-action="Purchases">@L["Bought online"] @if ((int)ViewData["PendingPurchases"]! > 0) { <span class="badge text-bg-danger js-pending-purchases">@ViewData["PendingPurchases"]</span> }</a>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-sm-6 col-lg-4"><div class="card card-body shadow-sm"><div class="small text-muted">@L["Value on active cards (what the marketplace owes in shopping)"]</div><div class="fs-4 fw-bold js-outstanding">@(((decimal)ViewData["Outstanding"]!).Money())</div></div></div>
+</div>
+<details class="card shadow-sm mb-3"><summary class="card-header fw-semibold" style="cursor:pointer"><i class="bi bi-plus-lg"></i> @L["Make a gift card"]</summary>
+    <form asp-action="Issue" method="post" class="card-body row g-2 js-issue-form">
+        <div class="col-md-3"><label class="form-label small" for="amount">@L["Amount ($)"]</label><input class="form-control" id="amount" name="amount" type="number" step="0.01" min="@GiftCard.MinAmount" max="@GiftCard.MaxAmount" required /></div>
+        <div class="col-md-3"><label class="form-label small" for="months">@L["Valid for (months)"]</label><input class="form-control" id="months" name="months" type="number" min="1" max="@GiftCard.MaxMonths" value="@GiftCard.DefaultMonths" /></div>
+        <div class="col-md-3"><label class="form-label small" for="recipientName">@L["For (name, optional)"]</label><input class="form-control" id="recipientName" name="recipientName" maxlength="100" /></div>
+        <div class="col-md-3"><label class="form-label small" for="recipientEmail">@L["Send to e-mail (optional)"]</label><input class="form-control" id="recipientEmail" name="recipientEmail" type="email" maxlength="256" /></div>
+        <div class="col-12"><label class="form-label small" for="message">@L["Message / reason"]</label><input class="form-control" id="message" name="message" maxlength="300" /></div>
+        <div class="col-12"><button class="btn btn-primary">@L["Make gift card"]</button> <span class="small text-muted">@L["The marketplace pays for it: stores are paid in full when it is used."]</span></div>
+    </form>
+</details>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5"><input class="form-control" name="q" value="@ViewData["Q"]" placeholder="@L["Code, name or e-mail"]" /></div>
+    <div class="col-md-3"><select class="form-select" name="state" onchange="this.form.submit()">
+        <option value="">@L["All"]</option>
+        @foreach (var (k, t) in new[] { ("active", L["Active"].Value), ("empty", L["Used up"].Value), ("expired", L["Expired"].Value), ("voided", L["Voided"].Value) }) { <option value="@k" selected="@(state == k)">@t</option> }
+    </select></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">@L["Search"]</button></div>
+</form>
+<div class="card shadow-sm"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead class="table-light"><tr><th>@L["Code"]</th><th>@L["For"]</th><th class="text-end">@L["Balance"]</th><th>@L["Valid until"]</th><th>@L["Status"]</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var c in Model)
+    {
+        <tr class="js-giftcard-row">
+            <td class="font-monospace">@c.Code</td>
+            <td class="small">@(c.RecipientName ?? c.RecipientEmail ?? "–")</td>
+            <td class="text-end">@c.Balance.Money() <span class="text-muted small">/ @c.InitialAmount.Money()</span></td>
+            <td class="small">@c.ExpiresAtUtc.ToLocalTime().ToDate()</td>
+            <td>@if (c.Status == GiftCardStatus.Voided) { <span class="badge text-bg-secondary">@L["Voided"]</span> } else if (c.IsExpired) { <span class="badge text-bg-warning">@L["Expired"]</span> } else if (c.Balance == 0) { <span class="badge text-bg-light border">@L["Used up"]</span> } else { <span class="badge text-bg-success">@L["Active"]</span> }</td>
+            <td class="text-end"><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@c.GiftCardId">@L["Open"]</a></td>
+        </tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">@L["No gift cards."]</td></tr> }
+    </tbody></table></div></div>
+<partial name="_Pager" model="(Model.PageIndex, Model.TotalPages)" />

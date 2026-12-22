@@ -1,0 +1,35 @@
+@model PaginatedList<GiftCardPurchase>
+@{ ViewData["Title"] = L["Gift cards bought online"].Value; var status = (GiftCardPurchaseStatus)ViewData["Status"]!; }
+<a asp-action="Index" class="small">&larr; @L["Gift cards"]</a>
+<h1 class="h3 mt-1 mb-3"><i class="bi bi-bank"></i> @L["Gift cards bought online"]</h1>
+<div class="btn-group btn-group-sm mb-3">
+    @foreach (var st in Enum.GetValues<GiftCardPurchaseStatus>())
+    {
+        <a class="btn @(status == st ? "btn-secondary" : "btn-outline-secondary")" asp-action="Purchases" asp-route-status="@st">@(st == GiftCardPurchaseStatus.Pending ? L["Waiting"].Value : st == GiftCardPurchaseStatus.Paid ? L["Sent"].Value : L["Not accepted"].Value)</a>
+    }
+</div>
+<div class="card shadow-sm"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead class="table-light"><tr><th>@L["Date"]</th><th>@L["Buyer"]</th><th class="text-end">@L["Amount"]</th><th>@L["Transfer reference"]</th><th>@L["For"]</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var p in Model)
+    {
+        <tr class="js-purchase">
+            <td class="small">@p.CreatedAtUtc.ToLocalTime().ToDateTime()</td>
+            <td>@p.Buyer?.FullName<div class="small text-muted">@p.Buyer?.Email</div></td>
+            <td class="text-end fw-semibold">@p.Amount.Money()</td>
+            <td class="font-monospace small">@p.TransferReference</td>
+            <td class="small">@(p.RecipientName ?? p.RecipientEmail ?? L["The buyer"].Value)</td>
+            <td class="text-end">
+            @if (p.Status == GiftCardPurchaseStatus.Pending)
+            {
+                <form asp-action="Confirm" asp-route-id="@p.GiftCardPurchaseId" method="post" class="d-inline"><button class="btn btn-sm btn-success js-confirm">@L["Money received: send the card"]</button></form>
+                <form asp-action="Decline" asp-route-id="@p.GiftCardPurchaseId" method="post" class="d-inline-flex gap-1 mt-1"><input class="form-control form-control-sm" name="note" maxlength="300" required placeholder="@L["Reason for the buyer"]" /><button class="btn btn-sm btn-outline-danger js-decline">@L["Decline"]</button></form>
+            }
+            else if (p.GiftCardId is not null) { <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@p.GiftCardId">@L["Open the card"]</a> }
+            else { <span class="small text-muted">@p.Note</span> }
+            </td>
+        </tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">@L["Nothing here."]</td></tr> }
+    </tbody></table></div></div>
+<partial name="_Pager" model="(Model.PageIndex, Model.TotalPages)" />
