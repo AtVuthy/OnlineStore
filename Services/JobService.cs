@@ -83,6 +83,7 @@ public class JobService(ApplicationDbContext db, IOptions<StoreSettings> options
         logger.LogInformation("Seller {Seller} requested a driver for order {Order} ({Province}, fee {Fee})", sellerId, order.OrderNumber, job.Province, fee);
         await live.JobsChangedAsync(job.Province, favourite?.Id);
         await live.OrderChangedAsync(order.OrderId, "job");
+        await Try(() => notifier.JobOpenedAsync(job.DeliveryJobId));   // drivers who are online get it on their phone
         return ServiceResult<DeliveryJob>.Ok(job);
     }
 

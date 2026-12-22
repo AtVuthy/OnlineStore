@@ -40,6 +40,10 @@ public interface INotifier
     Task SecurityNoticeAsync(string userId, SecurityEvent what, string? provider = null);
     /// <summary>Tells a person their account was deleted. The address is passed in because the account no longer has one.</summary>
     Task AccountDeletedAsync(string email, string fullName, string? language);
+    /// <summary>A chat message between a buyer and a store: a push notification for the person who got it (no e-mail).</summary>
+    Task ChatMessageAsync(long messageId);
+    /// <summary>A delivery job is waiting: a push notification for the drivers who can take it (no e-mail).</summary>
+    Task JobOpenedAsync(int jobId);
     /// <summary>Support chat: a seller or driver wrote to the marketplace (to admins), or the marketplace answered (to the member).</summary>
     Task SupportMessageAsync(long messageId);
     /// <summary>Products the buyer was waiting for can be bought again.</summary>
@@ -74,7 +78,7 @@ public enum SecurityEvent { TwoFactorOn, TwoFactorOff, TwoFactorOffByAdmin, Logi
 
 public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue telegram, IStringLocalizer<SharedResource> L, IOptions<StoreSettings> store,
     IOptions<PaymentSettings> payments, IHttpContextAccessor http, ILogger<Notifier> logger, SmsQueue sms, IOptions<SmsSettings> smsSettings,
-    IUnsubscribeService unsubscribe) : INotifier
+    IUnsubscribeService unsubscribe, IPushNotifier push) : INotifier
 {
     private string BaseUrl
     {
@@ -375,6 +379,48 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
             .Note(L["If you did not ask for this, please contact the marketplace right away."]), emailOnly: true);
         return Task.CompletedTask;
     }
+
+    /// <summary>Runs <paramref name="build"/> in the person's own language, then goes back to the language of the current request.</summary>
+    private void InLanguageOf(ApplicationUser user, Action build)
+    {
+        var (ui, culture) = (CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture);
+        try
+        {
+            var lang = Languages.All.Any(l => l.Culture == user.PreferredLanguage) ? user.PreferredLanguage! : Languages.Default;
+            CultureInfo.CurrentUICulture = CultureInfo.CurrentCulture = new CultureInfo(lang);
+            build();
+        }
+        catch (Exception ex) { logger.LogError(ex, "Could not compose a push notification for user {UserId}", user.Id); }
+        finally { CultureInfo.CurrentUICulture = ui; CultureInfo.CurrentCulture = culture; }
+    }
+
+    public async Task ChatMessageAsync(long messageId)
+    {
+        var m = await db.ChatMessages.AsNoTracking().Include(x => x.Sender).Include(x => x.Conversation!).ThenInclude(c => c.Buyer).Include(x => x.Conversation!).ThenInclude(c => c.Seller)
+            .FirstOrDefaultAsync(x => x.ChatMessageId == messageId);
+        if (m?.Conversation is not { IsSupport: false } c || m.Sender is null) return;
+        var to = c.OtherId(m.SenderId) == c.BuyerId ? c.Buyer : c.Seller;
+        if (to is null) return;
+        var fromStore = m.SenderId == c.SellerId;
+        var who = fromStore && !string.IsNullOrWhiteSpace(c.Seller?.StoreName) ? c.Seller!.StoreName! : m.Sender.FullName;
+        var path = $"/Messages/Index/{c.ConversationId}";
+        InLanguageOf(to, () => push.Notify(new PushNotice(to.Id, L["{0} sent you a message", who], m.IsVoice ? L["Voice message"] : m.Body, path, $"chat-{c.ConversationId}", 1440, Urgent: true)));
+    }
+
+    public async Task JobOpenedAsync(int jobId)
+    {
+        var job = await db.DeliveryJobs.AsNoTracking().FirstOrDefaultAsync(j => j.DeliveryJobId == jobId);
+        if (job is null || job.Status != JobStatus.Open) return;
+        // The seller's favourite driver first (only they may take it for a while); otherwise every approved driver who is online in that province.
+        var query = db.Users.AsNoTracking().Where(u => u.DriverStatus == DriverStatus.Approved && u.DeletedAtUtc == null);
+        var drivers = job.OfferedToDriverId is { } fav
+            ? await query.Where(u => u.Id == fav).ToListAsync()
+            : (await query.Where(u => u.DriverOnline && u.DriverProvinces != null).ToListAsync()).Where(u => u.DriverProvinceList.Contains(job.Province)).ToList();
+        foreach (var d in drivers)
+            InLanguageOf(d, () => push.Notify(new PushNotice(d.Id, L["New delivery in {0}", L[job.Province]], L["Delivery fee {0}. Open to accept it.", job.Fee.Money()], "/Driver/Jobs",
+                $"job-{job.DeliveryJobId}", TimeToLiveMinutes: job.OfferedToDriverId is not null ? Math.Max(5, store.Value.DriverOfferMinutes) : 30, Urgent: true)));
+    }
+
 
     public async Task SecurityNoticeAsync(string userId, SecurityEvent what, string? provider = null)
     {
@@ -708,6 +754,8 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
             if (bySms) sms.Enqueue(new SmsMessage(to.LoginPhone!, mail.Sms(store.Value.StoreName, BaseUrl)));
             // The same notification on Telegram, when the user connected it (never for password links).
             if (!emailOnly && to.TelegramChatId is { } chat) telegram.Enqueue(mail.Telegram(chat, BaseUrl));
+            // And on the person's phones and browsers that turned notifications on. Not for marketing (reminders, price drops, store news) and never for password links.
+            if (!emailOnly && marketing is null) push.Notify(new PushNotice(to.Id, mail.Subject, mail.PushBody(), mail.ButtonPath ?? "/", $"n-{mail.Subject.GetHashCode():x}"));
         }
         catch (Exception ex)
         {
@@ -765,6 +813,12 @@ public class MailBuilder(string subject)
     /// <param name="plain">The same content as plain text, for Telegram (null = left out there).</param>
     public MailBuilder Raw(string html, string? plain = null) { body.Append(html); if (plain is not null) text.Add(plain); return this; }
     public MailBuilder Button(string text, string path) { button = (text, path); return this; }
+
+    /// <summary>The page a tap on the notification opens (the button's address), or null.</summary>
+    public string? ButtonPath => button?.Path;
+
+    /// <summary>One line for a phone notification: the first line after the greeting.</summary>
+    public string PushBody() => text.Skip(1).FirstOrDefault(t => !string.IsNullOrWhiteSpace(t)) ?? "";
     public MailBuilder Done() => this;
 
     /// <summary>The notification as a Telegram message: bold title, the lines, and the button as a link.</summary>

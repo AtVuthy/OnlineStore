@@ -17,6 +17,8 @@ jobs:
         run: dotnet build OnlineStore.csproj -c Release
       - name: Run the tests
         run: dotnet test tests/OnlineStore.Tests -c Release --logger "console;verbosity=normal"
+      - name: Test the push notification handlers of the service worker
+        run: node tests/e2e/push/sw-handlers.js
       - name: Test the backup and restore scripts (PowerShell)
         shell: pwsh
         run: ./deploy/backup/Test-BackupLib.ps1
