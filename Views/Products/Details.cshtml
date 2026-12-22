@@ -80,9 +80,11 @@
         else { <div class="mb-3"></div> }
         <div class="mb-3 js-stock">
             @if (p.Stock == 0) { <span class="badge text-bg-secondary fs-6">@L["Out of stock"]</span> }
+            else if (p.IsPreOrder) { <span class="badge text-bg-primary fs-6 js-preorder-badge"><i class="bi bi-calendar-event"></i> @L["Pre-order"]</span> }
             else if (!hasOptions && p.Stock <= 5) { <span class="badge text-bg-warning fs-6">@L["Only {0} left", p.Stock]</span> }
             else { <span class="badge text-bg-success fs-6">@L["In stock"]</span> }
         </div>
+        @if (p.IsPreOrder) { <div class="alert alert-primary py-2 small js-preorder-note"><i class="bi bi-calendar-event"></i> @L["Pre-order: expected on {0}. You pay now and the store sends it from that day. You can cancel until it is shipped.", p.PreOrderReleaseDate!.Value.ToDate()]</div> }
         @if (!string.IsNullOrEmpty(p.Description)) { <p>@p.Description</p> }
 
         <div class="card card-body bg-light border-0 mt-3">

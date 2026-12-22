@@ -48,6 +48,7 @@ public class ProductsController(ApplicationDbContext db, IImageStorage images, I
     public async Task<IActionResult> Create(ProductFormViewModel input)
     {
         CheckSale(input);
+        CheckPreOrder(input);
         if (!ModelState.IsValid) return await FormView(input);
         var product = new Product { SellerId = SellerId };
         Map(input, product);
@@ -80,7 +81,8 @@ public class ProductsController(ApplicationDbContext db, IImageStorage images, I
             ProductId = p.ProductId, ProductName = p.ProductName, Description = p.Description, Price = p.Price,
             SalePrice = p.SaleEndsAtUtc > DateTime.UtcNow ? p.SalePrice : null,
             SaleEndsOn = p.SaleEndsAtUtc > DateTime.UtcNow ? DateOnly.FromDateTime(p.SaleEndsAtUtc!.Value.ToLocalTime().AddDays(-1)) : null,
-            Stock = p.Stock, CategoryId = p.CategoryId, IsActive = p.IsActive, ExistingImages = p.Images.OrderBy(i => i.SortOrder).ToList(),
+            Stock = p.Stock, IsPreOrder = p.IsPreOrder, PreOrderReleaseOn = p.IsPreOrder ? p.PreOrderReleaseDate : null,
+            CategoryId = p.CategoryId, IsActive = p.IsActive, ExistingImages = p.Images.OrderBy(i => i.SortOrder).ToList(),
             PhotoLimit = await settings.PhotoLimitAsync(SellerId),
             VariantLabel = p.VariantLabel,
             Options = p.Variants.OrderBy(v => v.SortOrder).Select(v => new VariantInput { Id = v.ProductVariantId, Name = v.Name, Price = v.Price, Stock = v.Stock }).ToList()
@@ -96,6 +98,7 @@ public class ProductsController(ApplicationDbContext db, IImageStorage images, I
         input.ExistingImages = product.Images.OrderBy(i => i.SortOrder).ToList();
         // In a flash sale the sale price follows the campaign; the seller's own sale fields are ignored.
         var campaign = await flashSales.ActiveForAsync(product);
+        CheckPreOrder(input);
         if (campaign is null) CheckSale(input);
         else { ViewData["FlashSale"] = campaign; input.SalePrice = null; input.SaleEndsOn = null; ModelState.Remove(nameof(input.SalePrice)); ModelState.Remove(nameof(input.SaleEndsOn)); }
         if (!ModelState.IsValid) return await FormView(input);
@@ -262,8 +265,24 @@ public class ProductsController(ApplicationDbContext db, IImageStorage images, I
         else if (m.SaleEndsOn > today.AddDays(MaxSaleDays)) ModelState.AddModelError(nameof(m.SaleEndsOn), L["A sale can last at most {0} days.", MaxSaleDays]);
     }
 
+    /// <summary>Pre-order rules: a release day from tomorrow up to 180 days ahead, and at least one pre-order accepted.</summary>
+    private void CheckPreOrder(ProductFormViewModel m)
+    {
+        // With options (size, colour ...) the quota is the total of the options' stock, as for any product.
+        var rows = m.Options.Where(o => !string.IsNullOrWhiteSpace(o.Name)).ToList();
+        var quota = rows.Count > 0 ? rows.Sum(o => o.Stock) : m.Stock;
+        switch (PreOrders.Check(m.IsPreOrder, m.PreOrderReleaseOn, quota, PreOrders.Today()))
+        {
+            case PreOrderProblem.DateMissing: ModelState.AddModelError(nameof(m.PreOrderReleaseOn), L["Please choose the day the product is expected."]); break;
+            case PreOrderProblem.DateNotInFuture: ModelState.AddModelError(nameof(m.PreOrderReleaseOn), L["The expected day must be after today. Once the product is in stock, untick pre-order."]); break;
+            case PreOrderProblem.DateTooFar: ModelState.AddModelError(nameof(m.PreOrderReleaseOn), L["A pre-order can be at most {0} days ahead.", PreOrders.MaxDaysAhead]); break;
+            case PreOrderProblem.NoQuota: ModelState.AddModelError(nameof(m.Stock), L["For a pre-order, enter in Stock how many pre-orders you will accept."]); break;
+        }
+    }
+
     private static void Map(ProductFormViewModel m, Product p)
     {
+        p.PreOrderReleaseDate = m.IsPreOrder ? m.PreOrderReleaseOn : null;
         var sale = m.SalePrice is { } sp ? Math.Round(sp, 2) : (decimal?)null;
         if (sale is not null && sale != p.SalePrice) p.SaleSetAtUtc = DateTime.UtcNow;
         p.SalePrice = sale;

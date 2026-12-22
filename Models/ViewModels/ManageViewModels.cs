@@ -24,6 +24,11 @@ public class ProductFormViewModel
     [Range(0, 1_000_000)]
     public int Stock { get; set; }
 
+    /// <summary>Pre-order: sell it before it is in stock. Stock is then the number of pre-orders accepted.</summary>
+    public bool IsPreOrder { get; set; }
+    [DataType(DataType.Date), Display(Name = "Expected on")]
+    public DateOnly? PreOrderReleaseOn { get; set; }
+
     [Display(Name = "Category"), Range(1, int.MaxValue, ErrorMessage = "Please choose a category.")]
     public int CategoryId { get; set; }
 

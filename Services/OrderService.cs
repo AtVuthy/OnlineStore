@@ -135,7 +135,8 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
                         VariantName = i.Variant?.Name,
                         SellerId = i.Product!.SellerId,
                         Quantity = i.Quantity,
-                        UnitPrice = i.UnitPrice
+                        UnitPrice = i.UnitPrice,
+                        ShipFrom = i.Product!.IsPreOrder ? i.Product.PreOrderReleaseDate : null   // a pre-order: the seller may not ship before this day
                     };
                     line.ApplyMoney((quote?.Platform[k] ?? 0) + pointsDollars[k], quote?.Store[k] ?? 0, rates.GetValueOrDefault(line.SellerId, settings.CommissionPercent));
                     line.PointsUsed = pointsPerLine[k];
@@ -237,6 +238,8 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
         if (InActiveJob(item)) return ServiceResult.Fail(L["This item is with a marketplace driver. Cancel the driver request first, or let the driver deliver it."]);
         if (item.Order!.Payment is { IsOnline: true, Status: not PaymentStatus.Paid })
             return ServiceResult.Fail(L["This order is waiting for the buyer's online payment. Ship it once it is paid."]);
+        if (item.IsWaitingForRelease)
+            return ServiceResult.Fail(L["\"{0}\" is a pre-order. You can ship it from {1}.", item.ProductName, item.ShipFrom!.Value.ToDate()]);
 
         // Delivery company: required once the admin has set up couriers.
         Courier? courier = null;

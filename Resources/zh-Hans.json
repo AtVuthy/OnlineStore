@@ -2344,5 +2344,18 @@
   "New delivery in {0}": "{0} 有新的配送任务",
   "Delivery fee {0}. Open to accept it.": "配送费 {0}。打开即可接单。",
   "If you turn on notifications on a device, they are sent through the push service of your browser's maker (Google, Apple, Mozilla or Microsoft). Each message is encrypted so that only your device can read it. We keep the address of the device for this, and remove it when you turn notifications off or delete your account.": "如果您在某台设备上开启通知，通知将通过您浏览器厂商（Google、Apple、Mozilla 或 Microsoft）的推送服务发送。每条消息都经过加密，只有您的设备能够读取。我们会为此保存设备的地址，并在您关闭通知或删除账户时将其删除。",
-  "Turn notifications on or off for each device in My Profile.": "在“我的资料”中为每台设备开启或关闭通知。"
+  "Turn notifications on or off for each device in My Profile.": "在“我的资料”中为每台设备开启或关闭通知。",
+  "Please choose the day the product is expected.": "请选择商品预计到货的日期。",
+  "The expected day must be after today. Once the product is in stock, untick pre-order.": "预计日期必须在今天之后。商品到货后，请取消勾选预售。",
+  "A pre-order can be at most {0} days ahead.": "预售最多可设置在 {0} 天之后。",
+  "For a pre-order, enter in Stock how many pre-orders you will accept.": "预售请在“库存”中填写您愿意接受的预订数量。",
+  "Pre-order: you can ship it from {0}.": "预售：您可从 {0} 起发货。",
+  "Pre-order: sell it before it is in stock": "预售：在到货前先销售",
+  "Expected on": "预计到货日期",
+  "Buyers pay when they order and you can ship from this day. Stock above is the number of pre-orders you accept. Once the product is in stock, untick pre-order.": "买家下单时付款，您可从这一天起发货。上方“库存”为您接受的预订数量。商品到货后，请取消勾选预售。",
+  "Pre-order": "预售",
+  "\"{0}\" is a pre-order. Ask for a driver from {1}.": "“{0}”为预售商品。请从 {1} 起再申请司机。",
+  "\"{0}\" is a pre-order. You can ship it from {1}.": "“{0}”为预售商品。您可从 {1} 起发货。",
+  "Pre-order: ships from {0}": "预售：{0} 起发货",
+  "Pre-order: expected on {0}. You pay now and the store sends it from that day. You can cancel until it is shipped.": "预售：预计 {0} 到货。您现在付款，商家将从当天起发货。发货前可随时取消。"
 }

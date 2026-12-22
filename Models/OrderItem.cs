@@ -109,6 +109,12 @@ public class OrderItem
     /// <summary>The loyalty sweep is done with this line (points earned, or spent points given back after a cancel).</summary>
     public bool PointsSettled { get; set; }
 
+    /// <summary>Pre-order: the seller may not ship this line before this day. Kept as it was when the order was placed, whatever the seller changes later.</summary>
+    public DateOnly? ShipFrom { get; set; }
+
+    [NotMapped]
+    public bool IsWaitingForRelease => ShipFrom is { } d && d > DateOnly.FromDateTime(DateTime.Now);
+
     public int? PayoutId { get; set; }
     public SellerPayout? Payout { get; set; }
 

@@ -24,6 +24,7 @@
                                 <a asp-controller="Products" asp-action="Details" asp-route-id="@p.ProductId" class="fw-semibold text-decoration-none">@p.ProductName</a>
                                 @if (line.Item.Variant is { } v) { <span class="badge text-bg-light border js-cart-variant">@v.Name</span> }
                                 <div class="small text-muted">@p.Seller?.StoreName &middot; @L["{0} each", line.Item.UnitPrice.Money()]</div>
+                                @if (p.IsPreOrder) { <div class="small text-primary js-preorder-note"><i class="bi bi-calendar-event"></i> @L["Pre-order: ships from {0}", p.PreOrderReleaseDate!.Value.ToDate()]</div> }
                                 @if (line.PriceChanged) { <div class="small text-info"><i class="bi bi-info-circle"></i> @L["Price changed from {0}", line.Item.UnitPriceAtAdd.Money()]</div> }
                                 @if (line.Problem is not null) { <div class="small text-danger fw-semibold js-line-problem"><i class="bi bi-exclamation-triangle"></i> @line.Problem</div> }
                             </div>

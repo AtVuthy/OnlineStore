@@ -41,6 +41,14 @@
             <div class="form-text">@L["The normal price comes back by itself after this day."]</div></div>
         }
         <div class="col-md-4"><label asp-for="Stock" class="form-label"></label><input asp-for="Stock" class="form-control" min="0" /><span asp-validation-for="Stock" class="text-danger small"></span></div>
+        <div class="col-12">
+            <div class="form-check form-switch"><input asp-for="IsPreOrder" class="form-check-input js-preorder" role="switch" /><label asp-for="IsPreOrder" class="form-check-label">@L["Pre-order: sell it before it is in stock"]</label></div>
+            <div class="row g-2 mt-1 js-preorder-fields" style="@(Model.IsPreOrder ? "" : "display:none")">
+                <div class="col-md-4"><label asp-for="PreOrderReleaseOn" class="form-label">@L["Expected on"]</label><input asp-for="PreOrderReleaseOn" class="form-control" /><span asp-validation-for="PreOrderReleaseOn" class="text-danger small"></span></div>
+                <div class="col-md-8 form-text align-self-end">@L["Buyers pay when they order and you can ship from this day. Stock above is the number of pre-orders you accept. Once the product is in stock, untick pre-order."]</div>
+            </div>
+            <script>document.querySelector('.js-preorder')?.addEventListener('change', e => { document.querySelector('.js-preorder-fields').style.display = e.target.checked ? '' : 'none'; });</script>
+        </div>
         <div class="col-md-4 d-flex align-items-end"><div class="form-check form-switch mb-2"><input asp-for="IsActive" class="form-check-input" role="switch" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
         <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="4"></textarea></div>
         <div class="col-12">

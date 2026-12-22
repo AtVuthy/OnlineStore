@@ -18,6 +18,7 @@
                     {
                         <tr class="@(i.FulfilmentStatus == FulfilmentStatus.Cancelled ? "text-decoration-line-through text-muted" : "")">
                             <td>@i.ProductName
+                                @if (i.IsWaitingForRelease && i.FulfilmentStatus == FulfilmentStatus.Pending) { <div class="small text-primary js-preorder-note"><i class="bi bi-calendar-event"></i> @L["Pre-order: ships from {0}", i.ShipFrom!.Value.ToDate()]</div> }
                                 <partial name="_ShipmentInfo" model="i" />
                             </td>
                             @if (showSeller) { <td class="small">@i.Seller?.StoreName</td> }

@@ -32,6 +32,10 @@
             {
                 <span class="badge text-bg-secondary">@L["Out of stock"]</span>
             }
+            else if (Model.IsPreOrder)
+            {
+                <span class="badge text-bg-primary js-preorder-badge"><i class="bi bi-calendar-event"></i> @L["Pre-order"]</span>
+            }
             else if (Model.Stock <= 5)
             {
                 <span class="badge text-bg-warning">@L["Only {0} left", Model.Stock]</span>

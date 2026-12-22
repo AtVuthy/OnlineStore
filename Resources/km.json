@@ -2344,5 +2344,18 @@
   "New delivery in {0}": "ការដឹកជញ្ជូនថ្មីនៅ {0}",
   "Delivery fee {0}. Open to accept it.": "ថ្លៃដឹកជញ្ជូន {0}។ បើកដើម្បីទទួលយក។",
   "If you turn on notifications on a device, they are sent through the push service of your browser's maker (Google, Apple, Mozilla or Microsoft). Each message is encrypted so that only your device can read it. We keep the address of the device for this, and remove it when you turn notifications off or delete your account.": "ប្រសិនបើអ្នកបើកការជូនដំណឹងលើឧបករណ៍មួយ វានឹងត្រូវបានផ្ញើតាមរយៈសេវាជូនដំណឹងរបស់ក្រុមហ៊ុនផលិតកម្មវិធីរុករករបស់អ្នក (Google, Apple, Mozilla ឬ Microsoft)។ សារនីមួយៗត្រូវបានអ៊ិនគ្រីប ដូច្នេះមានតែឧបករណ៍របស់អ្នកទេដែលអាចអានបាន។ យើងរក្សាទុកអាសយដ្ឋានរបស់ឧបករណ៍សម្រាប់ការនេះ ហើយលុបវាពេលអ្នកបិទការជូនដំណឹង ឬលុបគណនីរបស់អ្នក។",
-  "Turn notifications on or off for each device in My Profile.": "បើក ឬបិទការជូនដំណឹងសម្រាប់ឧបករណ៍នីមួយៗក្នុង «ប្រវត្តិរូបរបស់ខ្ញុំ»។"
+  "Turn notifications on or off for each device in My Profile.": "បើក ឬបិទការជូនដំណឹងសម្រាប់ឧបករណ៍នីមួយៗក្នុង «ប្រវត្តិរូបរបស់ខ្ញុំ»។",
+  "Please choose the day the product is expected.": "សូមជ្រើសរើសថ្ងៃដែលផលិតផលត្រូវមកដល់។",
+  "The expected day must be after today. Once the product is in stock, untick pre-order.": "ថ្ងៃរំពឹងទុកត្រូវតែនៅក្រោយថ្ងៃនេះ។ ពេលផលិតផលមានក្នុងស្តុក សូមដកធីកការកក់ទុកជាមុន។",
+  "A pre-order can be at most {0} days ahead.": "ការកក់ទុកជាមុនអាចមានរហូតដល់ {0} ថ្ងៃទៅមុខ។",
+  "For a pre-order, enter in Stock how many pre-orders you will accept.": "សម្រាប់ការកក់ទុកជាមុន សូមបញ្ចូលក្នុង «ស្តុក» ចំនួនការកក់ទុកដែលអ្នកទទួល។",
+  "Pre-order: you can ship it from {0}.": "ការកក់ទុកជាមុន៖ អ្នកអាចដឹកជញ្ជូនបានចាប់ពី {0}។",
+  "Pre-order: sell it before it is in stock": "ការកក់ទុកជាមុន៖ លក់មុនពេលមានក្នុងស្តុក",
+  "Expected on": "រំពឹងថានឹងមកដល់ថ្ងៃ",
+  "Buyers pay when they order and you can ship from this day. Stock above is the number of pre-orders you accept. Once the product is in stock, untick pre-order.": "អ្នកទិញបង់ប្រាក់ពេលបញ្ជាទិញ ហើយអ្នកអាចដឹកជញ្ជូនចាប់ពីថ្ងៃនេះ។ «ស្តុក» ខាងលើគឺជាចំនួនការកក់ទុកជាមុនដែលអ្នកទទួល។ ពេលផលិតផលមានក្នុងស្តុក សូមដកធីកការកក់ទុកជាមុន។",
+  "Pre-order": "កក់ទុកជាមុន",
+  "\"{0}\" is a pre-order. Ask for a driver from {1}.": "«{0}» ជាការកក់ទុកជាមុន។ សូមស្នើសុំអ្នកបើកបរចាប់ពី {1}។",
+  "\"{0}\" is a pre-order. You can ship it from {1}.": "«{0}» ជាការកក់ទុកជាមុន។ អ្នកអាចដឹកជញ្ជូនបានចាប់ពី {1}។",
+  "Pre-order: ships from {0}": "ការកក់ទុកជាមុន៖ ដឹកជញ្ជូនចាប់ពី {0}",
+  "Pre-order: expected on {0}. You pay now and the store sends it from that day. You can cancel until it is shipped.": "ការកក់ទុកជាមុន៖ រំពឹងថានឹងមកដល់ថ្ងៃ {0}។ អ្នកបង់ប្រាក់ឥឡូវនេះ ហើយហាងនឹងផ្ញើចាប់ពីថ្ងៃនោះ។ អ្នកអាចលុបចោលបានរហូតដល់វាត្រូវបានដឹកជញ្ជូន។"
 }

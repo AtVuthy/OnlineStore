@@ -1485,6 +1485,9 @@ namespace OnlineStore.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<DateOnly?>("ShipFrom")
+                        .HasColumnType("date");
+
                     b.Property<DateTime?>("ShippedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -1860,6 +1863,9 @@ namespace OnlineStore.Data.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
+
+                    b.Property<DateOnly?>("PreOrderReleaseDate")
+                        .HasColumnType("date");
 
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(18,2)");
