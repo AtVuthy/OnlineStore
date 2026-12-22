@@ -40,6 +40,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<AdminAction> AdminActions => Set<AdminAction>();
     public DbSet<Banner> Banners => Set<Banner>();
     public DbSet<FlashSale> FlashSales => Set<FlashSale>();
+    public DbSet<CharityCampaign> CharityCampaigns => Set<CharityCampaign>();
+    public DbSet<CharityUpdate> CharityUpdates => Set<CharityUpdate>();
+    public DbSet<CharityDonation> CharityDonations => Set<CharityDonation>();
     public DbSet<GiftCard> GiftCards => Set<GiftCard>();
     public DbSet<GiftCardEntry> GiftCardEntries => Set<GiftCardEntry>();
     public DbSet<GiftCardPurchase> GiftCardPurchases => Set<GiftCardPurchase>();
@@ -76,6 +79,18 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         builder.Entity<Banner>().HasIndex(b => new { b.IsActive, b.SortOrder });
 
+        builder.Entity<CharityCampaign>(e =>
+        {
+            e.HasIndex(c => new { c.IsActive, c.CreatedAtUtc });
+            e.HasMany(c => c.Updates).WithOne(u => u.Campaign).HasForeignKey(u => u.CharityCampaignId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(c => c.Donations).WithOne(d => d.Campaign).HasForeignKey(d => d.CharityCampaignId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<CharityDonation>(e =>
+        {
+            e.HasIndex(d => new { d.CharityCampaignId, d.Status });
+            e.HasIndex(d => d.DonorId);
+            e.HasOne(d => d.Donor).WithMany().HasForeignKey(d => d.DonorId).OnDelete(DeleteBehavior.Cascade);
+        });
         builder.Entity<GiftCard>(e =>
         {
             e.HasIndex(c => c.Code).IsUnique();

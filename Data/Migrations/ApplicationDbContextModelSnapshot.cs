@@ -676,6 +676,152 @@ namespace OnlineStore.Data.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.CharityCampaign", b =>
+                {
+                    b.Property<int>("CharityCampaignId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CharityCampaignId"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly?>("EndsOn")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("GoalAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("NeededSupplies")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateOnly?>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Story")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("CharityCampaignId");
+
+                    b.HasIndex("IsActive", "CreatedAtUtc");
+
+                    b.ToTable("CharityCampaigns");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.CharityDonation", b =>
+                {
+                    b.Property<int>("CharityDonationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CharityDonationId"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("AdminNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("CharityCampaignId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DonorId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("HandOver")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsAnonymous")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("ProcessedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ProcessedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Supplies")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("TransferReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("CharityDonationId");
+
+                    b.HasIndex("DonorId");
+
+                    b.HasIndex("CharityCampaignId", "Status");
+
+                    b.ToTable("CharityDonations");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.CharityUpdate", b =>
+                {
+                    b.Property<int>("CharityUpdateId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CharityUpdateId"));
+
+                    b.Property<int>("CharityCampaignId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("CharityUpdateId");
+
+                    b.HasIndex("CharityCampaignId");
+
+                    b.ToTable("CharityUpdates");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.ChatMessage", b =>
                 {
                     b.Property<long>("ChatMessageId")
@@ -2910,6 +3056,36 @@ namespace OnlineStore.Data.Migrations
                     b.Navigation("Variant");
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.CharityDonation", b =>
+                {
+                    b.HasOne("OnlineStore.Models.CharityCampaign", "Campaign")
+                        .WithMany("Donations")
+                        .HasForeignKey("CharityCampaignId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("OnlineStore.Models.ApplicationUser", "Donor")
+                        .WithMany()
+                        .HasForeignKey("DonorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("Donor");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.CharityUpdate", b =>
+                {
+                    b.HasOne("OnlineStore.Models.CharityCampaign", "Campaign")
+                        .WithMany("Updates")
+                        .HasForeignKey("CharityCampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.ChatMessage", b =>
                 {
                     b.HasOne("OnlineStore.Models.Conversation", "Conversation")
@@ -3569,6 +3745,13 @@ namespace OnlineStore.Data.Migrations
             modelBuilder.Entity("OnlineStore.Models.Category", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.CharityCampaign", b =>
+                {
+                    b.Navigation("Donations");
+
+                    b.Navigation("Updates");
                 });
 
             modelBuilder.Entity("OnlineStore.Models.Conversation", b =>

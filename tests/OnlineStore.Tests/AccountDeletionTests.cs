@@ -256,6 +256,27 @@ public class AccountDeletionTests
         Assert.Null(purchase.RecipientEmail); Assert.Null(purchase.Message);
     }
 
+    [Fact]
+    public async Task Charity_gifts_lose_the_contact_details_but_stay_in_the_totals_and_are_in_the_download()
+    {
+        using var r = new Rig();
+        r.GiveTheBuyerAHistory();
+        var c = new CharityCampaign { Title = "Flood relief" };
+        r.Env.Db.CharityCampaigns.Add(c); r.Env.Db.SaveChanges();
+        r.Env.Db.CharityDonations.Add(new CharityDonation { CharityCampaignId = c.CharityCampaignId, DonorId = Shop.Buyer, Kind = DonationKind.Supplies, Supplies = "Rice 20 kg", HandOver = HandOver.Pickup, Address = "House 5", Phone = "012 999 888", Message = "Be well", Status = DonationStatus.Received });
+        r.Env.Db.SaveChanges();
+
+        var (_, _, raw) = await ExportAsync(r, Shop.Buyer);
+        Assert.Contains("charityGifts", raw); Assert.Contains("012 999 888", raw);
+
+        Assert.True((await r.Service.DeleteAsync(Shop.Buyer, "self")).Succeeded);
+        var db = r.Env.Db; db.ChangeTracker.Clear();
+        var d = await db.CharityDonations.AsNoTracking().SingleAsync();
+        Assert.Null(d.Phone); Assert.Null(d.Address); Assert.Null(d.Message);
+        Assert.True(d.IsAnonymous);                                       // the public list can no longer show a name
+        Assert.Equal("Rice 20 kg", d.Supplies); Assert.Equal(DonationStatus.Received, d.Status);
+    }
+
     // ------------------------------------------------------------------ what blocks it
 
     [Fact]

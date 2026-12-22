@@ -136,6 +136,8 @@ public class LiveNotifier(Notifier mail, ILiveEvents live) : INotifier
     public async Task PayoutProcessedAsync(int payoutId) { await mail.PayoutProcessedAsync(payoutId); }
     public Task GiftCardIssuedAsync(int giftCardId) => mail.GiftCardIssuedAsync(giftCardId);
     public Task GiftCardPurchaseDeclinedAsync(int purchaseId) => mail.GiftCardPurchaseDeclinedAsync(purchaseId);
+    public Task CharityReceivedAsync(int donationId) => mail.CharityReceivedAsync(donationId);
+    public Task CharityDeclinedAsync(int donationId) => mail.CharityDeclinedAsync(donationId);
     public Task NewReviewAsync(int reviewId) => mail.NewReviewAsync(reviewId);
     public Task DriverStatusChangedAsync(string driverId) => mail.DriverStatusChangedAsync(driverId);
     public Task JobPickedUpAsync(int jobId) => mail.JobPickedUpAsync(jobId);

@@ -1,0 +1,55 @@
+@model PaginatedList<CharityDonation>
+@{
+    var c = (CharityCampaign)ViewData["Campaign"]!; var t = (CharityTotals)ViewData["Totals"]!;
+    var status = ViewData["Status"] as DonationStatus?; var kind = ViewData["Kind"] as DonationKind?;
+    ViewData["Title"] = c.Title;
+}
+<a asp-action="Index" class="small">&larr; @L["Charity"]</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-1 mb-3">
+    <h1 class="h3 mb-0">@c.Title</h1>
+    <a class="btn btn-outline-secondary btn-sm js-export" asp-action="Export" asp-route-id="@c.CharityCampaignId" asp-route-status="@status" asp-route-kind="@kind" asp-route-q="@ViewData["Q"]"><i class="bi bi-download"></i> @L["Export (CSV)"]</a>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-sm-4"><div class="card card-body shadow-sm"><div class="small text-muted">@L["Raised"]</div><div class="fs-4 fw-bold js-raised">@t.Raised.Money()</div></div></div>
+    <div class="col-sm-4"><div class="card card-body shadow-sm"><div class="small text-muted">@L["People"]</div><div class="fs-4 fw-bold">@t.People</div></div></div>
+    <div class="col-sm-4"><div class="card card-body shadow-sm"><div class="small text-muted">@L["Gifts of supplies"]</div><div class="fs-4 fw-bold">@t.SuppliesGifts</div></div></div>
+</div>
+<details class="card shadow-sm mb-3"><summary class="card-header fw-semibold" style="cursor:pointer">@L["Post an update on the campaign page"]</summary>
+    <form asp-action="AddUpdate" asp-route-id="@c.CharityCampaignId" method="post" class="card-body"><textarea class="form-control mb-2" name="text" rows="3" maxlength="1000" required></textarea><button class="btn btn-primary btn-sm">@L["Post"]</button></form></details>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input class="form-control" name="q" value="@ViewData["Q"]" placeholder="@L["Name, e-mail, phone, reference"]" /></div>
+    <div class="col-md-3"><select class="form-select" name="status" onchange="this.form.submit()"><option value="">@L["All"]</option>
+        @foreach (var (k, tx) in new[] { (DonationStatus.Pending, L["Waiting"].Value), (DonationStatus.Received, L["Received"].Value), (DonationStatus.Declined, L["Not accepted"].Value) }) { <option value="@k" selected="@(status == k)">@tx</option> }</select></div>
+    <div class="col-md-3"><select class="form-select" name="kind" onchange="this.form.submit()"><option value="">@L["Money and supplies"]</option>
+        <option value="Money" selected="@(kind == DonationKind.Money)">@L["Money"]</option><option value="Supplies" selected="@(kind == DonationKind.Supplies)">@L["Supplies"]</option></select></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">@L["Search"]</button></div>
+</form>
+<div class="card shadow-sm"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead class="table-light"><tr><th>@L["Date"]</th><th>@L["Who"]</th><th>@L["Gift"]</th><th>@L["Status"]</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var d in Model)
+    {
+        <tr class="js-donation" data-kind="@d.Kind">
+            <td class="small">@d.CreatedAtUtc.ToLocalTime().ToDateTime()</td>
+            <td>@d.Donor?.FullName @if (d.IsAnonymous) { <span class="badge text-bg-light border">@L["anonymous on the list"]</span> }
+                <div class="small text-muted">@d.Donor?.Email @d.Phone</div></td>
+            <td>@if (d.Kind == DonationKind.Money) { <strong>@d.Amount.Money()</strong><div class="small font-monospace">@d.TransferReference</div> }
+                else { <strong>@d.Supplies</strong><div class="small">@(d.HandOver == HandOver.Pickup ? L["Please collect them"].Value : L["I will bring them"].Value) @d.Address</div> }
+                @if (!string.IsNullOrEmpty(d.Message)) { <div class="small fst-italic">“@d.Message”</div> }
+                @if (d.Status != DonationStatus.Pending && !string.IsNullOrEmpty(d.AdminNote)) { <div class="small text-muted">@d.AdminNote</div> }</td>
+            <td><span class="badge @(d.Status == DonationStatus.Received ? "text-bg-success" : d.Status == DonationStatus.Declined ? "text-bg-secondary" : "text-bg-info")">@(d.Status == DonationStatus.Received ? L["Received"].Value : d.Status == DonationStatus.Declined ? L["Not accepted"].Value : L["Waiting"].Value)</span></td>
+            <td class="text-end">
+            @if (d.Status == DonationStatus.Pending)
+            {
+                <form asp-action="Confirm" method="post" class="d-flex gap-1 mb-1"><input type="hidden" name="donationId" value="@d.CharityDonationId" /><input type="hidden" name="campaignId" value="@c.CharityCampaignId" />
+                    @if (d.Kind == DonationKind.Money) { <input class="form-control form-control-sm" style="width:6rem" name="receivedAmount" type="number" step="0.01" min="0.01" value="@d.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" title="@L["Amount that arrived"]" /> }
+                    <input class="form-control form-control-sm" name="note" maxlength="300" placeholder="@(d.Kind == DonationKind.Supplies ? L["What really arrived"].Value : L["Note (optional)"].Value)" />
+                    <button class="btn btn-sm btn-success js-confirm">@L["Received"]</button></form>
+                <form asp-action="Decline" method="post" class="d-flex gap-1"><input type="hidden" name="donationId" value="@d.CharityDonationId" /><input type="hidden" name="campaignId" value="@c.CharityCampaignId" />
+                    <input class="form-control form-control-sm" name="note" maxlength="300" required placeholder="@L["Reason for the donor"]" /><button class="btn btn-sm btn-outline-danger js-decline">@L["Decline"]</button></form>
+            }
+            </td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">@L["Nothing here."]</td></tr> }
+    </tbody></table></div></div>
+<partial name="_Pager" model="(Model.PageIndex, Model.TotalPages)" />
