@@ -118,6 +118,7 @@
                 </form>
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Products" asp-action="Index"><i class="bi bi-grid"></i> @L["Shop"]</a></li>
+                    <li class="nav-item"><a class="nav-link js-nav-charity" asp-area="" asp-controller="Charity" asp-action="Index"><i class="bi bi-heart"></i> @L["Charity"]</a></li>
                     @if (isBuyer)
                     {
                         <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Orders" asp-action="Index"><i class="bi bi-receipt"></i> @L["My Orders"]</a></li>
@@ -196,6 +197,7 @@
                                 @if (canFinance) {
                                 <li><a class="dropdown-item" asp-area="Admin" asp-controller="Coupons" asp-action="Index"><i class="bi bi-ticket-perforated"></i> @L["Coupons"]</a></li>
                                 <li><a class="dropdown-item js-nav-giftcards" asp-area="Admin" asp-controller="GiftCards" asp-action="Index"><i class="bi bi-gift"></i> @L["Gift cards"]</a></li>
+                                <li><a class="dropdown-item js-nav-charity-admin" asp-area="Admin" asp-controller="Charity" asp-action="Index"><i class="bi bi-heart"></i> @L["Charity"]</a></li>
                                 }
                                 @if (canSupport) {
                                 <li><a class="dropdown-item" asp-area="Admin" asp-controller="Returns" asp-action="Index"><i class="bi bi-arrow-return-left"></i> @L["Returns"]</a></li>

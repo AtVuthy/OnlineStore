@@ -1,0 +1,6 @@
+@model CharityDonation
+<li class="list-group-item d-flex justify-content-between align-items-start">
+    <div><div>@(Model.Kind == DonationKind.Money ? Model.Amount.Money() : Model.Supplies) <span class="small text-muted">@Model.CreatedAtUtc.ToLocalTime().ToDate()</span></div>
+        @if (Model.Status == DonationStatus.Declined) { <div class="small text-danger">@Model.AdminNote</div> }</div>
+    <span class="badge @(Model.Status == DonationStatus.Received ? "text-bg-success" : Model.Status == DonationStatus.Declined ? "text-bg-secondary" : "text-bg-info")">@(Model.Status == DonationStatus.Received ? L["Received"].Value : Model.Status == DonationStatus.Declined ? L["Not accepted"].Value : L["Waiting for our check"].Value)</span>
+</li>

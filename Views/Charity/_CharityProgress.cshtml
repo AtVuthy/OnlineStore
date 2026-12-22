@@ -1,0 +1,8 @@
+@model (CharityCampaign Campaign, CharityTotals Totals)
+@{ var (c, t) = Model; var pct = c.GoalAmount is > 0 ? Math.Min(100, (int)(t.Raised / c.GoalAmount.Value * 100)) : 0; }
+<div class="js-charity-progress">
+    <div class="d-flex justify-content-between small"><span><strong>@t.Raised.Money()</strong> @L["raised"]@if (c.GoalAmount is { } g) { <span> @L["of {0}", g.Money()]</span> }</span>@if (c.GoalAmount is not null) { <span>@pct%</span> }</div>
+    @if (c.GoalAmount is not null) { <div class="progress mb-1" style="height:.6rem" role="progressbar" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-danger" style="width:@pct%"></div></div> }
+    <div class="small text-muted">@L["{0} people took part", t.People]@if (t.SuppliesGifts > 0) { <span> &middot; @L["{0} gifts of supplies", t.SuppliesGifts]</span> }
+        @if (c.EndsOn is { } end) { <span> &middot; @L["until {0}", end.ToDate()]</span> }</div>
+</div>

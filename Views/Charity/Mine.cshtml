@@ -1,0 +1,7 @@
+@model List<CharityDonation>
+@{ ViewData["Title"] = L["My gifts"].Value; }
+<h1 class="h3 mb-3"><i class="bi bi-heart"></i> @L["My gifts"]</h1>
+@if (Model.Count == 0) { <div class="alert alert-light border">@L["You have not given yet."] <a asp-action="Index">@L["See the campaigns"]</a></div> }
+<div class="card shadow-sm"><ul class="list-group list-group-flush js-my-gifts">
+@foreach (var d in Model) { <li class="list-group-item"><div class="small fw-semibold"><a asp-action="Details" asp-route-id="@d.CharityCampaignId">@d.Campaign?.Title</a></div><ul class="list-unstyled mb-0"><partial name="_DonationLine" model="d" /></ul></li> }
+</ul></div>

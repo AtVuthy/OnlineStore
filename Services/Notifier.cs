@@ -27,6 +27,9 @@ public interface INotifier
     /// <summary>A gift card was made: the code goes to the person it is for (or the buyer).</summary>
     Task GiftCardIssuedAsync(int giftCardId);
     Task GiftCardPurchaseDeclinedAsync(int purchaseId);
+    /// <summary>A charity gift was received: the donor's thank-you and receipt.</summary>
+    Task CharityReceivedAsync(int donationId);
+    Task CharityDeclinedAsync(int donationId);
     Task NewReviewAsync(int reviewId);
     Task SellerDiscountAsync(int orderId, string sellerId);
     Task DriverStatusChangedAsync(string driverId);
@@ -268,6 +271,31 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
         Send(p.Buyer, () => Start(L["Your gift card purchase was not accepted"], L["Hi {0},", p.Buyer!.FullName],
             L["We could not accept your gift card purchase of {0} (transfer {1}).", p.Amount.Money(), p.TransferReference])
             .Line($"{L["Reason"]}: {p.Note}").Button(L["Gift cards"], "/GiftCards"));
+    }
+
+    public async Task CharityReceivedAsync(int donationId)
+    {
+        var d = await db.CharityDonations.AsNoTracking().Include(x => x.Donor).Include(x => x.Campaign).FirstOrDefaultAsync(x => x.CharityDonationId == donationId);
+        if (d is null || d.Status != DonationStatus.Received) return;
+        Send(d.Donor, () =>
+        {
+            var m = Start(L["Thank you for your gift to {0}", d.Campaign!.Title], L["Hi {0},", d.Donor!.FullName],
+                d.Kind == DonationKind.Money
+                    ? L["We received your gift of {0} for \"{1}\". Thank you for your kindness.", d.Amount.Money(), d.Campaign.Title]
+                    : L["We received your supplies for \"{0}\". Thank you for your kindness.", d.Campaign.Title]);
+            m.Line($"{L["Receipt"]} #{d.CharityDonationId} · {(d.ProcessedAtUtc ?? d.CreatedAtUtc).ToLocalTime().ToDate()}");
+            if (d.Kind == DonationKind.Supplies) m.Line($"{L["Supplies"]}: {d.AdminNote ?? d.Supplies}");
+            else if (!string.IsNullOrWhiteSpace(d.TransferReference)) m.Line($"{L["Transfer reference"]}: {d.TransferReference}");
+            return m.Button(L["See the campaign"], "/Charity/Details/" + d.CharityCampaignId);
+        });
+    }
+
+    public async Task CharityDeclinedAsync(int donationId)
+    {
+        var d = await db.CharityDonations.AsNoTracking().Include(x => x.Donor).Include(x => x.Campaign).FirstOrDefaultAsync(x => x.CharityDonationId == donationId);
+        if (d is null || d.Status != DonationStatus.Declined) return;
+        Send(d.Donor, () => Start(L["We could not accept your gift"], L["Hi {0},", d.Donor!.FullName],
+            L["We could not accept your gift to \"{0}\".", d.Campaign!.Title]).Line($"{L["Reason"]}: {d.AdminNote}").Button(L["Charity"], "/Charity"));
     }
 
     public async Task NewReviewAsync(int reviewId)

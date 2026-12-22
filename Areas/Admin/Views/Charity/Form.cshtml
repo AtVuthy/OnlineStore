@@ -1,0 +1,15 @@
+@model OnlineStore.Areas.Admin.Controllers.CharityFormModel
+@{ ViewData["Title"] = (Model.CharityCampaignId is null ? L["New campaign"] : L["Edit campaign"]).Value; }
+<a asp-action="Index" class="small">&larr; @L["Charity"]</a>
+<h1 class="h3 mt-1 mb-3">@ViewData["Title"]</h1>
+<form method="post" class="card shadow-sm" style="max-width:48rem"><div class="card-body row g-3">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger col-12" role="alert"></div>
+    <div class="col-12"><label class="form-label" for="Title">@L["Title"]</label><input class="form-control" id="Title" name="Title" value="@Model.Title" maxlength="150" required /></div>
+    <div class="col-12"><label class="form-label" for="Summary">@L["Short summary"]</label><input class="form-control" id="Summary" name="Summary" value="@Model.Summary" maxlength="300" /></div>
+    <div class="col-12"><label class="form-label" for="Story">@L["The story (why and who it helps)"]</label><textarea class="form-control" id="Story" name="Story" rows="6" maxlength="4000">@Model.Story</textarea></div>
+    <div class="col-md-4"><label class="form-label" for="GoalAmount">@L["Money goal ($, optional)"]</label><input class="form-control" id="GoalAmount" name="GoalAmount" type="number" step="0.01" min="0.01" value="@Model.GoalAmount?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" /></div>
+    <div class="col-md-4"><label class="form-label" for="StartsOn">@L["First day (optional)"]</label><input class="form-control" id="StartsOn" name="StartsOn" type="date" value="@Model.StartsOn?.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-md-4"><label class="form-label" for="EndsOn">@L["Last day (optional)"]</label><input class="form-control" id="EndsOn" name="EndsOn" type="date" value="@Model.EndsOn?.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-12"><label class="form-label" for="NeededSupplies">@L["Supplies needed (one per line, optional)"]</label><textarea class="form-control" id="NeededSupplies" name="NeededSupplies" rows="4" maxlength="1000">@Model.NeededSupplies</textarea></div>
+    <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="IsActive" name="IsActive" value="true" checked="@Model.IsActive" /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label" for="IsActive">@L["Published"]</label></div></div>
+</div><div class="card-footer d-flex gap-2"><button class="btn btn-primary">@L["Save"]</button><a asp-action="Index" class="btn btn-outline-secondary">@L["Cancel"]</a></div></form>

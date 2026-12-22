@@ -186,6 +186,8 @@ builder.Services.AddHostedService<PushSenderService>();
 builder.Services.AddSingleton<IDriverTracking, DriverTracking>();
 builder.Services.AddScoped<IDriverLocationService, DriverLocationService>();
 builder.Services.AddScoped<IReturnService, ReturnService>();
+builder.Services.AddScoped<IGiftCardService, GiftCardService>();
+builder.Services.AddScoped<ICharityService, CharityService>();
 builder.Services.AddScoped<IReturnPhotos, ReturnPhotos>();
 builder.Services.AddScoped<IWishlistService, WishlistService>();
 builder.Services.AddScoped<IExportService, ExportService>();
