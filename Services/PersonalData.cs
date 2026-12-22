@@ -94,6 +94,7 @@ public class PersonalDataService(ApplicationDbContext db, IPayoutService payouts
         await db.SavedAddresses.Where(a => a.UserId == userId).ExecuteDeleteAsync();
         await db.WishlistItems.Where(w => w.UserId == userId).ExecuteDeleteAsync();
         await db.StockAlerts.Where(a => a.UserId == userId).ExecuteDeleteAsync();
+        await db.PushDevices.Where(d => d.UserId == userId).ExecuteDeleteAsync();       // phones and browsers that got notifications
         await db.StoreFollows.Where(f => f.BuyerId == userId || f.SellerId == userId).ExecuteDeleteAsync();
         await db.Carts.Where(c => c.BuyerId == userId).ExecuteDeleteAsync();
         await db.PointsTransactions.Where(t => t.UserId == userId).ExecuteDeleteAsync();
@@ -224,6 +225,9 @@ public class PersonalDataService(ApplicationDbContext db, IPayoutService payouts
                 .Select(a => new { a.Label, a.RecipientName, a.Phone, a.ShippingAddress, a.Province, a.Notes, a.IsDefault, a.CreatedAtUtc }).ToListAsync(),
             ["wishlist"] = await db.WishlistItems.AsNoTracking().Where(w => w.UserId == userId).Select(w => new { product = w.Product!.ProductName, w.PriceWhenAdded, w.CreatedAtUtc }).ToListAsync(),
             ["followedStores"] = await db.StoreFollows.AsNoTracking().Where(f => f.BuyerId == userId).Select(f => new { store = f.Seller!.StoreName ?? f.Seller.FullName, f.CreatedAtUtc }).ToListAsync(),
+            // Which devices get notifications: only the push service's name and the dates. The keys that let us send to a device are not exported.
+            ["notificationDevices"] = (await db.PushDevices.AsNoTracking().Where(d => d.UserId == userId).Select(d => new { d.Endpoint, d.UserAgent, d.CreatedAtUtc, d.LastSeenAtUtc }).ToListAsync())
+                .Select(d => new { pushService = Uri.TryCreate(d.Endpoint, UriKind.Absolute, out var u) ? u.Host : "", browser = d.UserAgent, turnedOnAtUtc = d.CreatedAtUtc, lastSeenAtUtc = d.LastSeenAtUtc }).ToList(),
             ["stockAlerts"] = await db.StockAlerts.AsNoTracking().Where(a => a.UserId == userId).Select(a => new { product = a.Product!.ProductName, a.CreatedAtUtc, a.NotifiedAtUtc }).ToListAsync(),
             ["cart"] = await db.CartItems.AsNoTracking().Where(i => i.Cart!.BuyerId == userId).Select(i => new { product = i.Product!.ProductName, i.Quantity, i.UnitPriceAtAdd }).ToListAsync(),
             ["orders"] = await db.Orders.AsNoTracking().Where(o => o.BuyerId == userId).OrderByDescending(o => o.CreatedAtUtc).Select(o => new

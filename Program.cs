@@ -174,6 +174,15 @@ builder.Services.AddScoped<IDriverDocuments, DriverDocuments>();
 builder.Services.AddScoped<IJobService, JobService>();
 builder.Services.AddScoped<IUnsubscribeService, UnsubscribeService>();
 builder.Services.AddScoped<IPersonalDataService, PersonalDataService>();
+// Push notifications (phones and browsers, even when the shop is closed)
+builder.Services.Configure<PushSettings>(builder.Configuration.GetSection("Push"));
+builder.Services.AddHttpClient("push", c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<PushQueue>();
+builder.Services.AddSingleton<IPushNotifier, PushNotifier>();
+builder.Services.AddSingleton<IVapidKeys, VapidKeys>();
+builder.Services.AddSingleton<IPushTransport, WebPushTransport>();
+builder.Services.AddScoped<PushDeviceService>();
+builder.Services.AddHostedService<PushSenderService>();
 builder.Services.AddSingleton<IDriverTracking, DriverTracking>();
 builder.Services.AddScoped<IDriverLocationService, DriverLocationService>();
 builder.Services.AddScoped<IReturnService, ReturnService>();

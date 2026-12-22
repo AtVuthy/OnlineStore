@@ -213,6 +213,8 @@ public class ChatService(ApplicationDbContext db, ILiveEvents live, IVoiceStorag
         var recipient = c.OtherId(senderId);
         await live.UnreadAsync(recipient, await UnreadCountAsync(recipient));
         await live.ChatAsync([c.BuyerId, c.SellerId], ToDto(m));
+        try { await notifier.ChatMessageAsync(m.ChatMessageId); }       // a notification on the other person's phone; a problem here must not lose the message
+        catch (Exception) { /* the message is saved and shown live: that is what matters */ }
         return ServiceResult<ChatMessage>.Ok(m);
     }
 

@@ -100,7 +100,7 @@ public class UnsubscribeTests
 
     private static Notifier NewNotifier(Shop shop, EmailQueue queue, string publicBaseUrl = "https://shop.test") =>
         new(shop.Db, queue, new TelegramQueue(), shop.L, Options.Create(new StoreSettings { StoreName = "My Shop", PublicBaseUrl = publicBaseUrl }),
-            Options.Create(new PaymentSettings()), new HttpContextAccessor(), NullLogger<Notifier>.Instance, new SmsQueue(), Options.Create(new SmsSettings()), Service(shop));
+            Options.Create(new PaymentSettings()), new HttpContextAccessor(), NullLogger<Notifier>.Instance, new SmsQueue(), Options.Create(new SmsSettings()), Service(shop), Substitute.For<IPushNotifier>());
 
     private static List<EmailMessage> Drain(EmailQueue q)
     {

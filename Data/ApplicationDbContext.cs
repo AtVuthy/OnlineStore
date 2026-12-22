@@ -46,6 +46,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<GiveawayEntry> GiveawayEntries => Set<GiveawayEntry>();
     public DbSet<ProductQuestion> ProductQuestions => Set<ProductQuestion>();
     public DbSet<StoreFollow> StoreFollows => Set<StoreFollow>();
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -338,6 +339,13 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasIndex(t => new { t.Status, t.Provider });
             e.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
             e.Property(t => t.Method).HasConversion<string>().HasMaxLength(20);
+        });
+
+        builder.Entity<PushDevice>(e =>
+        {
+            e.HasIndex(d => d.EndpointHash).IsUnique();
+            e.HasIndex(d => d.UserId);
+            e.HasOne(d => d.User).WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<WishlistItem>(e =>

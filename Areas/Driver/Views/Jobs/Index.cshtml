@@ -50,6 +50,7 @@ else if (d.DriverStatus == DriverStatus.Suspended)
         </div>
     </form>
 }
+@if (approved) { <partial name="~/Views/Shared/_PushToggle.cshtml" /> }
 <div data-live-region="mine">
     @if (Model.Mine.Any())
     {
@@ -134,4 +135,5 @@ else if (approved)
 
 @section Scripts {
     @if (ViewData["Tracking"] as bool? == true) { <script src="~/js/driver-share.js" asp-append-version="true"></script> }
+    <script src="~/js/push.js" asp-append-version="true"></script>
 }
