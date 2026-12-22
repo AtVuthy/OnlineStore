@@ -1,0 +1,30 @@
+@model List<Bundle>
+@{ ViewData["Title"] = L["Bundles"].Value; }
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <h1 class="h3 mb-0"><i class="bi bi-box-seam"></i> @L["Bundles"]</h1>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> @L["New bundle"]</a>
+</div>
+<p class="text-muted">@L["A bundle sells several of your products together at a lower price. Buyers see it on the product pages and can add it with one tap. The discount is taken off automatically whenever the cart holds all the items, and it is paid from your sales like your own coupons."]</p>
+@if (Model.Count == 0) { <div class="alert alert-light border js-no-bundles">@L["You have no bundles yet."]</div> }
+else
+{
+    <div class="table-responsive"><table class="table align-middle bg-white shadow-sm">
+        <thead class="table-light"><tr><th>@L["Bundle"]</th><th>@L["Products"]</th><th class="text-end">@L["Price"]</th><th>@L["Status"]</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var b in Model)
+        {
+            <tr class="js-bundle-row">
+                <td class="fw-semibold">@b.Name</td>
+                <td class="small">@string.Join(" + ", b.Items.OrderBy(i => i.BundleItemId).Select(i => (i.Quantity > 1 ? i.Quantity + " × " : "") + i.Product?.ProductName))</td>
+                <td class="text-end">@b.Price.Money()</td>
+                <td>@if (b.IsActive) { <span class="badge text-bg-success">@L["On"]</span> } else { <span class="badge text-bg-secondary">@L["Off"]</span> }</td>
+                <td class="text-end text-nowrap">
+                    <a asp-action="Edit" asp-route-id="@b.BundleId" class="btn btn-sm btn-outline-primary">@L["Edit"]</a>
+                    <form asp-action="Toggle" asp-route-id="@b.BundleId" method="post" class="d-inline"><button class="btn btn-sm btn-outline-secondary">@(b.IsActive ? L["Switch off"] : L["Switch on"])</button></form>
+                    <form asp-action="Delete" asp-route-id="@b.BundleId" method="post" class="d-inline" onsubmit="return confirm('@L["Delete this bundle?"]')"><button class="btn btn-sm btn-outline-danger">@L["Delete"]</button></form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+}

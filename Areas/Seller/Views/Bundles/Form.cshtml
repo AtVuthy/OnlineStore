@@ -1,0 +1,33 @@
+@model OnlineStore.Areas.Seller.Controllers.BundleFormModel
+@{ ViewData["Title"] = (Model.BundleId is null ? L["New bundle"] : L["Edit bundle"]).Value; }
+<h1 class="h3 mb-3"><i class="bi bi-box-seam"></i> @ViewData["Title"]</h1>
+<form method="post" class="card shadow-sm" style="max-width: 46rem">
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <div class="row g-3">
+            <div class="col-md-8"><label class="form-label" for="Name">@L["Bundle name"]</label><input class="form-control" id="Name" name="Name" value="@Model.Name" maxlength="100" /></div>
+            <div class="col-md-4"><label class="form-label" for="Price">@L["Price of one set ($)"]</label><input class="form-control" id="Price" name="Price" type="number" step="0.01" min="0.01" value="@(Model.Price > 0 ? Model.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "")" /></div>
+            <div class="col-12">
+                <label class="form-label">@L["Products in one set (2 to {0})", Bundle.MaxItems]</label>
+                @for (var k = 0; k < Model.Rows.Count; k++)
+                {
+                    <div class="row g-2 mb-2 js-bundle-line">
+                        <div class="col-8">
+                            <select class="form-select" name="Rows[@k].ProductId">
+                                <option value="0">@L["— none —"]</option>
+                                @foreach (var p in Model.Choices.Where(c => c.Variants.Count == 0 || c.ProductId == Model.Rows[k].ProductId))
+                                {
+                                    <option value="@p.ProductId" selected="@(p.ProductId == Model.Rows[k].ProductId)">@p.ProductName (@p.CurrentPrice.Money())</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-4"><input class="form-control" type="number" min="1" max="@Bundle.MaxQuantity" name="Rows[@k].Quantity" value="@Model.Rows[k].Quantity" aria-label="@L["Quantity"]" /></div>
+                    </div>
+                }
+                <div class="form-text">@L["Only your own products without options (size, colour ...). The price must be lower than buying them one by one."]</div>
+            </div>
+            <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="IsActive" name="IsActive" value="true" checked="@Model.IsActive" /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label" for="IsActive">@L["Offer this bundle to buyers"]</label></div></div>
+        </div>
+    </div>
+    <div class="card-footer d-flex gap-2"><button class="btn btn-primary">@L["Save"]</button><a asp-action="Index" class="btn btn-outline-secondary">@L["Cancel"]</a></div>
+</form>

@@ -317,6 +317,40 @@
         @foreach (var r in Model.AlsoBought) { <div class="col js-also-bought-item" data-product="@r.ProductId"><partial name="_ProductCard" model="r" /></div> }
     </div>
 }
+@if (Model.Bundles.Count > 0)
+{
+    <section class="card shadow-sm my-4 js-bundles">
+        <div class="card-header fw-semibold"><i class="bi bi-box-seam"></i> @L["Buy together and save"]</div>
+        <ul class="list-group list-group-flush">
+        @foreach (var o in Model.Bundles)
+        {
+            <li class="list-group-item js-bundle">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="fw-semibold">@o.Bundle.Name</div>
+                        <div class="small">
+                            @foreach (var (part, k) in o.Parts.Select((x, k) => (x, k)))
+                            {
+                                if (k > 0) { <span class="text-muted"> + </span> }
+                                <a asp-action="Details" asp-route-id="@part.Product.ProductId" class="text-decoration-none">@(part.Quantity > 1 ? $"{part.Quantity} × " : "")@part.Product.ProductName</a>
+                            }
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <s class="text-muted small">@o.RegularPrice.Money()</s> <span class="fw-bold text-danger fs-5">@o.Bundle.Price.Money()</span>
+                        <div class="small text-success">@L["You save {0}", o.Savings.Money()]</div>
+                    </div>
+                    @if (User.IsInRole(Roles.Buyer))
+                    {
+                        <form asp-controller="Cart" asp-action="AddBundle" method="post"><input type="hidden" name="bundleId" value="@o.Bundle.BundleId" /><input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                            <button class="btn btn-warning btn-sm fw-semibold"><i class="bi bi-cart-plus"></i> @L["Add all to cart"]</button></form>
+                    }
+                </div>
+            </li>
+        }
+        </ul>
+    </section>
+}
 @if (Model.Related.Any())
 {
     <h2 class="h5 mb-3">@L["More in {0}", L[p.Category?.CategoryName ?? ""]]</h2>

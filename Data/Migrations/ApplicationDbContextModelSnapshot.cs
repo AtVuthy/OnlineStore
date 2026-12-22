@@ -499,6 +499,66 @@ namespace OnlineStore.Data.Migrations
                     b.ToTable("Banners");
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.Bundle", b =>
+                {
+                    b.Property<int>("BundleId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BundleId"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("SellerId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("BundleId");
+
+                    b.HasIndex("SellerId");
+
+                    b.ToTable("Bundles");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.BundleItem", b =>
+                {
+                    b.Property<int>("BundleItemId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BundleItemId"));
+
+                    b.Property<int>("BundleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.HasKey("BundleItemId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("BundleId", "ProductId")
+                        .IsUnique();
+
+                    b.ToTable("BundleItems");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.Cart", b =>
                 {
                     b.Property<int>("CartId")
@@ -1398,6 +1458,13 @@ namespace OnlineStore.Data.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OrderItemId"));
+
+                    b.Property<decimal>("BundleDiscount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("BundleName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<decimal>("CommissionAmount")
                         .HasColumnType("decimal(18,2)");
@@ -2594,6 +2661,36 @@ namespace OnlineStore.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.Bundle", b =>
+                {
+                    b.HasOne("OnlineStore.Models.ApplicationUser", "Seller")
+                        .WithMany()
+                        .HasForeignKey("SellerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Seller");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.BundleItem", b =>
+                {
+                    b.HasOne("OnlineStore.Models.Bundle", "Bundle")
+                        .WithMany("Items")
+                        .HasForeignKey("BundleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OnlineStore.Models.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Bundle");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.CartCoupon", b =>
                 {
                     b.HasOne("OnlineStore.Models.Cart", "Cart")
@@ -3230,6 +3327,11 @@ namespace OnlineStore.Data.Migrations
             modelBuilder.Entity("OnlineStore.Models.ApplicationUser", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.Bundle", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("OnlineStore.Models.Cart", b =>

@@ -124,6 +124,7 @@ public class PersonalDataService(ApplicationDbContext db, IPayoutService payouts
                 .ExecuteUpdateAsync(s => s.SetProperty(p => p.IsActive, false).SetProperty(p => p.HiddenByAdmin, true)
                     .SetProperty(p => p.HiddenReason, "The store was closed.").SetProperty(p => p.FeaturedAtUtc, (DateTime?)null));
             await db.Coupons.Where(c => c.SellerId == userId).ExecuteUpdateAsync(s => s.SetProperty(c => c.IsActive, false));
+            await db.Bundles.Where(b => b.SellerId == userId).ExecuteUpdateAsync(s => s.SetProperty(b => b.IsActive, false));
             await db.Giveaways.Where(g => g.SellerId == userId && g.Status == GiveawayStatus.Approved).ExecuteUpdateAsync(s => s.SetProperty(g => g.Status, GiveawayStatus.Cancelled));
             await db.DeliveryProfiles.Where(d => d.SellerId == userId).ExecuteDeleteAsync();
             await db.SellerCouriers.Where(c => c.SellerId == userId).ExecuteDeleteAsync();

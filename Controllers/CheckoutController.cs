@@ -67,7 +67,7 @@ public class CheckoutController(OnlineStore.Data.ApplicationDbContext db, ICartS
     private async Task SetPointsAsync(CheckoutViewModel model)
     {
         model.PointsBalance = await loyalty.BalanceAsync(userManager.GetUserId(User)!);
-        var plan = await loyalty.PlanAsync(model.PointsBalance, (model.Cart?.Subtotal ?? 0) - (model.Cart?.Discount ?? 0));
+        var plan = await loyalty.PlanAsync(model.PointsBalance, (model.Cart?.Subtotal ?? 0) - (model.Cart?.Discount ?? 0) - (model.Cart?.BundleDiscount ?? 0));
         model.PointsUsable = plan.Points;
         model.PointsValue = plan.Dollars;
     }

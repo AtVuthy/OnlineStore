@@ -138,6 +138,7 @@ public class ProductsController(ApplicationDbContext db, UserManager<Application
             MyOpenQuestions = myId is null ? [] : await db.ProductQuestions.AsNoTracking()
                 .Where(q => q.ProductId == id && q.AskerId == myId && q.AnsweredAtUtc == null && !q.IsHidden).OrderBy(q => q.CreatedAtUtc).ToListAsync(),
             Product = product,
+            Bundles = await BundleOffers.ForProductAsync(db, product),
             Related = related,
             AlsoBought = alsoBought,
             InCart = inCart,

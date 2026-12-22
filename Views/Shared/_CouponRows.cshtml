@@ -1,4 +1,11 @@
 @model CartViewModel
+@foreach (var b in Model.Bundles)
+{
+    <li class="list-group-item d-flex justify-content-between text-success js-bundle-row">
+        <span><i class="bi bi-box-seam"></i> @(b.Sets > 1 ? L["Bundle {0} × {1}", b.Name, b.Sets] : L["Bundle {0}", b.Name])</span>
+        <span class="js-discount">&minus;@b.Amount.Money()</span>
+    </li>
+}
 @foreach (var c in Model.Coupons.Where(c => c.Amount > 0))
 {
     <li class="list-group-item d-flex justify-content-between text-success">

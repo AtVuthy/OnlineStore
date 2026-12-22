@@ -66,10 +66,13 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
             var lines = cart.Items.OrderBy(i => i.CartItemId).ToList();
             var subtotal = lines.Sum(i => i.UnitPrice * i.Quantity);
 
+            // "Buy together" bundles: a discount the seller gives, spread over the lines of the set.
+            var bundle = await BundleMath.QuoteAsync(db, lines.Select(i => new BundleLine(i.ProductVariantId is null ? i.ProductId : 0, i.UnitPrice, i.Quantity)).ToList());
+
             // Delivery: each seller ships separately and charges its own fee for the buyer's province.
             if (!Provinces.IsValid(input.Province)) return ServiceResult<Order>.Fail(L["Please choose your province or city."]);
             var deliveries = await delivery.QuoteAsync(input.Province, lines.GroupBy(i => i.Product!.SellerId)
-                .Select(g => (g.Key, g.First().Product!.Seller?.StoreName, g.Sum(i => i.UnitPrice * i.Quantity))));
+                .Select(g => (g.Key, g.First().Product!.Seller?.StoreName, g.Sum(i => i.UnitPrice * i.Quantity - bundle.PerLine[lines.IndexOf(i)]))));
             if (deliveries.FirstOrDefault(d => d.NoDelivery) is { } no)
                 return ServiceResult<Order>.Fail(L["{0} does not deliver to {1}.", no.StoreName ?? "", L[input.Province!]]);
             var deliveryFee = deliveries.Sum(d => d.Fee);
@@ -79,14 +82,14 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
             if (cart.Coupons.Count > 0)
             {
                 quote = await coupons.QuoteAllAsync(buyerId, cart.Coupons.Select(c => (c.SellerId, c.Code)).ToList(),
-                    lines.Select(i => new CouponLine(i.ProductId, i.Product!.SellerId, i.UnitPrice * i.Quantity)).ToList());
+                    lines.Select((i, k) => new CouponLine(i.ProductId, i.Product!.SellerId, i.UnitPrice * i.Quantity - bundle.PerLine[k])).ToList());
                 if (quote.Errors.Count > 0)
                 {
                     var (code, error) = quote.Errors.First().Value;
                     return ServiceResult<Order>.Fail(L["Coupon {0}: {1} Please remove it from your cart or try again.", code, error]);
                 }
             }
-            var discount = quote?.Total ?? 0;
+            var discount = (quote?.Total ?? 0) + bundle.Total;
 
             // Loyalty points: a marketplace-paid discount on the items, spread over the lines. The balance is read inside
             // this serializable transaction, so the same points can't be spent twice by two checkouts at once.
@@ -98,7 +101,7 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
                 pointsPlan = await loyalty.PlanAsync(await loyalty.BalanceAsync(buyerId), subtotal - discount);
                 if (pointsPlan.Points > 0)
                 {
-                    var bases = lines.Select((i, k) => i.UnitPrice * i.Quantity - (quote?.Platform[k] ?? 0) - (quote?.Store[k] ?? 0)).ToList();
+                    var bases = lines.Select((i, k) => i.UnitPrice * i.Quantity - (quote?.Platform[k] ?? 0) - (quote?.Store[k] ?? 0) - bundle.PerLine[k]).ToList();
                     pointsDollars = LoyaltyService.Spread(pointsPlan.Dollars, bases);
                     pointsPerLine = LoyaltyService.Spread(pointsPlan.Points, bases);
                     discount += pointsPlan.Dollars;
@@ -138,7 +141,9 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
                         UnitPrice = i.UnitPrice,
                         ShipFrom = i.Product!.IsPreOrder ? i.Product.PreOrderReleaseDate : null   // a pre-order: the seller may not ship before this day
                     };
-                    line.ApplyMoney((quote?.Platform[k] ?? 0) + pointsDollars[k], quote?.Store[k] ?? 0, rates.GetValueOrDefault(line.SellerId, settings.CommissionPercent));
+                    line.ApplyMoney((quote?.Platform[k] ?? 0) + pointsDollars[k], (quote?.Store[k] ?? 0) + bundle.PerLine[k], rates.GetValueOrDefault(line.SellerId, settings.CommissionPercent));
+                    line.BundleDiscount = bundle.PerLine[k];
+                    line.BundleName = bundle.PerLine[k] > 0 ? bundle.NameOfLine[k] : null;
                     line.PointsUsed = pointsPerLine[k];
                     line.PointsDiscount = pointsDollars[k];
                     return line;

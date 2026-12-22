@@ -17,6 +17,8 @@ public interface ICartService
     /// <param name="variantId">The chosen option; required when the product has options.</param>
     Task<ServiceResult> AddAsync(string buyerId, int productId, int quantity, int? variantId = null);
     Task<ServiceResult> UpdateAsync(string buyerId, int cartItemId, int quantity);
+    /// <summary>Puts one set of a "buy together" bundle in the cart (all of it, or nothing).</summary>
+    Task<ServiceResult> AddBundleAsync(string buyerId, int bundleId);
     /// <summary>"Buy again": puts the items of a past order back in the cart (as many as are in stock), skipping what can't be bought.</summary>
     Task<BuyAgainResult?> BuyAgainAsync(string buyerId, int orderId);
     Task<ServiceResult> RemoveAsync(string buyerId, int cartItemId);
@@ -56,10 +58,15 @@ public class CartService(ApplicationDbContext db, IOptions<StoreSettings> option
             return new CartLine(i, problem, i.UnitPriceAtAdd != i.UnitPrice);
         }).ToList();
 
+        // "Buy together" bundles: the seller's discount when the cart holds all the items of a bundle.
+        var bundle = await BundleMath.QuoteAsync(db, lines.Select(l => l.Problem is null && l.Item.ProductVariantId is null
+            ? new BundleLine(l.Item.ProductId, l.Item.UnitPrice, l.Item.Quantity) : new BundleLine(0, l.Item.UnitPrice, l.Item.Quantity)).ToList());
+        lines = lines.Select((l, k) => l with { BundleDiscount = bundle.PerLine[k] }).ToList();
+
         // Each store ships separately: one delivery fee per store, priced for the buyer's province.
         var quotes = await delivery.QuoteAsync(province, lines.Where(l => l.Problem is null)
             .GroupBy(l => l.Item.Product!.SellerId)
-            .Select(g => (g.Key, g.First().Item.Product!.Seller?.StoreName, g.Sum(l => l.Item.UnitPrice * l.Item.Quantity))));
+            .Select(g => (g.Key, g.First().Item.Product!.Seller?.StoreName, g.Sum(l => l.Item.UnitPrice * l.Item.Quantity - l.BundleDiscount))));
         var noDelivery = quotes.Where(q => q.NoDelivery).Select(q => q.SellerId).ToHashSet();
         if (noDelivery.Count > 0)
             lines = lines.Select(l => l.Problem is null && noDelivery.Contains(l.Item.Product!.SellerId)
@@ -70,6 +77,7 @@ public class CartService(ApplicationDbContext db, IOptions<StoreSettings> option
         {
             Lines = lines,
             Subtotal = subtotal,
+            Bundles = bundle.Applied,
             Province = province,
             Deliveries = quotes.Where(q => !q.NoDelivery).ToList(),
             DeliveryFee = quotes.Where(q => !q.NoDelivery).Sum(q => q.Fee)
@@ -91,7 +99,7 @@ public class CartService(ApplicationDbContext db, IOptions<StoreSettings> option
     }
 
     private static List<CouponLine> CouponLines(IEnumerable<CartLine> lines) => lines.Where(l => l.Problem is null)
-        .Select(l => new CouponLine(l.Item.ProductId, l.Item.Product!.SellerId, l.Item.UnitPrice * l.Item.Quantity)).ToList();
+        .Select(l => new CouponLine(l.Item.ProductId, l.Item.Product!.SellerId, l.Item.UnitPrice * l.Item.Quantity - l.BundleDiscount)).ToList();
 
     public async Task<ServiceResult<Coupon>> ApplyCouponAsync(string buyerId, string? code)
     {
@@ -155,6 +163,20 @@ public class CartService(ApplicationDbContext db, IOptions<StoreSettings> option
         }
         cart.UpdatedAtUtc = DateTime.UtcNow;
         await db.SaveChangesAsync();
+        return ServiceResult.Ok();
+    }
+
+    public async Task<ServiceResult> AddBundleAsync(string buyerId, int bundleId)
+    {
+        var bundle = await db.Bundles.AsNoTracking().Include(b => b.Items).FirstOrDefaultAsync(b => b.BundleId == bundleId && b.IsActive);
+        if (bundle is null || bundle.Items.Count == 0) return ServiceResult.Fail(L["This bundle is not available."]);
+        await using var tx = await db.Database.BeginTransactionAsync();
+        foreach (var item in bundle.Items)
+        {
+            var r = await AddAsync(buyerId, item.ProductId, item.Quantity);
+            if (!r.Succeeded) { await tx.RollbackAsync(); db.ChangeTracker.Clear(); return r; }   // nothing is added if one item can't be
+        }
+        await tx.CommitAsync();
         return ServiceResult.Ok();
     }
 

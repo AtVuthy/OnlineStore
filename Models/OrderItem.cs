@@ -109,6 +109,13 @@ public class OrderItem
     /// <summary>The loyalty sweep is done with this line (points earned, or spent points given back after a cancel).</summary>
     public bool PointsSettled { get; set; }
 
+    /// <summary>The part of this line's discount that came from a "buy together" bundle (it is also inside <see cref="StoreDiscount"/>: the seller gives it).</summary>
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal BundleDiscount { get; set; }
+
+    [StringLength(100)]
+    public string? BundleName { get; set; }
+
     /// <summary>Pre-order: the seller may not ship this line before this day. Kept as it was when the order was placed, whatever the seller changes later.</summary>
     public DateOnly? ShipFrom { get; set; }
 
