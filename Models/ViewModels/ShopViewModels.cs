@@ -121,6 +121,10 @@ public class CheckoutViewModel
     [Required(ErrorMessage = "Please choose your province or city."), StringLength(50), Display(Name = "Province / City")]
     public string? Province { get; set; }
 
+    /// <summary>A gift card code that pays part or all of the order.</summary>
+    [StringLength(40), Display(Name = "Gift card code (optional)")]
+    public string? GiftCardCode { get; set; }
+
     [StringLength(500), Display(Name = "Delivery Notes (optional)")]
     public string? Notes { get; set; }
 

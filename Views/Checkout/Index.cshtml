@@ -112,6 +112,16 @@
                 <div class="form-text">@L["Our team checks the transfer before your payment is marked as received."]</div>
             </div>
         </div>
+        <div class="card card-body shadow-sm mb-3 js-giftcard-box" data-check-url="@Url.Action("Check", "GiftCards")" data-t-balance="@L["Balance"]" data-t-valid="@L["valid until"]" data-t-pays="@L["pays"]" data-t-left="@L["and leaves to pay"]" data-t-error="@L["Could not check the card. Please try again."]" data-total="@cart.Total.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)">
+            <label asp-for="GiftCardCode" class="form-label fw-semibold"><i class="bi bi-gift"></i> @L["Gift card"]</label>
+            <div class="input-group">
+                <input asp-for="GiftCardCode" class="form-control font-monospace text-uppercase js-giftcard-code" placeholder="GC-XXXX-XXXX-XXXX-XXXX" autocomplete="off" />
+                <button type="button" class="btn btn-outline-secondary js-giftcard-check">@L["Check"]</button>
+            </div>
+            <div class="small mt-1 js-giftcard-result" role="status"></div>
+            <span asp-validation-for="GiftCardCode" class="text-danger small"></span>
+            <div class="form-text">@L["Optional. A gift card pays first; you pay the rest the usual way."]</div>
+        </div>
         @if (Model.PointsUsable > 0)
         {
             <div class="card card-body shadow-sm mb-3 js-points-box">
@@ -144,6 +154,7 @@
 </div>
 @section Scripts {
 <partial name="_ValidationScriptsPartial" />
+<script src="~/js/giftcards.js" asp-append-version="true"></script>
 <script>
 // Saved address picked: fill the form (and re-price delivery for its province).
 document.querySelectorAll(".js-address-pick").forEach(r => r.addEventListener("change", () => {

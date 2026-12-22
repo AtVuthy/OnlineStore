@@ -102,6 +102,11 @@ public class PersonalDataService(ApplicationDbContext db, IPayoutService payouts
         await db.ProductQuestions.Where(q => q.AskerId == userId).ExecuteDeleteAsync();
         await db.ProductReports.Where(r => r.ReporterId == userId).ExecuteDeleteAsync();
         await db.Coupons.Where(c => c.OnlyForUserId == userId).ExecuteDeleteAsync();
+        // Gift cards they bought: the money records stay (a card still has its balance), the words and the recipient's details go.
+        await db.GiftCardPurchases.Where(p => p.BuyerId == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.RecipientName, (string?)null).SetProperty(p => p.RecipientEmail, (string?)null).SetProperty(p => p.Message, (string?)null));
+        await db.GiftCards.Where(c => c.BuyerId == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.RecipientName, (string?)null).SetProperty(c => c.RecipientEmail, (string?)null).SetProperty(c => c.Message, (string?)null));
 
         // 2. Content they wrote: the words go, the facts stay (a star rating still counts, a chat still has its shape).
         await db.Reviews.Where(r => r.BuyerId == userId).ExecuteUpdateAsync(s => s.SetProperty(r => r.Comment, (string?)null));
@@ -248,7 +253,9 @@ public class PersonalDataService(ApplicationDbContext db, IPayoutService payouts
                     to = m.Conversation!.IsSupport ? "Marketplace support" : m.Conversation.BuyerId == userId ? (m.Conversation.Seller!.StoreName ?? m.Conversation.Seller.FullName) : "A buyer", text = m.Body, voiceMessage = m.AudioFile }).ToListAsync(),
             ["loyaltyPoints"] = await db.PointsTransactions.AsNoTracking().Where(t => t.UserId == userId).OrderBy(t => t.CreatedAtUtc).Select(t => new { t.CreatedAtUtc, t.Points, reason = t.Reason.ToString(), t.Note }).ToListAsync(),
             ["gameEntries"] = await db.GiveawayEntries.AsNoTracking().Where(e => e.BuyerId == userId).Select(e => new { e.CreatedAtUtc, e.CouponCode }).ToListAsync(),
-            ["personalCoupons"] = await db.Coupons.AsNoTracking().Where(c => c.OnlyForUserId == userId).Select(c => new { c.Code, c.Description, c.IsActive }).ToListAsync()
+            ["personalCoupons"] = await db.Coupons.AsNoTracking().Where(c => c.OnlyForUserId == userId).Select(c => new { c.Code, c.Description, c.IsActive }).ToListAsync(),
+            ["giftCardPurchases"] = await db.GiftCardPurchases.AsNoTracking().Where(p => p.BuyerId == userId).OrderBy(p => p.CreatedAtUtc)
+                .Select(p => new { p.CreatedAtUtc, p.Amount, status = p.Status.ToString(), p.RecipientName, p.RecipientEmail, p.Message }).ToListAsync()
         };
         if (u.SellerStatus != SellerStatus.None || u.StoreName is not null)
         {

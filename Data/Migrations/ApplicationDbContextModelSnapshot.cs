@@ -1089,6 +1089,177 @@ namespace OnlineStore.Data.Migrations
                     b.ToTable("FlashSales");
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.GiftCard", b =>
+                {
+                    b.Property<int>("GiftCardId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("GiftCardId"));
+
+                    b.Property<decimal>("Balance")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("BuyerId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("InitialAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("IssuedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("RecipientEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("RecipientName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("VoidedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("GiftCardId");
+
+                    b.HasIndex("BuyerId");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("GiftCards");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.GiftCardEntry", b =>
+                {
+                    b.Property<int>("GiftCardEntryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("GiftCardEntryId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("BalanceAfter")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("GiftCardId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int?>("OrderId")
+                        .HasColumnType("int");
+
+                    b.HasKey("GiftCardEntryId");
+
+                    b.HasIndex("GiftCardId");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("GiftCardEntries");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.GiftCardPurchase", b =>
+                {
+                    b.Property<int>("GiftCardPurchaseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("GiftCardPurchaseId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("BuyerId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("GiftCardId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("ProcessedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ProcessedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("RecipientEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("RecipientName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TransferReference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("GiftCardPurchaseId");
+
+                    b.HasIndex("BuyerId");
+
+                    b.HasIndex("GiftCardId");
+
+                    b.HasIndex("Status", "CreatedAtUtc");
+
+                    b.ToTable("GiftCardPurchases");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.Giveaway", b =>
                 {
                     b.Property<int>("GiveawayId")
@@ -1352,6 +1523,15 @@ namespace OnlineStore.Data.Migrations
                     b.Property<decimal>("DiscountAmount")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("GiftCardAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("GiftCardId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("GiftCardReturned")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal?>("Latitude")
                         .HasColumnType("decimal(9,6)");
 
@@ -1406,6 +1586,8 @@ namespace OnlineStore.Data.Migrations
                     b.HasKey("OrderId");
 
                     b.HasIndex("BuyerId");
+
+                    b.HasIndex("GiftCardId");
 
                     b.HasIndex("OrderNumber")
                         .IsUnique();
@@ -2844,6 +3026,42 @@ namespace OnlineStore.Data.Migrations
                     b.Navigation("Profile");
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.GiftCardEntry", b =>
+                {
+                    b.HasOne("OnlineStore.Models.GiftCard", "GiftCard")
+                        .WithMany("Entries")
+                        .HasForeignKey("GiftCardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OnlineStore.Models.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("GiftCard");
+
+                    b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.GiftCardPurchase", b =>
+                {
+                    b.HasOne("OnlineStore.Models.ApplicationUser", "Buyer")
+                        .WithMany()
+                        .HasForeignKey("BuyerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OnlineStore.Models.GiftCard", "GiftCard")
+                        .WithMany()
+                        .HasForeignKey("GiftCardId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Buyer");
+
+                    b.Navigation("GiftCard");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.Giveaway", b =>
                 {
                     b.HasOne("OnlineStore.Models.ApplicationUser", "Seller")
@@ -2915,7 +3133,14 @@ namespace OnlineStore.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("OnlineStore.Models.GiftCard", "GiftCard")
+                        .WithMany()
+                        .HasForeignKey("GiftCardId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.Navigation("Buyer");
+
+                    b.Navigation("GiftCard");
                 });
 
             modelBuilder.Entity("OnlineStore.Models.OrderCoupon", b =>
@@ -3364,6 +3589,11 @@ namespace OnlineStore.Data.Migrations
             modelBuilder.Entity("OnlineStore.Models.FlashSale", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.GiftCard", b =>
+                {
+                    b.Navigation("Entries");
                 });
 
             modelBuilder.Entity("OnlineStore.Models.Giveaway", b =>

@@ -159,6 +159,24 @@ public class BundleTests : IDisposable
     }
 
     [Fact]
+    public async Task The_discount_rows_of_an_order_show_the_bundle_and_the_store_coupon_separately_and_add_up()
+    {
+        await MakeAsync(30m, (shop.Charger, 1), (shop.Backpack, 1));
+        await shop.CreateCouponAsync("TECH10", CouponType.Percent, 10, Shop.TechHub);
+        await shop.AddToCartAsync((shop.Charger, 1), (shop.Backpack, 1));
+        await shop.AddCouponToCartAsync("TECH10", Shop.TechHub);
+        var placed = await shop.PlaceOrderAsync();
+        shop.Db.ChangeTracker.Clear();
+        var order = await shop.Db.Orders.AsNoTracking().Include(o => o.Items).ThenInclude(i => i.Seller).Include(o => o.Coupons).Include(o => o.SellerDiscounts)
+            .FirstAsync(o => o.OrderId == placed.OrderId);
+        var rows = OnlineStore.Helpers.OrderMoney.Discounts(order);
+        Assert.Equal(3m, rows.Single(r => r.Kind == "store").Amount);      // 10% of the bundle price 30
+        Assert.Equal(7m, rows.Single(r => r.Kind == "bundle").Amount);
+        Assert.Equal(order.DiscountAmount, rows.Sum(r => r.Amount));       // nothing hidden, nothing counted twice
+        Assert.DoesNotContain(rows, r => r.Kind == "other");
+    }
+
+    [Fact]
     public async Task Cancelling_one_item_of_a_paid_order_refunds_what_that_line_cost_after_the_discount()
     {
         await MakeAsync(30m, (shop.Charger, 1), (shop.Backpack, 1));

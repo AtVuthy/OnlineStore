@@ -195,6 +195,7 @@
                                 }
                                 @if (canFinance) {
                                 <li><a class="dropdown-item" asp-area="Admin" asp-controller="Coupons" asp-action="Index"><i class="bi bi-ticket-perforated"></i> @L["Coupons"]</a></li>
+                                <li><a class="dropdown-item js-nav-giftcards" asp-area="Admin" asp-controller="GiftCards" asp-action="Index"><i class="bi bi-gift"></i> @L["Gift cards"]</a></li>
                                 }
                                 @if (canSupport) {
                                 <li><a class="dropdown-item" asp-area="Admin" asp-controller="Returns" asp-action="Index"><i class="bi bi-arrow-return-left"></i> @L["Returns"]</a></li>

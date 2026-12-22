@@ -57,6 +57,11 @@
                     }
                 </li>
                 <li class="list-group-item d-flex justify-content-between fw-bold fs-5"><span>@L["Total"]</span><span class="text-end">@Model.TotalAmount.Money()<riel usd="@Model.TotalAmount" class="small fw-normal d-block" /></span></li>
+                @if (Model.GiftCardAmount > 0)
+                {
+                    <li class="list-group-item d-flex justify-content-between text-success js-giftcard-row"><span><i class="bi bi-gift"></i> @L["Paid with gift card"]</span><span>&minus;@Model.GiftCardOutstanding.Money()</span></li>
+                    <li class="list-group-item d-flex justify-content-between fw-semibold"><span>@L["Left to pay"]</span><span>@Model.CashDue.Money()</span></li>
+                }
             </ul>
         </div>
     </div>

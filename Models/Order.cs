@@ -59,6 +59,59 @@ public class Order
     [Column(TypeName = "decimal(18,2)")]
     public decimal PointsDiscount { get; set; }
 
+    /// <summary>The gift card that paid part (or all) of this order, how much it paid, and how much went back onto the card since.</summary>
+    public int? GiftCardId { get; set; }
+    public GiftCard? GiftCard { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal GiftCardAmount { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal GiftCardReturned { get; set; }
+
+    /// <summary>What the gift card still pays for on this order.</summary>
+    [NotMapped]
+    public decimal GiftCardOutstanding => GiftCardAmount - GiftCardReturned;
+
+    /// <summary>What is left to pay with money: the total minus what the gift card still covers.</summary>
+    [NotMapped]
+    public decimal CashDue => Math.Max(0, TotalAmount - GiftCardOutstanding);
+
+    /// <summary>
+    /// The order got cheaper by this much: the gift card gets its value back first (so a cancelled order never turns gift card value into cash),
+    /// then the money. Returns what went back onto the card; the caller refunds or lowers the rest.
+    /// The card must be loaded (Include GiftCard) whenever the order has one.
+    /// </summary>
+    public decimal ReturnToGiftCard(decimal amount, string note)
+    {
+        if (GiftCardId is null || amount <= 0) return 0;
+        var card = GiftCard ?? throw new InvalidOperationException("The order's gift card must be loaded.");
+        var back = Math.Min(amount, GiftCardOutstanding);
+        if (back <= 0) return 0;
+        card.Balance += back;
+        if (card.IsExpired) card.ExpiresAtUtc = DateTime.UtcNow.AddDays(30);   // the buyer gets a month to use what came back
+        card.Entries.Add(new GiftCardEntry { Kind = GiftCardEntryKind.Returned, Amount = back, BalanceAfter = card.Balance, OrderId = OrderId, Note = note });
+        GiftCardReturned += back;
+        return back;
+    }
+
+    /// <summary>
+    /// The order got cheaper by this much (an item cancelled, a seller discount, a returned item). Paid: the gift card gets its value back first,
+    /// the rest is refunded. Not paid yet: the buyer simply owes less money, and the gift card only gets back what goes beyond that.
+    /// </summary>
+    public void ApplyReduction(decimal amount, string note)
+    {
+        if (amount <= 0 || Payment is null) return;
+        if (Payment.Status == PaymentStatus.Paid)
+            Payment.RefundDue += amount - ReturnToGiftCard(amount, note);
+        else if (Payment.Status == PaymentStatus.Pending)
+        {
+            var newCash = Math.Max(0, Payment.Amount - amount);
+            ReturnToGiftCard(amount - (Payment.Amount - newCash), note);
+            Payment.Amount = newCash;
+        }
+    }
+
     public DateTime? CancelledAtUtc { get; set; }
 
     [StringLength(500)]

@@ -1,0 +1,39 @@
+@model GiftCard
+@{ ViewData["Title"] = Model.Code; var buyer = ViewData["Buyer"] as string; }
+<a asp-action="Index" class="small">&larr; @L["Gift cards"]</a>
+<h1 class="h3 mt-1 font-monospace"><i class="bi bi-gift"></i> @Model.Code</h1>
+<div class="row g-3 mb-3">
+    <div class="col-md-6"><div class="card card-body shadow-sm">
+        <dl class="row mb-0 small">
+            <dt class="col-5">@L["Balance"]</dt><dd class="col-7 fw-bold js-balance">@Model.Balance.Money() <span class="text-muted fw-normal">/ @Model.InitialAmount.Money()</span></dd>
+            <dt class="col-5">@L["Valid until"]</dt><dd class="col-7">@Model.ExpiresAtUtc.ToLocalTime().ToDate()</dd>
+            <dt class="col-5">@L["Status"]</dt><dd class="col-7">@(Model.Status == GiftCardStatus.Voided ? L["Voided"].Value : Model.IsExpired ? L["Expired"].Value : L["Active"].Value)</dd>
+            <dt class="col-5">@L["Made by"]</dt><dd class="col-7">@Model.IssuedBy @if (buyer is not null) { <span>(@buyer)</span> }</dd>
+            <dt class="col-5">@L["For"]</dt><dd class="col-7">@(Model.RecipientName ?? "–") @Model.RecipientEmail</dd>
+            @if (!string.IsNullOrEmpty(Model.Message)) { <dt class="col-5">@L["Message"]</dt><dd class="col-7">@Model.Message</dd> }
+            @if (Model.Status == GiftCardStatus.Voided) { <dt class="col-5">@L["Voided"]</dt><dd class="col-7">@Model.VoidedAtUtc?.ToLocalTime().ToDateTime() · @Model.VoidReason</dd> }
+        </dl>
+    </div></div>
+    @if (Model.Status == GiftCardStatus.Active)
+    {
+        <div class="col-md-6"><form asp-action="Void" asp-route-id="@Model.GiftCardId" method="post" class="card card-body shadow-sm js-void-form">
+            <label class="form-label small fw-semibold" for="reason">@L["Void this gift card"]</label>
+            <input class="form-control mb-2" id="reason" name="reason" maxlength="300" required placeholder="@L["Reason"]" />
+            <div class="form-text mb-2">@L["The balance is taken off and the card can't be used again. Do this for a card that was lost, stolen or made by mistake."]</div>
+            <button class="btn btn-outline-danger align-self-start" onclick="return confirm('@L["Void this gift card?"]')">@L["Void"]</button>
+        </form></div>
+    }
+</div>
+<div class="card shadow-sm"><div class="card-header fw-semibold">@L["History"]</div>
+<div class="table-responsive"><table class="table align-middle mb-0">
+    <thead class="table-light"><tr><th>@L["Date"]</th><th>@L["What"]</th><th class="text-end">@L["Amount"]</th><th class="text-end">@L["Balance"]</th><th>@L["Note"]</th></tr></thead>
+    <tbody>
+    @foreach (var e in Model.Entries)
+    {
+        <tr class="js-entry"><td class="small">@e.CreatedAtUtc.ToLocalTime().ToDateTime()</td>
+            <td>@(e.Kind switch { GiftCardEntryKind.Issued => L["Made"].Value, GiftCardEntryKind.Used => L["Used"].Value, GiftCardEntryKind.Returned => L["Put back"].Value, _ => L["Voided"].Value })</td>
+            <td class="text-end @(e.Amount < 0 ? "text-danger" : "text-success")">@(e.Amount < 0 ? "−" : "+")@Math.Abs(e.Amount).Money()</td>
+            <td class="text-end">@e.BalanceAfter.Money()</td>
+            <td class="small">@if (e.OrderId is not null) { <a asp-controller="Orders" asp-action="Details" asp-route-id="@e.OrderId">@e.Note</a> } else { @e.Note }</td></tr>
+    }
+    </tbody></table></div></div>
