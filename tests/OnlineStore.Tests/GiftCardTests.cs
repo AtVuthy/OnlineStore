@@ -54,13 +54,27 @@ public class GiftCardTests : IDisposable
     [Fact]
     public void People_can_type_a_code_in_any_way()
     {
-        var code = GiftCardCodes.New();
-        var bare = code.Replace("GC-", "").Replace("-", "");
-        Assert.Equal(code, GiftCardCodes.Normalize(code.ToLowerInvariant()));
-        Assert.Equal(code, GiftCardCodes.Normalize("  " + code + " "));
-        Assert.Equal(code, GiftCardCodes.Normalize(bare));
-        Assert.Equal(code, GiftCardCodes.Normalize(bare.Insert(4, " ").Insert(9, " ")));
-        Assert.Equal(code, GiftCardCodes.Normalize("GC" + bare));
+        // Many random codes: some contain "GC" or "GC-" inside, which must not confuse the prefix handling.
+        for (var i = 0; i < 1000; i++)
+        {
+            var code = GiftCardCodes.New();
+            var bare = code[3..].Replace("-", "");                       // just the 16 symbols
+            Assert.Equal(16, bare.Length);
+            Assert.Equal(code, GiftCardCodes.Normalize(code));
+            Assert.Equal(code, GiftCardCodes.Normalize(code.ToLowerInvariant()));
+            Assert.Equal(code, GiftCardCodes.Normalize("  " + code + " "));
+            Assert.Equal(code, GiftCardCodes.Normalize(bare));
+            Assert.Equal(code, GiftCardCodes.Normalize(bare.Insert(4, " ").Insert(9, " ")));
+            Assert.Equal(code, GiftCardCodes.Normalize("GC" + bare));
+        }
+    }
+
+    [Fact]
+    public void A_code_that_starts_with_GC_itself_is_still_read_correctly()
+    {
+        Assert.Equal("GC-GCAB-CDEF-GHJK-MNPQ", GiftCardCodes.Normalize("GC-GCAB-CDEF-GHJK-MNPQ"));
+        Assert.Equal("GC-GCAB-CDEF-GHJK-MNPQ", GiftCardCodes.Normalize("GCABCDEFGHJKMNPQ"));          // typed without the prefix
+        Assert.Equal("GC-GCAB-CDEF-GHJK-MNPQ", GiftCardCodes.Normalize("GCGCABCDEFGHJKMNPQ"));
     }
 
     [Theory]
