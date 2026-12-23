@@ -858,6 +858,7 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
             foreach (var (store, fee) in perStore) rows.Add(($"{L["Delivery"]} · {System.Net.WebUtility.HtmlEncode(store)}{where}", fee == 0 ? L["Free"] : fee.Money()));
         else rows.Add((L["Delivery"] + where, o.DeliveryFee == 0 ? L["Free"] : o.DeliveryFee.Money()));
         rows.Add(($"<strong>{L["Total"]}</strong>", $"<strong>{o.TotalAmount.Money()}</strong>"));
+        if (o.VatAmount > 0) rows.Add((L["Prices include VAT"], o.VatAmount.Money()));
         if (o.GiftCardAmount > 0)
         {
             rows.Add((L["Paid with gift card"], "−" + o.GiftCardOutstanding.Money()));

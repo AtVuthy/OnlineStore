@@ -1,0 +1,17 @@
+@model List<VatRow>
+@{ ViewData["Title"] = L["VAT"].Value; var month = (DateOnly)ViewData["Month"]!; var setting = (MarketplaceSetting)ViewData["Setting"]!; var registered = (bool)ViewData["Registered"]!; }
+<h1 class="h3 mb-3"><i class="bi bi-percent"></i> @L["VAT"]</h1>
+@if (!setting.VatEnabled) { <div class="alert alert-info js-vat-off">@L["The marketplace has not switched VAT on yet. Nothing is worked out for now."]</div> }
+<form asp-action="Save" method="post" class="card shadow-sm mb-4 js-vat-form" style="max-width:40rem"><div class="card-body">
+    <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="registered" name="registered" value="true" checked="@registered" /><input type="hidden" name="registered" value="false" /><label class="form-check-label" for="registered">@L["My store is registered for VAT"]</label></div>
+    <label class="form-label small" for="vatNumber">@L["VAT number"]</label><input class="form-control" id="vatNumber" name="vatNumber" maxlength="40" value="@ViewData["VatNumber"]" />
+    <div class="form-text">@L["Your prices already include VAT ({0}% now). For a registered store, the VAT inside each sale is worked out and shown on the order, the invoice and the report below. The marketplace does not check your number.", setting.VatRatePercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)]</div>
+    <button class="btn btn-primary mt-3">@L["Save"]</button></div></form>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><h2 class="h5 mb-0">@L["Your VAT report"]</h2>
+    <a class="btn btn-outline-secondary btn-sm js-export" asp-action="Export" asp-route-month="@month.ToString("yyyy-MM")"><i class="bi bi-download"></i> @L["Export (CSV)"]</a></div>
+<form method="get" class="mb-3"><input type="month" class="form-control" style="max-width:12rem" name="month" value="@month.ToString("yyyy-MM")" onchange="this.form.submit()" /></form>
+<div class="card shadow-sm"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead class="table-light"><tr><th class="text-end">@L["Items"]</th><th class="text-end">@L["Sales incl. VAT"]</th><th class="text-end">@L["VAT collected"]</th><th class="text-end">@L["VAT returned"]</th><th class="text-end">@L["VAT to pay"]</th></tr></thead>
+    <tbody>@foreach (var r in Model) { <tr class="js-vat-row"><td class="text-end">@r.Lines</td><td class="text-end">@r.SalesInclVat.Money()</td><td class="text-end">@r.VatCollected.Money()</td><td class="text-end">@r.VatReturned.Money()</td><td class="text-end fw-bold">@r.VatNet.Money()</td></tr> }
+    @if (Model.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">@L["No sales with VAT in this month."]</td></tr> }</tbody></table></div></div>
+<p class="small text-muted mt-3">@L["Counted by the day the items were delivered. This report is a guide for your own VAT return: please check it with your accountant."]</p>

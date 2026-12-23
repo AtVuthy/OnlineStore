@@ -82,5 +82,17 @@ public class MarketplaceSetting
 
     public const int RielRateMin = 1000, RielRateMax = 10000;
 
+    /// <summary>VAT: prices already include it. When on, stores that are VAT-registered have the VAT inside each sale worked out, shown on the order, the invoice and the VAT report.</summary>
+    [Display(Name = "Work out VAT")]
+    public bool VatEnabled { get; set; }
+
+    /// <summary>The VAT rate in percent (Cambodia's standard rate is 10).</summary>
+    [Column(TypeName = "decimal(5,2)"), Range(0, 30), Display(Name = "VAT rate (%)")]
+    public decimal VatRatePercent { get; set; } = 10m;
+
+    /// <summary>Also take the VAT out of the delivery fee of a VAT-registered store.</summary>
+    [Display(Name = "VAT on delivery fees")]
+    public bool VatOnDelivery { get; set; }
+
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }

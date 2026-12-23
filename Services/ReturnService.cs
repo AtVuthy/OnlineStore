@@ -187,6 +187,9 @@ public class ReturnService(ApplicationDbContext db, INotifier notifier, IReturnP
         r.CommissionReturned = Part(item.CommissionAmount);
         item.SellerEarning -= r.SellerDeduction;
         item.CommissionAmount -= r.CommissionReturned;
+        r.VatReturned = Part(item.VatAmount);      // the VAT inside the refunded share goes back too
+        item.VatReturned += r.VatReturned;
+        item.VatAmount -= r.VatReturned;
 
         // Paid: the gift card gets its part back first, the rest is refunded. Not paid yet: the buyer simply owes less.
         item.Order!.ApplyReduction(r.RefundAmount, r.ReturnNumber);

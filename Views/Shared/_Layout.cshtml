@@ -135,6 +135,7 @@
                                 <li><a class="dropdown-item" asp-area="Seller" asp-controller="Earnings" asp-action="Index">@L["Earnings & payouts"]</a></li>
                                 <li><a class="dropdown-item" asp-area="Seller" asp-controller="Delivery" asp-action="Index">@L["Delivery fees"]</a></li>
                                 <li><a class="dropdown-item" asp-area="Seller" asp-controller="Coupons" asp-action="Index">@L["My coupons"]</a></li>
+                                <li><a class="dropdown-item js-nav-seller-vat" asp-area="Seller" asp-controller="Vat" asp-action="Index">@L["VAT"]</a></li>
                                 <li><a class="dropdown-item js-nav-seller-bundles" asp-area="Seller" asp-controller="Bundles" asp-action="Index">@L["Bundles"]</a></li>
                                 <li><a class="dropdown-item js-nav-seller-flash" asp-area="Seller" asp-controller="FlashSales" asp-action="Index">@L["Flash sales"]</a></li>
                                 <li><a class="dropdown-item js-nav-seller-games" asp-area="Seller" asp-controller="Giveaways" asp-action="Index">@L["Games & prizes"]</a></li>
@@ -198,6 +199,7 @@
                                 <li><a class="dropdown-item" asp-area="Admin" asp-controller="Coupons" asp-action="Index"><i class="bi bi-ticket-perforated"></i> @L["Coupons"]</a></li>
                                 <li><a class="dropdown-item js-nav-giftcards" asp-area="Admin" asp-controller="GiftCards" asp-action="Index"><i class="bi bi-gift"></i> @L["Gift cards"]</a></li>
                                 <li><a class="dropdown-item js-nav-charity-admin" asp-area="Admin" asp-controller="Charity" asp-action="Index"><i class="bi bi-heart"></i> @L["Charity"]</a></li>
+                                <li><a class="dropdown-item js-nav-vat" asp-area="Admin" asp-controller="Vat" asp-action="Index"><i class="bi bi-percent"></i> @L["VAT report"]</a></li>
                                 }
                                 @if (canSupport) {
                                 <li><a class="dropdown-item" asp-area="Admin" asp-controller="Returns" asp-action="Index"><i class="bi bi-arrow-return-left"></i> @L["Returns"]</a></li>

@@ -57,6 +57,13 @@ public class ApplicationUser : IdentityUser
     [System.ComponentModel.DataAnnotations.Schema.Column(TypeName = "decimal(5,2)"), Range(0, 100), Display(Name = "Commission (%)")]
     public decimal? CommissionPercent { get; set; }
 
+    /// <summary>The store is registered for VAT (it says so itself; the marketplace does not check it). Only then is VAT worked out on its sales.</summary>
+    public bool VatRegistered { get; set; }
+
+    /// <summary>The store's VAT number, printed on its invoices.</summary>
+    [System.ComponentModel.DataAnnotations.StringLength(40)]
+    public string? VatNumber { get; set; }
+
     // Delivery driver profile (only used for users in the Driver role)
     public DriverStatus DriverStatus { get; set; } = DriverStatus.None;
 

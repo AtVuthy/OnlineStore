@@ -417,6 +417,13 @@ namespace OnlineStore.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<string>("VatNumber")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("VatRegistered")
+                        .HasColumnType("bit");
+
                     b.Property<string>("VehiclePlate")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
@@ -1630,6 +1637,15 @@ namespace OnlineStore.Data.Migrations
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("VatEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("VatOnDelivery")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("VatRatePercent")
+                        .HasColumnType("decimal(5,2)");
+
                     b.HasKey("Id");
 
                     b.ToTable("MarketplaceSettings", t =>
@@ -1899,6 +1915,18 @@ namespace OnlineStore.Data.Migrations
                     b.Property<string>("VariantName")
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
+
+                    b.Property<decimal>("VatAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("VatOnDelivery")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("VatRate")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("VatReturned")
+                        .HasColumnType("decimal(18,2)");
 
                     b.HasKey("OrderItemId");
 
@@ -2627,6 +2655,9 @@ namespace OnlineStore.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal>("VatReturned")
+                        .HasColumnType("decimal(18,2)");
 
                     b.HasKey("ReturnRequestId");
 
