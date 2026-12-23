@@ -22,3 +22,58 @@ jobs:
       - name: Test the backup and restore scripts (PowerShell)
         shell: pwsh
         run: ./deploy/backup/Test-BackupLib.ps1
+
+  # The real site in a real browser: SQL Server, the site with its sample data, then the Playwright suite.
+  # It opens every new page (pre-orders, bundles, gift cards, charity, VAT, the look) and clicks through the main flows.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "Dev_Passw0rd!"
+          MSSQL_MEMORY_LIMIT_MB: "2048"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Dev_Passw0rd! -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 20s
+    env:
+      ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=OnlineStoreE2E;User Id=sa;Password=Dev_Passw0rd!;TrustServerCertificate=True;MultipleActiveResultSets=true"
+      ASPNETCORE_ENVIRONMENT: Development
+      Account__RequireConfirmedEmail: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the site
+        run: dotnet build OnlineStore.csproj -c Release
+      - name: Start the site (creates the database and the sample data)
+        run: |
+          nohup dotnet run --no-build -c Release --urls http://localhost:5090 > site.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -s -o /dev/null -w "%{http_code}" http://localhost:5090/ | grep -q 200; then echo "site is up after $((i*2)) s"; exit 0; fi
+            sleep 2
+          done
+          echo "the site did not start"; tail -50 site.log; exit 1
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Browser tests of the new features
+        run: node tests/e2e/site/new-features.js
+      - name: Keep the site log when something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-log
+          path: site.log

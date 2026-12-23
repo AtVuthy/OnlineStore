@@ -160,3 +160,22 @@ footer.bg-light { background: #fff !important; }
 .trust-strip .trust-icon { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 2px solid #237A55; color: #237A55; display: grid; place-items: center; font-size: 1.25rem; }
 .trust-strip .trust-title { color: #237A55; font-weight: 600; line-height: 1.2; }
 .progress { --bs-progress-bar-bg: #237A55; }
+
+/* Surfaces stay white on the light green page (cards, forms, lists, menus) */
+.card { --bs-card-bg: #fff; --bs-card-cap-bg: rgba(35, 122, 85, .06); }
+.form-control, .form-select, .input-group-text:not(.bg-transparent) { background-color: #fff; }
+.form-control:disabled, .form-control[readonly], .form-select:disabled { background-color: #e9efe9; }
+.list-group { --bs-list-group-bg: #fff; }
+.dropdown-menu { --bs-dropdown-bg: #fff; }
+.modal-content { --bs-modal-bg: #fff; }
+.accordion { --bs-accordion-bg: #fff; }
+.table { --bs-table-bg: transparent; }
+.card .table-light, .card .table > :not(caption) > * > * { --bs-table-bg: transparent; }
+.alert-light { --bs-alert-bg: #fff; }
+
+/* The top bar must not wrap its links, whatever the role (admin has the most) */
+.navbar .nav-link { white-space: nowrap; }
+@media (min-width: 992px) and (max-width: 1399.98px) {
+    .navbar .nav-link { padding-inline: .45rem; font-size: .92rem; }
+    .navbar .nav-link .nav-label-xl { display: none; }
+}

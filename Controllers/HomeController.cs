@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Data;
@@ -41,5 +42,13 @@ public class HomeController(ApplicationDbContext db, IFlashSaleService flashSale
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    /// <summary>The page shown for an address that does not exist (the status stays 404).</summary>
+    [HttpGet("/not-found"), AllowAnonymous]
+    public IActionResult NotFoundPage()
+    {
+        Response.StatusCode = StatusCodes.Status404NotFound;
+        return View("NotFound");
+    }
+
     public IActionResult Error() => View(model: Activity.Current?.Id ?? HttpContext.TraceIdentifier);
 }

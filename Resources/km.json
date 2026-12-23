@@ -2613,5 +2613,7 @@
   "My store is registered for VAT": "ហាងរបស់ខ្ញុំបានចុះបញ្ជី VAT",
   "Your prices already include VAT ({0}% now). For a registered store, the VAT inside each sale is worked out and shown on the order, the invoice and the report below. The marketplace does not check your number.": "តម្លៃរបស់អ្នករួមបញ្ចូល VAT រួចហើយ (ឥឡូវ {0}%)។ សម្រាប់ហាងដែលបានចុះបញ្ជី VAT ក្នុងការលក់នីមួយៗត្រូវបានគណនា ហើយបង្ហាញលើការបញ្ជាទិញ វិក្កយបត្រ និងរបាយការណ៍ខាងក្រោម។ ទីផ្សារមិនត្រួតពិនិត្យលេខរបស់អ្នកទេ។",
   "Your VAT report": "របាយការណ៍ VAT របស់អ្នក",
-  "Counted by the day the items were delivered. This report is a guide for your own VAT return: please check it with your accountant.": "រាប់តាមថ្ងៃដែលទំនិញត្រូវបានដឹកជូន។ របាយការណ៍នេះជាការណែនាំសម្រាប់ការដាក់ពាក្យ VAT របស់អ្នក៖ សូមពិនិត្យជាមួយគណនេយ្យករ។"
+  "Counted by the day the items were delivered. This report is a guide for your own VAT return: please check it with your accountant.": "រាប់តាមថ្ងៃដែលទំនិញត្រូវបានដឹកជូន។ របាយការណ៍នេះជាការណែនាំសម្រាប់ការដាក់ពាក្យ VAT របស់អ្នក៖ សូមពិនិត្យជាមួយគណនេយ្យករ។",
+  "Page not found": "រកមិនឃើញទំព័រ",
+  "This page does not exist or was removed.": "ទំព័រនេះមិនមាន ឬត្រូវបានលុបចេញ។"
 }
