@@ -118,7 +118,7 @@
                 </form>
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Products" asp-action="Index"><i class="bi bi-grid"></i> @L["Shop"]</a></li>
-                    <li class="nav-item"><a class="nav-link js-nav-charity" asp-area="" asp-controller="Charity" asp-action="Index"><i class="bi bi-heart"></i> @L["Charity"]</a></li>
+                    <li class="nav-item"><a class="nav-link js-nav-charity" title="@L["Charity"]" asp-area="" asp-controller="Charity" asp-action="Index"><i class="bi bi-heart"></i> <span class="nav-label-xl">@L["Charity"]</span></a></li>
                     @if (isBuyer)
                     {
                         <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Orders" asp-action="Index"><i class="bi bi-receipt"></i> @L["My Orders"]</a></li>

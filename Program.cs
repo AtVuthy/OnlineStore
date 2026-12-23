@@ -308,6 +308,10 @@ app.Use(async (ctx, next) =>
     await next();
 });
 app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = OnlineStore.Helpers.StaticFileCache.Apply });
+// A page that does not exist shows the shop's own "page not found" page (still with status 404) instead of a blank page.
+// Only for people browsing (GET asking for HTML): scripts and downloads keep the plain 404.
+app.UseWhen(ctx => HttpMethods.IsGet(ctx.Request.Method) && ctx.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase),
+    branch => branch.UseStatusCodePagesWithReExecute("/not-found", "?code={0}"));
 app.UseRequestLocalization();
 app.UseRouting();
 app.UseAuthentication();

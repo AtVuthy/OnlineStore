@@ -1,0 +1,275 @@
+// Browser tests of the features added after the earlier test rounds, on the REAL site and a real SQL Server:
+// pre-orders, bundles, gift cards, charity (one form), VAT, the DailyGo look, the installable app icons.
+// It only uses the website itself (no database access), so it runs the same on a laptop and in GitHub Actions.
+// Needs a NEW, empty database with the sample data (ASPNETCORE_ENVIRONMENT=Development), see tests/e2e/README.md.
+const { chromium, BASE, login, check, summary } = require('../lib.js');
+
+const problems = [];                       // anything the browser itself complains about, on any page
+function watch(page, who) {
+  page.on('pageerror', e => problems.push(`${who}: script error: ${e.message}`));
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)|favicon|ERR_(NAME|INTERNET|CONNECTION|TUNNEL)|Failed to load resource.*(40[34])/i.test(m.text())) problems.push(`${who}: console error: ${m.text().slice(0, 160)}`); });
+  page.on('response', r => { if (r.status() >= 500) problems.push(`${who}: HTTP ${r.status()} ${r.url()}`); });
+}
+async function step(name, fn) {
+  try { await fn(); } catch (e) { check(false, `${name} -> ${String(e.message || e).split('\n')[0].slice(0, 200)}`); }
+}
+const flash = async p => ((await p.locator('.alert').allInnerTexts()).join(' | ')).replace(/\s+/g, ' ');
+const money = t => parseFloat((t.match(/\$([\d,]+\.\d\d)/) || [])[1]?.replace(',', '') ?? 'NaN');
+const day = n => { const d = new Date(Date.now() + n * 864e5); return d.toISOString().slice(0, 10); };
+
+(async () => {
+  const b = await chromium.launch();
+  const anon = await b.newPage(); watch(anon, 'guest');
+  const admin = await login(b, 'admin'); const A = admin.page; watch(A, 'admin'); A.on('dialog', d => d.accept());
+  const seller = await login(b, 'seller'); const S = seller.page; watch(S, 'seller'); S.on('dialog', d => d.accept());
+  const buyer = await login(b, 'buyer'); const B = buyer.page; watch(B, 'buyer'); B.on('dialog', d => d.accept());
+  const go = async (p, url) => { const r = await p.goto(BASE + url); return r.status(); };
+
+  console.log('\n== Setup: guides off, VAT on, store registered ==');
+  await step('admin settings', async () => {
+    await go(A, '/Admin/Settings');
+    for (const n of ['sellerGuideRequired', 'driverGuideRequired', 'buyerGuideRequired']) await A.uncheck(`[name=${n}][type=checkbox]`);
+    await Promise.all([A.waitForLoadState('load'), A.click('.js-settings-form button[type=submit], .js-settings-form button.btn-primary')]);
+    check(/saved/i.test(await flash(A)), 'guide settings saved');
+    await go(A, '/Admin/Settings');
+    await A.check('#vatEnabled'); await A.fill('#vatRatePercent', '10');
+    await Promise.all([A.waitForLoadState('load'), A.click('.js-vat-save')]);
+    check(/saved/i.test(await flash(A)), 'VAT switched on at 10%');
+    await go(A, '/Admin/Settings');
+    check(await A.isChecked('#vatEnabled') && (await A.inputValue('#vatRatePercent')) === '10', 'VAT setting is kept after reload');
+  });
+
+  console.log('\n== The look (guest) ==');
+  await step('look', async () => {
+    check(await go(anon, '/') === 200, 'home page loads');
+    check(await anon.locator('.js-brand-hero').count() === 1 && await anon.locator('.js-trust-strip .trust-item').count() === 4, 'brand banner and the 4-item trust strip are there');
+    check((await anon.locator('.navbar').evaluate(e => getComputedStyle(e).backgroundColor)) === 'rgb(37, 61, 48)', 'top bar is the dark brand green');
+    check(await anon.locator('.navbar-brand img[src*="logo-mark-light.svg"]').count() === 1, 'logo mark in the top bar');
+    check((await anon.locator('body').evaluate(e => getComputedStyle(e).fontFamily)).startsWith('Poppins'), 'body font is Poppins');
+    check((await anon.locator('.btn-warning').first().evaluate(e => getComputedStyle(e).backgroundColor)) === 'rgb(244, 185, 66)', 'gold accent buttons');
+    check((await anon.locator('.card').first().evaluate(e => getComputedStyle(e).backgroundColor)) === 'rgb(255, 255, 255)', 'cards are white');
+    const m = await (await anon.request.get(BASE + '/manifest.webmanifest')).json();
+    check(m.icons.length === 6 && m.theme_color === '#253D30', 'manifest: 6 icons and the brand colour');
+    let ok = true; for (const i of m.icons) { const r = await anon.request.get(BASE + i.src); ok = ok && r.status() === 200 && (r.headers()['content-type'] || '').includes('image/png'); }
+    check(ok, 'every manifest icon downloads as a PNG');
+    // the top bar must not wrap at a laptop width
+    for (const w of [1280, 1100]) { await anon.setViewportSize({ width: w, height: 700 }); await go(anon, '/'); check((await anon.locator('.navbar .container').evaluate(e => e.getBoundingClientRect().height)) < 80, `top bar stays on one line at ${w}px`); }
+    await anon.setViewportSize({ width: 1280, height: 800 });
+  });
+
+  console.log('\n== Guests: public pages and who must log in ==');
+  await step('guest pages', async () => {
+    check(await go(anon, '/Charity') === 200 && await anon.locator('.js-no-campaigns').count() === 1, 'Charity page: no campaign yet');
+    check(await go(anon, '/Charity/Details/9999') === 404 && await anon.locator('.js-not-found').count() === 1, 'unknown campaign: a friendly "page not found" page with status 404');
+    check((await anon.request.get(BASE + '/Charity/Details/9999')).status() === 404, 'the same address for a script is a plain 404');
+    await go(anon, '/GiftCards'); check(/Account\/Login/.test(anon.url()), 'gift cards need a login');
+    await go(anon, '/Charity/Mine'); check(/Account\/Login/.test(anon.url()), 'My gifts needs a login');
+    await go(anon, '/Admin/Charity'); check(/Account\/(Login|AccessDenied)/.test(anon.url()), 'admin charity is closed to guests');
+    check((await anon.request.post(BASE + '/Charity/Give/1', { form: { amount: '5' }, maxRedirects: 0 })).status() >= 300, 'a guest cannot post a gift');
+  });
+
+  console.log('\n== Admin: make a charity campaign ==');
+  let campaignId;
+  await step('charity campaign', async () => {
+    check(await go(A, '/Admin/Charity') === 200, 'admin charity page loads');
+    await go(A, '/Admin/Charity/Create');
+    await A.fill('#Title', 'Ten Cents for Angkor Hospital for Children (test)'); await A.fill('#Summary', 'Small gifts, big care.');
+    await A.fill('#Story', 'Every child deserves to grow up healthy.'); await A.fill('#GoalAmount', '1000'); await A.fill('#NeededSupplies', 'Vitamins\nMasks');
+    await Promise.all([A.waitForLoadState('load'), A.click('main form button.btn-primary')]);
+    check(await A.locator('.js-campaign-row').count() === 1, 'campaign saved and listed');
+    campaignId = (await A.locator('.js-campaign-row a[href*="Donations"]').first().getAttribute('href')).match(/Donations\/(\d+)/)[1];
+    await go(anon, '/Charity'); check(await anon.locator('.js-campaign').count() === 1, 'it shows on the public Charity page');
+    await go(anon, '/Charity/Details/' + campaignId); check(await anon.locator('.js-login-needed').count() === 1 && await anon.locator('.js-updates, .js-thanks').count() >= 1, 'guest sees the campaign and a log-in prompt, not the give form');
+    // validation
+    await go(A, '/Admin/Charity/Create'); await A.fill('#Title', 'Bad dates'); await A.fill('#StartsOn', day(5)); await A.fill('#EndsOn', day(1));
+    await Promise.all([A.waitForLoadState('load'), A.click('main form button.btn-primary')]);
+    check(/can't be before/i.test(await flash(A) + ' ' + await A.locator('.alert, .text-danger, .validation-summary-errors').allInnerTexts()), 'last day before first day is refused');
+  });
+
+  console.log('\n== Admin: make a gift card ==');
+  let code;
+  await step('gift card', async () => {
+    check(await go(A, '/Admin/GiftCards') === 200, 'admin gift cards page loads');
+    await A.click('details summary'); await A.fill('.js-issue-form #amount', '50');
+    await Promise.all([A.waitForURL(/GiftCards\/Details/), A.click('.js-issue-form button.btn-primary')]);
+    code = (await A.locator('h1.font-monospace').innerText()).trim();
+    check(/^GC-[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/.test(code), 'card made with a good code: ' + code);
+    check(money(await A.locator('.js-balance').innerText()) === 50, 'balance is $50.00');
+    check(await A.locator('.js-entry').count() === 1, 'history has the first line');
+  });
+
+  console.log('\n== Seller: VAT, bundle, pre-order ==');
+  await step('seller vat', async () => {
+    check(await go(S, '/Seller/Vat') === 200, 'seller VAT page loads');
+    await S.check('#registered'); await S.fill('#vatNumber', 'K001-900000001');
+    await Promise.all([S.waitForLoadState('load'), S.click('.js-vat-form button.btn-primary')]);
+    check(/saved/i.test(await flash(S)), 'store registered for VAT');
+    await go(S, '/Seller/Vat'); check(await S.isChecked('#registered') && (await S.inputValue('#vatNumber')) === 'K001-900000001', 'registration and number are kept');
+    await S.fill('#vatNumber', '');
+    await Promise.all([S.waitForLoadState('load'), S.click('.js-vat-form button.btn-primary')]);
+    check(/enter your VAT number/i.test(await flash(S)), 'registered without a number is refused');
+    await go(S, '/Seller/Vat'); check((await S.inputValue('#vatNumber')) === 'K001-900000001', 'and nothing was lost');
+  });
+  await step('seller bundle', async () => {
+    await go(S, '/Seller/Bundles/Create');
+    await S.fill('#Name', 'Charger + Backpack'); await S.fill('#Price', '45');
+    await S.selectOption('select[name="Rows[0].ProductId"]', '2'); await S.selectOption('select[name="Rows[1].ProductId"]', '5');
+    await Promise.all([S.waitForLoadState('load'), S.click('main form button.btn-primary')]);
+    check(await S.locator('.js-bundle-row').count() === 1, 'bundle (24.50 + 29.00 for 45.00) saved');
+    await go(S, '/Seller/Bundles/Create'); await S.fill('#Name', 'Too dear'); await S.fill('#Price', '99');
+    await S.selectOption('select[name="Rows[0].ProductId"]', '2'); await S.selectOption('select[name="Rows[1].ProductId"]', '5');
+    await Promise.all([S.waitForLoadState('load'), S.click('main form button.btn-primary')]);
+    check(/lower than buying/i.test(await S.locator('.alert-danger').innerText()), 'a bundle dearer than the items is refused');
+  });
+  await step('seller pre-order', async () => {
+    await go(S, '/Seller/Products/Edit/6');                         // Phone Case Clear, stock 0
+    await S.check('.js-preorder'); await S.fill('input[name=PreOrderReleaseOn]', day(-2)); await S.fill('input[name=Stock]', '5');
+    await Promise.all([S.waitForLoadState('load'), S.click('main form button.btn-primary:has-text("Save"), main form button.btn-primary')]);
+    check(/after today/i.test(await S.locator('.text-danger, .alert-danger').allInnerTexts().then(a => a.join(' '))), 'a release day in the past is refused');
+    await S.check('.js-preorder'); await S.fill('input[name=PreOrderReleaseOn]', day(10)); await S.fill('input[name=Stock]', '5');
+    await Promise.all([S.waitForLoadState('load'), S.click('main form button.btn-primary')]);
+    check(/was updated/i.test(await flash(S)), 'pre-order saved');
+    await go(S, '/Seller/Products'); check(await S.locator('tr:has-text("Phone Case") >> text=Pre-order').count() >= 1, 'seller product list marks the pre-order');
+  });
+
+  console.log('\n== Buyer: product pages, bundle, pre-order, gift card, VAT ==');
+  let orderId;
+  await step('buyer shopping', async () => {
+    check(await go(B, '/Products/Details/6') === 200 && await B.locator('.js-preorder-badge').count() === 1 && await B.locator('.js-preorder-note').count() === 1, 'pre-order badge and note on the product page');
+    await go(B, '/Products'); check(await B.locator('.js-preorder-badge').count() >= 1, 'pre-order badge on the product card');
+    await go(B, '/Products/Details/2'); check(await B.locator('.js-bundles .js-bundle').count() === 1, '"Buy together and save" offer on the charger page');
+    const offer = await B.locator('.js-bundle').innerText(); const nums = [...offer.matchAll(/\$([\d.]+)/g)].map(m => parseFloat(m[1]));   // regular, bundle price, saving
+    check(nums.length === 3 && Math.abs(nums[0] - nums[1] - nums[2]) < 0.005 && nums[2] > 0, `the offer adds up: $${nums[0]} - $${nums[1]} = save $${nums[2]}`);
+    await Promise.all([B.waitForLoadState('load'), B.click('.js-bundle button.btn-warning')]);
+    check(/added to your cart/i.test(await flash(B)), 'Add all to cart works');
+    await go(B, '/Cart');
+    check(await B.locator('.js-bundle-row').count() === 1, 'cart shows the bundle discount row');
+    check(Math.abs(money(await B.locator('.js-bundle-row').innerText()) - nums[2]) < 0.005, 'and the discount in the cart equals the saving on the offer');
+    await go(B, '/Products/Details/6'); await B.click('.js-add-to-cart button.btn-warning'); await B.waitForTimeout(800);
+    await go(B, '/Cart'); check(await B.locator('.js-preorder-note').count() === 1, 'cart shows "Pre-order: ships from ..."');
+  });
+  await step('checkout with a gift card', async () => {
+    await go(B, '/Checkout');
+    const fill = async (sel, v) => { if (!(await B.inputValue(sel))) await B.fill(sel, v); };
+    await fill('[name=RecipientName]', 'Demo Buyer'); await fill('[name=Phone]', '012345678'); await fill('[name=ShippingAddress]', 'House 1, Street 2');
+    await B.selectOption('select[name=Province]', 'Phnom Penh');
+    await B.fill('.js-giftcard-code', code.toLowerCase());          // typed in lower case on purpose
+    await B.click('.js-giftcard-check'); await B.waitForSelector('.js-giftcard-result:not(:empty)');
+    check(/\$50\.00/.test(await B.locator('.js-giftcard-result').innerText()), 'the Check button shows the $50.00 balance');
+    await B.fill('.js-giftcard-code', 'GC-AAAA-BBBB-CCCC-DDDD'); await B.click('.js-giftcard-check'); await B.waitForSelector('.js-giftcard-result.text-danger');
+    check(await B.locator('.js-giftcard-result.text-danger').count() === 1, 'a wrong code shows an error');
+    await B.fill('.js-giftcard-code', code);
+    await B.check('#payCod'); await B.check('#Confirm');
+    await Promise.all([B.waitForURL(/Orders\/Details/), B.click('main form button[type=submit].btn-warning')]);
+    orderId = B.url().match(/Details\/(\d+)/)[1];
+    const text = await B.locator('main').innerText();
+    check(await B.locator('.js-giftcard-row').count() === 1, 'order page: "Paid with gift card"');
+    check(await B.locator('.js-vat-row').count() === 1, 'order page: "Prices include VAT"');
+    check(await B.locator('.js-bundle-note').count() >= 1, 'order lines show the bundle');
+    check(await B.locator('.js-preorder-note').count() === 1, 'the pre-order line says when it ships');
+    const total = money(await B.locator('li:has-text("Total") .fs-5, li.fw-bold.fs-5').first().innerText());
+    check(total > 40, 'order total shown: $' + total);
+  });
+  await step('invoice', async () => {
+    check(await go(B, '/Orders/Invoice/' + orderId) === 200, 'invoice opens');
+    check(await B.locator('.js-inv-vat').count() >= 1 && /K001-900000001/.test(await B.locator('main, body').first().innerText()), 'invoice has the VAT line with the store VAT number');
+  });
+  await step('gift card balance', async () => {
+    await go(A, '/Admin/GiftCards'); await go(A, '/Admin/GiftCards?q=' + encodeURIComponent(code));
+    await A.click('.js-giftcard-row a.btn'); await A.waitForURL(/Details/);
+    check(money(await A.locator('.js-balance').innerText()) < 50 && await A.locator('.js-entry').count() === 2, 'card balance went down and the history shows the use');
+  });
+
+  console.log('\n== Buyer: charity in one form, and buying a gift card ==');
+  await step('charity give', async () => {
+    await go(B, '/Charity/Details/' + campaignId);
+    check(await B.locator('.js-give .js-give-money').count() === 1 && await B.locator('.js-give .js-give-supplies').count() === 1, 'one form with both parts');
+    await B.click('.js-give-submit'); await B.waitForLoadState('load');
+    check(/money, supplies or both/i.test(await flash(B)), 'an empty form is refused with a clear message');
+    await B.fill('#amount', '20'); await B.fill('#transferReference', 'TRF-E2E-1'); await B.fill('input[name=supplies]', 'Rice, 20 kg'); await B.fill('input[name=phone]', '012 345 678');
+    await B.fill('input[name=message]', 'With love');
+    await Promise.all([B.waitForLoadState('load'), B.click('.js-give-submit')]);
+    check(/Thank you/i.test(await flash(B)) && await B.locator('.js-my-gifts li').count() === 2, 'money + supplies sent together: two waiting gifts');
+    await B.fill('#amount', '5'); await B.fill('#transferReference', '');
+    await Promise.all([B.waitForLoadState('load'), B.click('.js-give-submit')]);
+    check(/reference/i.test(await flash(B)) && await B.locator('.js-my-gifts li').count() === 2, 'a mistake in one part saves nothing');
+    check(await go(B, '/Charity/Mine') === 200 && await B.locator('.js-my-gifts li').count() >= 2, 'My gifts lists them');
+  });
+  await step('buy a gift card', async () => {
+    await go(B, '/GiftCards'); await B.fill('#amount', '25'); await B.fill('#transferReference', 'TRF-GC-1');
+    await Promise.all([B.waitForLoadState('load'), B.click('.js-giftcard-buy button.btn-warning')]);
+    check(/Thank you/i.test(await flash(B)) && await B.locator('.js-my-purchases li').count() === 1, 'gift card purchase is waiting for the admin');
+    await B.fill('.js-giftcard-code', code); await B.click('.js-giftcard-check'); await B.waitForSelector('.js-giftcard-result:not(:empty)');
+    check(/Balance/i.test(await B.locator('.js-giftcard-result').innerText()), 'Check a gift card works on the gift card page');
+  });
+
+  console.log('\n== Admin: confirm the gifts, see participants, export ==');
+  await step('charity admin', async () => {
+    await go(A, '/Admin/Charity/Donations/' + campaignId);
+    check(await A.locator('.js-donation').count() === 2, 'participants list shows both gifts');
+    check(/Demo Buyer/.test(await A.locator('.js-donation').first().innerText()), 'with the donor name');
+    while (await A.locator('.js-confirm').count() > 0) { await Promise.all([A.waitForLoadState('load'), A.locator('.js-confirm').first().click()]); }
+    check(money(await A.locator('.js-raised').innerText()) === 20, 'only the confirmed money counts: $20.00 raised');
+    const csv = await A.request.get(BASE + '/Admin/Charity/Export/' + campaignId);
+    check(csv.status() === 200 && (csv.headers()['content-type'] || '').includes('text/csv') && (await csv.text()).includes('TRF-E2E-1'), 'CSV export downloads with the data');
+    await go(A, '/Admin/Charity/Donations/' + campaignId); await A.click('summary:has-text("update")');
+    await A.fill('textarea[name=text]', 'We delivered the rice.'); await Promise.all([A.waitForLoadState('load'), A.click('details form button.btn-primary')]);
+    await go(anon, '/Charity/Details/' + campaignId);
+    check(await anon.locator('.js-updates').count() === 1 && /Demo Buyer/.test(await anon.locator('.js-thanks').innerText()), 'public page shows the news and thanks the donor');
+    check(/\$20\.00/.test(await anon.locator('.js-charity-progress').innerText()) && /1 people/.test(await anon.locator('.js-charity-progress').innerText()), 'progress shows $20.00 and 1 person');
+  });
+  await step('gift card admin', async () => {
+    await go(A, '/Admin/GiftCards/Purchases');
+    check(await A.locator('.js-purchase').count() === 1, 'the gift card purchase is waiting');
+    await Promise.all([A.waitForLoadState('load'), A.click('.js-confirm')]);
+    check(/sent/i.test(await flash(A)), 'confirmed: the card is made');
+    await go(B, '/GiftCards'); check(await B.locator('.js-my-cards li').count() === 1, 'the buyer sees the new card');
+  });
+
+  console.log('\n== Seller: pre-order held back, deliver, VAT report ==');
+  await step('seller order', async () => {
+    await go(S, '/Seller/Orders'); await Promise.all([S.waitForLoadState('load'), S.click(`a[href$="/Seller/Orders/Details/${orderId}"], a[href*="Details/${orderId}"]`)]);
+    check(await S.locator('.js-preorder-note').count() === 1, 'seller sees "you can ship it from ..." on the pre-order line');
+    check(await S.locator('.js-ship-form').count() === 2, 'only the 2 ordinary items have a ship form');
+    for (let n = 0; n < 2; n++) {
+      const f = S.locator('.js-ship-form').first();
+      if (await f.locator('.js-courier').count()) { const opts = await f.locator('.js-courier option').evaluateAll(o => o.map(x => [x.value, x.dataset.own])); const pick = opts.find(([v, own]) => v && own !== '1') || opts.find(([v]) => v); await f.locator('.js-courier').selectOption(pick[0]); if (pick[1] === '1') await f.locator('.js-driver-phone').fill('012999888'); }
+      await Promise.all([S.waitForLoadState('load'), f.locator('button').first().click()]);
+    }
+    check(await S.locator('.js-ship-form').count() === 0, 'both ordinary items shipped');
+    for (const form of await S.locator('form[action*="/Deliver"]').all()) { await Promise.all([S.waitForLoadState('load'), form.locator('button').click()]).catch(() => {}); }
+    while (await S.locator('form[action*="/Deliver"] button').count() > 0) { await Promise.all([S.waitForLoadState('load'), S.locator('form[action*="/Deliver"] button').first().click()]); }
+    await go(S, '/Seller/Vat');
+    const row = await S.locator('.js-vat-row').count();
+    check(row === 1, 'seller VAT report has this month');
+    if (row) { const t = await S.locator('.js-vat-row').innerText(); check(money(t.replace(/(\d)\s+\$/g, '$1 $')) > 0 || /\d/.test(t), 'with numbers: ' + t.replace(/\s+/g, ' ')); }
+    const csv = await S.request.get(BASE + '/Seller/Vat/Export'); check(csv.status() === 200 && /VAT to pay/.test(await csv.text()), 'seller VAT CSV downloads');
+    await go(A, '/Admin/Vat'); check(await A.locator('.js-vat-row').count() === 1 && await A.locator('.js-vat-total').count() === 1, 'admin VAT report lists the store with a total');
+    const acsv = await A.request.get(BASE + '/Admin/Vat/Export'); check(acsv.status() === 200 && (acsv.headers()['content-type'] || '').includes('text/csv'), 'admin VAT CSV downloads');
+  });
+
+  console.log('\n== Every page of every role loads without errors ==');
+  await step('sweep', async () => {
+    const pages = {
+      guest: ['/', '/Products', '/Products/Details/1', '/Charity', '/Account/Login', '/Account/Register', '/privacy', '/terms'],
+      buyer: ['/Cart', '/Orders', '/GiftCards', '/Charity/Mine', '/Points', '/Wishlist', '/Account/Profile', '/Charity/Details/' + campaignId],
+      seller: ['/Seller/Dashboard', '/Seller/Products', '/Seller/Products/Create', '/Seller/Bundles', '/Seller/Vat', '/Seller/Orders', '/Seller/Coupons'],
+      admin: ['/Admin/Dashboard', '/Admin/Settings', '/Admin/Charity', '/Admin/GiftCards', '/Admin/GiftCards/Purchases', '/Admin/Vat', '/Admin/Orders', '/Admin/Users/Buyers', '/Admin/Users/Sellers', '/Admin/Payouts']
+    };
+    const who = { guest: anon, buyer: B, seller: S, admin: A };
+    for (const [role, urls] of Object.entries(pages)) for (const u of urls) { const s = await go(who[role], u); check(s === 200, `${role} ${u} -> ${s}`); }
+    for (const lang of ['km', 'zh-Hans']) {      // the new pages in the other two languages
+      const ctx = await b.newContext({ locale: lang === 'km' ? 'km-KH' : 'zh-CN', extraHTTPHeaders: {} }); const p = await ctx.newPage(); watch(p, 'guest-' + lang);
+      await p.goto(BASE + '/Language/Set?culture=' + lang + '&returnUrl=%2F').catch(() => {});
+      const r = await p.goto(BASE + '/Charity'); check(r.status() === 200, `Charity page in ${lang}`);
+      await p.goto(BASE + '/'); check(/Poppins|Kantumruy|Noto/.test(await p.locator('body').evaluate(e => getComputedStyle(e).fontFamily)), `${lang} home page has a font stack`);
+      await ctx.close();
+    }
+  });
+
+  console.log('\n== Nothing the browser complained about ==');
+  check(problems.length === 0, problems.length ? 'browser problems:\n    ' + [...new Set(problems)].slice(0, 12).join('\n    ') : 'no script errors, console errors or 5xx responses on any page');
+
+  await b.close();
+  summary();
+})();

@@ -27,4 +27,10 @@ Browser tests against a running development site with the sample data.
    node tests/e2e/regress.js    # buyer–seller chat and the main pages of every role in all three languages
    node tests/e2e/smoke.js      # quick check of the new pages
    ```
+**Also run by GitHub on every push** (job *browser* in `.github/workflows/tests.yml`: SQL Server in a container, the site with its sample data, then Playwright):
+```
+node tests/e2e/site/new-features.js   # pre-orders, bundles, gift cards, charity, VAT, the DailyGo look, app icons, every page of every role (120 checks)
+```
+It uses only the website (no database access), so it runs the same on a laptop and in GitHub. Start the site on a **new, empty** database first (step 2 above); it needs the sample users and products.
+
 Set `BASE` for another address. Each script prints ✔ / ✘ per check and exits with 1 if any check failed.

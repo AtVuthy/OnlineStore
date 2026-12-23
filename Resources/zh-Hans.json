@@ -2613,5 +2613,7 @@
   "My store is registered for VAT": "我的商店已登记增值税",
   "Your prices already include VAT ({0}% now). For a registered store, the VAT inside each sale is worked out and shown on the order, the invoice and the report below. The marketplace does not check your number.": "您的价格已含增值税（目前 {0}%）。对已登记的商店，每笔销售所含的增值税会被计算，并显示在订单、发票和下方报表中。平台不会核实您的税号。",
   "Your VAT report": "您的增值税报表",
-  "Counted by the day the items were delivered. This report is a guide for your own VAT return: please check it with your accountant.": "按商品送达日期统计。本报表仅供您申报增值税参考：请与您的会计核对。"
+  "Counted by the day the items were delivered. This report is a guide for your own VAT return: please check it with your accountant.": "按商品送达日期统计。本报表仅供您申报增值税参考：请与您的会计核对。",
+  "Page not found": "找不到页面",
+  "This page does not exist or was removed.": "此页面不存在或已被删除。"
 }
