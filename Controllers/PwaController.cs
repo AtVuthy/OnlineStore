@@ -25,8 +25,8 @@ public class PwaController(IOptions<StoreSettings> store) : Controller
             ["start_url"] = "/?source=app",
             ["scope"] = "/",
             ["display"] = "standalone",
-            ["background_color"] = "#212529",
-            ["theme_color"] = "#212529",
+            ["background_color"] = "#F2F6EF",
+            ["theme_color"] = "#253D30",
             ["icons"] = new object[]
             {
                 new Dictionary<string, object?> { ["src"] = IconFiles[0], ["sizes"] = "192x192", ["type"] = "image/png", ["purpose"] = "any" },

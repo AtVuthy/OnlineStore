@@ -40,15 +40,17 @@
 }
 else
 {
-<section class="hero rounded-4 p-4 p-md-5 mb-5 text-white shadow">
+<section class="hero rounded-4 p-4 p-md-5 pb-5 mb-4 text-white shadow js-brand-hero">
     <div class="row align-items-center g-4">
         <div class="col-lg-7">
+            <div class="mb-3"><span class="hero-tagline">@L["Everything You Need, Every Day."]</span>@if (!System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("km")) { <div class="hero-tagline-km mt-1" lang="km">អ្វីដែលអ្នកត្រូវការ រាល់ថ្ងៃនៅទីនេះ!</div> }</div>
             <h1 class="display-5 fw-bold">@L["Shop from local sellers, delivered to your door"]</h1>
             <p class="lead opacity-75">@L["Electronics, groceries, fashion and more. Pay cash on delivery or by bank transfer."]</p>
             <a class="btn btn-warning btn-lg fw-semibold me-2" asp-controller="Products" asp-action="Index"><i class="bi bi-grid"></i> @L["Browse products"]</a>
             <a class="btn btn-outline-light btn-lg" asp-controller="Account" asp-action="Register" asp-route-seller="true">@L["Become a seller"]</a>
         </div>
     </div>
+    <div class="hero-ribbon d-none d-md-block">@L["Shop Smart, Live Better"] <i class="bi bi-heart"></i></div>
 </section>
 }
 @if (ViewData["FlashSale"] is FlashSale flash)
@@ -75,6 +77,8 @@ else
     }
 }
 
+<partial name="_TrustStrip" />
+
 <h2 class="h4 mb-3">@L["Shop by category"]</h2>
 <div class="row row-cols-2 row-cols-md-3 row-cols-lg-6 g-3 mb-5">
     @foreach (var (c, count) in categories)
@@ -82,7 +86,7 @@ else
         <div class="col">
             <a class="card category-card text-center text-decoration-none h-100 shadow-sm" asp-controller="Products" asp-action="Index" asp-route-categoryId="@c.CategoryId">
                 <div class="card-body">
-                    <i class="bi bi-@(c.Icon ?? "tag") fs-2 text-warning"></i>
+                    <span class="cat-icon"><i class="bi bi-@(c.Icon ?? "tag")"></i></span>
                     <div class="fw-semibold text-body mt-1">@L[c.CategoryName]</div>
                     <small class="text-muted">@L["{0} product(s)", count]</small>
                 </div>
