@@ -109,6 +109,21 @@ public class OrderItem
     /// <summary>The loyalty sweep is done with this line (points earned, or spent points given back after a cancel).</summary>
     public bool PointsSettled { get; set; }
 
+    /// <summary>VAT rate (percent) charged on this line when the order was placed: 0 for a store that is not VAT-registered. Frozen, so a later rate change does not touch old orders.</summary>
+    [Column(TypeName = "decimal(5,2)")]
+    public decimal VatRate { get; set; }
+
+    /// <summary>The delivery share of this line is part of the VAT base too.</summary>
+    public bool VatOnDelivery { get; set; }
+
+    /// <summary>The VAT inside what the store sells this line for (price − the store's own discounts, plus delivery when taxed), after returns.</summary>
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal VatAmount { get; set; }
+
+    /// <summary>VAT given back because items of this line were returned and refunded.</summary>
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal VatReturned { get; set; }
+
     /// <summary>The part of this line's discount that came from a "buy together" bundle (it is also inside <see cref="StoreDiscount"/>: the seller gives it).</summary>
     [Column(TypeName = "decimal(18,2)")]
     public decimal BundleDiscount { get; set; }
@@ -157,6 +172,15 @@ public class OrderItem
         var sellerBase = LineTotal - store - manual;
         CommissionAmount = Math.Round(sellerBase * commissionRate / 100m, 2, MidpointRounding.AwayFromZero);
         SellerEarning = sellerBase - CommissionAmount + DeliveryShare - DriverFee;
+        RecalculateVat();
+    }
+
+    /// <summary>VAT is worked out on what the store really sells for (the same base as commission, so marketplace coupons and points don't lower it), after returns.</summary>
+    private void RecalculateVat()
+    {
+        if (VatRate <= 0) { VatAmount = 0; return; }
+        var gross = LineTotal - StoreDiscount - ManualDiscount + (VatOnDelivery ? DeliveryShare : 0);
+        VatAmount = Math.Max(0, OnlineStore.Helpers.Vat.Included(gross, VatRate) - VatReturned);
     }
 
     /// <summary>Changes the delivery share and keeps the earning in step.</summary>
@@ -164,6 +188,7 @@ public class OrderItem
     {
         SellerEarning += share - DeliveryShare;
         DeliveryShare = share;
+        RecalculateVat();
     }
 
     /// <summary>Changes this line's part of the driver's fee and keeps the earning in step.</summary>

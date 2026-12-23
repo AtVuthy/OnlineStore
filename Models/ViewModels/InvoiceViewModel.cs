@@ -39,6 +39,10 @@ public class InvoiceViewModel
     }
     public decimal Total => ForSeller ? Subtotal - Discounts.Sum(d => d.Amount) + Delivery : Order.TotalAmount;
     public List<ReturnRequest> Refunds => Items.SelectMany(i => i.Returns).Where(r => r.Status == ReturnStatus.Refunded).OrderBy(r => r.ClosedAtUtc).ToList();
+    /// <summary>The VAT inside the live lines (prices include it), and the stores it belongs to with their VAT numbers.</summary>
+    public decimal VatTotal => Live.Sum(i => i.VatAmount);
+    public List<(string Store, string? VatNumber, decimal Rate, decimal Amount)> VatByStore => Live.Where(i => i.VatRate > 0).GroupBy(i => (i.SellerId, i.VatRate))
+        .Select(g => (g.First().Seller?.StoreName ?? "", g.First().Seller?.VatNumber, g.Key.VatRate, g.Sum(i => i.VatAmount))).ToList();
     public bool Paid => Order.Payment?.Status == PaymentStatus.Paid;
 
     public static Task<Order?> LoadAsync(ApplicationDbContext db, int id) => db.Orders.AsNoTracking()

@@ -101,6 +101,19 @@
     </div>
 </form>
 
+<form asp-action="SaveVat" method="post" class="card shadow-sm mb-4 js-vat-form">
+    <div class="card-header fw-semibold"><i class="bi bi-percent"></i> @L["VAT"]</div>
+    <div class="card-body">
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="vatEnabled" name="vatEnabled" value="true" checked="@Model.Settings.VatEnabled" /><input type="hidden" name="vatEnabled" value="false" /><label class="form-check-label" for="vatEnabled">@L["Work out VAT for stores that are VAT-registered"]</label></div>
+        <div class="row g-3 mt-0">
+            <div class="col-sm-4"><label class="form-label" for="vatRatePercent">@L["VAT rate (%)"]</label><input class="form-control" type="number" id="vatRatePercent" name="vatRatePercent" min="0" max="@OnlineStore.Helpers.Vat.MaxRate" step="0.01" value="@Model.Settings.VatRatePercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" /></div>
+        </div>
+        <div class="form-check form-switch mt-2"><input class="form-check-input" type="checkbox" role="switch" id="vatOnDelivery" name="vatOnDelivery" value="true" checked="@Model.Settings.VatOnDelivery" /><input type="hidden" name="vatOnDelivery" value="false" /><label class="form-check-label" for="vatOnDelivery">@L["Also take the VAT out of the delivery fee"]</label></div>
+        <div class="form-text mt-2">@L["Prices already include VAT, so buyers pay the same. Each store says in its own VAT page whether it is registered; only those stores have VAT worked out. It applies to new orders only: the rate is kept on each order. Your own VAT number goes in the invoice Tax ID setting (Store:InvoiceTaxId). See the VAT report for the monthly totals."] <a asp-controller="Vat" asp-action="Index">@L["VAT report"]</a></div>
+        <button class="btn btn-primary mt-3 js-vat-save"><i class="bi bi-check-lg"></i> @L["Save"]</button>
+    </div>
+</form>
+
 <form asp-action="SaveRiel" method="post" class="card shadow-sm mb-4 js-riel-form">
     <div class="card-header fw-semibold"><i class="bi bi-cash-coin"></i> @L["Prices in Riel"]</div>
     <div class="card-body">

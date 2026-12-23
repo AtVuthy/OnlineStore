@@ -135,6 +135,20 @@ public class SettingsController(ApplicationDbContext db, IMarketplaceSettings se
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>VAT on/off and the rate. Prices already include VAT; only stores that are VAT-registered have it worked out, from the next order on.</summary>
+    [HttpPost]
+    public async Task<IActionResult> SaveVat(bool vatEnabled, decimal vatRatePercent, bool vatOnDelivery)
+    {
+        if (vatRatePercent < 0 || vatRatePercent > OnlineStore.Helpers.Vat.MaxRate)
+        {
+            TempData["Error"] = L["The VAT rate must be from 0 to {0} percent.", (int)OnlineStore.Helpers.Vat.MaxRate].Value;
+            return RedirectToAction(nameof(Index));
+        }
+        await settings.SaveAsync(s => { s.VatEnabled = vatEnabled; s.VatRatePercent = Math.Round(vatRatePercent, 2); s.VatOnDelivery = vatOnDelivery; });
+        TempData["Success"] = L["Settings saved."].Value;
+        return RedirectToAction(nameof(Index));
+    }
+
     /// <summary>Loyalty points and invite rewards.</summary>
     [HttpPost]
     public async Task<IActionResult> SaveLoyalty(bool loyaltyEnabled, int pointsPerDollar, int pointsForOneDollar, int maxRedeemPercent, int referralBonusPoints, decimal referralMinOrder)

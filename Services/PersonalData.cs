@@ -160,6 +160,7 @@ public class PersonalDataService(ApplicationDbContext db, IPayoutService payouts
         user.TwoFactorEnabled = false; user.LockoutEnabled = true; user.LockoutEnd = DateTimeOffset.MaxValue; user.AccessFailedCount = 0;
         user.TelegramChatId = null; user.TelegramLinkCode = null; user.TelegramLinkExpiresAtUtc = null;
         user.PayoutBankName = null; user.PayoutAccountName = null; user.PayoutAccountNumber = null;
+        user.VatRegistered = false; user.VatNumber = null;   // the VAT already worked out stays on old orders
         user.VehicleType = null; user.VehiclePlate = null; user.DriverProvinces = null; user.DriverDocument = null; user.DriverOnline = false;
         user.ReferralCode = null; user.ReferredById = null; user.HolidayMessage = null; user.HolidayFrom = null; user.HolidayUntil = null;
         if (hadStore) user.SellerStatus = SellerStatus.Suspended;
@@ -266,7 +267,7 @@ public class PersonalDataService(ApplicationDbContext db, IPayoutService payouts
         {
             j["store"] = new
             {
-                u.StoreName, u.StoreDescription, status = u.SellerStatus.ToString(), u.StoreLatitude, u.StoreLongitude, u.CommissionPercent,
+                u.StoreName, u.StoreDescription, status = u.SellerStatus.ToString(), u.StoreLatitude, u.StoreLongitude, u.CommissionPercent, u.VatRegistered, u.VatNumber,
                 payoutBank = new { bank = u.PayoutBankName, accountName = u.PayoutAccountName, accountNumber = u.PayoutAccountNumber }
             };
             j["storeProducts"] = await db.Products.AsNoTracking().Where(p => p.SellerId == userId).Select(p => new { p.ProductName, p.Price, p.Stock, listed = p.IsActive, p.CreatedAtUtc }).ToListAsync();

@@ -69,6 +69,10 @@ public class Order
     [Column(TypeName = "decimal(18,2)")]
     public decimal GiftCardReturned { get; set; }
 
+    /// <summary>The VAT inside this order's live lines (after returns). Needs Items loaded.</summary>
+    [NotMapped]
+    public decimal VatAmount => Items.Where(i => i.FulfilmentStatus != FulfilmentStatus.Cancelled).Sum(i => i.VatAmount);
+
     /// <summary>What the gift card still pays for on this order.</summary>
     [NotMapped]
     public decimal GiftCardOutstanding => GiftCardAmount - GiftCardReturned;

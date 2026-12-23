@@ -50,6 +50,10 @@ public class ReturnRequest
     [Range(1, 1000)]
     public int Quantity { get; set; } = 1;
 
+    /// <summary>The VAT that goes back with this refund (the store's VAT report is lowered by it).</summary>
+    [System.ComponentModel.DataAnnotations.Schema.Column(TypeName = "decimal(18,2)")]
+    public decimal VatReturned { get; set; }
+
     public ReturnReason Reason { get; set; }
 
     [Required, StringLength(1000)]

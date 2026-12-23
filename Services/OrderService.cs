@@ -124,6 +124,9 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
             // Commission is frozen per line when the order is placed.
             var sellerIds = lines.Select(i => i.Product!.SellerId).Distinct().ToList();
             var rates = await db.Users.Where(u => sellerIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.CommissionPercent ?? settings.CommissionPercent);
+            // VAT: only for stores that are VAT-registered, only while the marketplace has it switched on. The rate is frozen on each line.
+            var vat = await db.MarketplaceSettings.AsNoTracking().FirstOrDefaultAsync() ?? new MarketplaceSetting();
+            var vatStores = vat.VatEnabled ? (await db.Users.Where(u => sellerIds.Contains(u.Id) && u.VatRegistered).Select(u => u.Id).ToListAsync()).ToHashSet() : [];
             var order = new Order
             {
                 OrderNumber = GenerateOrderNumber(),
@@ -154,6 +157,8 @@ public class OrderService(ApplicationDbContext db, IOptions<StoreSettings> optio
                         SellerId = i.Product!.SellerId,
                         Quantity = i.Quantity,
                         UnitPrice = i.UnitPrice,
+                        VatRate = vatStores.Contains(i.Product!.SellerId) ? vat.VatRatePercent : 0,
+                        VatOnDelivery = vat.VatOnDelivery,
                         ShipFrom = i.Product!.IsPreOrder ? i.Product.PreOrderReleaseDate : null   // a pre-order: the seller may not ship before this day
                     };
                     line.ApplyMoney((quote?.Platform[k] ?? 0) + pointsDollars[k], (quote?.Store[k] ?? 0) + bundle.PerLine[k], rates.GetValueOrDefault(line.SellerId, settings.CommissionPercent));
