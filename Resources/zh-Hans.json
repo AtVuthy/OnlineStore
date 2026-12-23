@@ -2571,5 +2571,12 @@
   "{0} people took part": "{0} 人参与",
   "{0} gifts of supplies": "{0} 笔物资捐赠",
   "Waiting for our check": "等待我们核对",
-  "If you give money or supplies to a charity campaign, we keep what you gave, your phone number and address (for supplies), your message and the bank transfer reference, so our team can check your gift and send you a receipt. Your name is shown on the campaign's thank-you list unless you choose to stay anonymous. When you delete your account, your phone number, address and message are erased and your gift stays in the campaign's totals without your name.": "如果您向公益活动捐赠资金或物资，我们会保存您捐赠的内容、电话和地址（物资捐赠）、留言以及转账参考号，以便团队核对捐赠并向您发送收据。除非您选择匿名，否则您的姓名会显示在活动的感谢名单中。删除账户时，您的电话、地址和留言会被清除，您的捐赠仍计入活动总额，但不再显示您的姓名。"
+  "If you give money or supplies to a charity campaign, we keep what you gave, your phone number and address (for supplies), your message and the bank transfer reference, so our team can check your gift and send you a receipt. Your name is shown on the campaign's thank-you list unless you choose to stay anonymous. When you delete your account, your phone number, address and message are erased and your gift stays in the campaign's totals without your name.": "如果您向公益活动捐赠资金或物资，我们会保存您捐赠的内容、电话和地址（物资捐赠）、留言以及转账参考号，以便团队核对捐赠并向您发送收据。除非您选择匿名，否则您的姓名会显示在活动的感谢名单中。删除账户时，您的电话、地址和留言会被清除，您的捐赠仍计入活动总额，但不再显示您的姓名。",
+  "Thank you! We will check your transfer and contact you about the supplies. You get a receipt for each when it has arrived.": "谢谢！我们会核对您的转账，并就物资事宜与您联系。每一项到账后您都会收到收据。",
+  "Please give money, supplies or both.": "请捐赠资金、物资，或两者都捐。",
+  "Give": "捐赠",
+  "You can give money, supplies, or both. We check them separately and send a receipt for each.": "您可以捐资金、物资，或两者都捐。我们会分别核对，并为每一项发送收据。",
+  "Money (optional)": "资金（可选）",
+  "Supplies (optional)": "物资（可选）",
+  "Send my gift": "提交我的捐赠"
 }

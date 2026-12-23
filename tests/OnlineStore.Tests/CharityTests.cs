@@ -105,6 +105,93 @@ public class CharityTests : IDisposable
         Assert.True((await Service.GiveSuppliesAsync(Shop.Buyer, id, "Rice", HandOver.DropOff, null, "012345678", null, false)).Succeeded);   // bringing them needs no address
     }
 
+    // ------------------------------------------------------------------ one form: money and supplies together
+
+    private Task<ServiceResult<List<CharityDonation>>> GiveAsync(int campaignId, decimal? amount = null, string? reference = null, string? supplies = null,
+        HandOver? how = HandOver.DropOff, string? phone = "012345678", string? address = null, string? message = null, bool anonymous = false, string who = Shop.Buyer)
+        => Service.GiveAsync(who, campaignId, amount, reference, supplies, how, address, phone, message, anonymous);
+
+    [Fact]
+    public async Task Money_and_supplies_in_one_form_become_two_gifts_that_share_the_message_and_the_name_choice()
+    {
+        var c = await CampaignAsync();
+        var r = await GiveAsync(c.CharityCampaignId, 20m, "TRF-9", "Rice, 20 kg", message: "With love", anonymous: true);
+        Assert.True(r.Succeeded, r.Error);
+        var rows = await shop.Db.CharityDonations.AsNoTracking().OrderBy(d => d.CharityDonationId).ToListAsync();
+        Assert.Equal(2, rows.Count);
+        Assert.Contains(rows, d => d.Kind == DonationKind.Money && d.Amount == 20m && d.TransferReference == "TRF-9");
+        Assert.Contains(rows, d => d.Kind == DonationKind.Supplies && d.Supplies == "Rice, 20 kg" && d.Phone == "012345678");
+        Assert.All(rows, d => { Assert.Equal("With love", d.Message); Assert.True(d.IsAnonymous); Assert.Equal(DonationStatus.Pending, d.Status); });
+    }
+
+    [Fact]
+    public async Task The_money_and_the_supplies_are_confirmed_separately_and_the_person_counts_once()
+    {
+        var c = await CampaignAsync();
+        var gifts = (await GiveAsync(c.CharityCampaignId, 20m, "TRF-9", "Rice")).Value!;
+        var money = gifts.Single(g => g.Kind == DonationKind.Money); var goods = gifts.Single(g => g.Kind == DonationKind.Supplies);
+        Assert.True((await Service.ConfirmAsync(money.CharityDonationId, "admin", null, null)).Succeeded);
+        var t = await Service.TotalsAsync(c.CharityCampaignId);
+        Assert.Equal(20m, t.Raised); Assert.Equal(0, t.SuppliesGifts);                    // the supplies are still on their way
+        Assert.True((await Service.DeclineAsync(goods.CharityDonationId, "admin", "Too far to collect")).Succeeded);   // and may be declined on their own
+        t = await Service.TotalsAsync(c.CharityCampaignId);
+        Assert.Equal(20m, t.Raised); Assert.Equal(1, t.People);
+    }
+
+    [Fact]
+    public async Task Either_part_alone_works_and_the_empty_part_is_just_not_given()
+    {
+        var c = await CampaignAsync(); var id = c.CharityCampaignId;
+        var onlyMoney = await GiveAsync(id, 10m, "R1", supplies: "  ", phone: null, how: null);
+        Assert.True(onlyMoney.Succeeded, onlyMoney.Error);
+        Assert.Equal(DonationKind.Money, onlyMoney.Value!.Single().Kind);
+        var onlyGoods = await GiveAsync(id, amount: null, reference: "typed but no amount", supplies: "Blankets");
+        Assert.True(onlyGoods.Succeeded, onlyGoods.Error);
+        Assert.Equal(DonationKind.Supplies, onlyGoods.Value!.Single().Kind);
+        var zero = await GiveAsync(id, 0m, supplies: "Soap");
+        Assert.Equal(DonationKind.Supplies, zero.Value!.Single().Kind);                 // an amount of 0 means no money
+    }
+
+    [Fact]
+    public async Task Giving_nothing_is_refused()
+    {
+        var c = await CampaignAsync();
+        Assert.False((await GiveAsync(c.CharityCampaignId)).Succeeded);
+        Assert.False((await GiveAsync(c.CharityCampaignId, null, null, " ")).Succeeded);
+        Assert.Empty(await shop.Db.CharityDonations.ToListAsync());
+    }
+
+    [Fact]
+    public async Task If_one_part_has_a_problem_nothing_at_all_is_saved()
+    {
+        var c = await CampaignAsync(); var id = c.CharityCampaignId;
+        Assert.False((await GiveAsync(id, 20m, reference: " ", supplies: "Rice")).Succeeded);                    // money without a reference
+        Assert.False((await GiveAsync(id, 20m, "R", "Rice", phone: "12")).Succeeded);                           // supplies without a phone
+        Assert.False((await GiveAsync(id, 20m, "R", "Rice", how: HandOver.Pickup, address: null)).Succeeded);   // collection without an address
+        Assert.False((await GiveAsync(id, 99999m, "R", "Rice")).Succeeded);                                      // too much money
+        Assert.False((await GiveAsync(id, 20m, "R", "Rice", how: null)).Succeeded);                              // no way to get them
+        Assert.Empty(await shop.Db.CharityDonations.ToListAsync());                                              // not even the good half
+    }
+
+    [Fact]
+    public async Task Two_gifts_need_room_for_two_waiting_gifts()
+    {
+        var c = await CampaignAsync(); var id = c.CharityCampaignId;
+        for (var i = 0; i < CharityCampaign.MaxPendingPerPerson - 1; i++) Assert.True((await GiveAsync(id, 5m, "R" + i)).Succeeded);   // 9 waiting
+        Assert.False((await GiveAsync(id, 5m, "RA", "Rice")).Succeeded);                         // would make 11
+        Assert.Equal(CharityCampaign.MaxPendingPerPerson - 1, await shop.Db.CharityDonations.CountAsync());
+        Assert.True((await GiveAsync(id, 5m, "RB")).Succeeded);                                   // the 10th is fine
+        Assert.False((await GiveAsync(id, supplies: "Rice")).Succeeded);                          // the 11th is not
+    }
+
+    [Fact]
+    public async Task A_closed_campaign_takes_no_combined_gift()
+    {
+        var c = await CampaignAsync(x => x.EndsOn = Today.AddDays(-1));
+        Assert.False((await GiveAsync(c.CharityCampaignId, 5m, "R", "Rice")).Succeeded);
+        Assert.Empty(await shop.Db.CharityDonations.ToListAsync());
+    }
+
     // ------------------------------------------------------------------ campaigns
 
     [Fact]
@@ -189,7 +276,7 @@ public class CharityTests : IDisposable
         Assert.Contains(admin.GetCustomAttributes<AuthorizeAttribute>(), a => a.Policy == StaffPolicies.Finance);
 
         var pub = typeof(OnlineStore.Controllers.CharityController);
-        foreach (var give in new[] { "GiveMoney", "GiveSupplies", "Mine" })
+        foreach (var give in new[] { "Give", "GiveMoney", "GiveSupplies", "Mine" })
             Assert.Contains(pub.GetMethods().Where(m => m.Name == give), m => m.GetCustomAttributes<AuthorizeAttribute>().Any());
         foreach (var read in new[] { "Index", "Details" })
             Assert.Contains(pub.GetMethod(read)!.GetCustomAttributes<AllowAnonymousAttribute>(), _ => true);
