@@ -38,6 +38,27 @@ public class InstallableAppTests
     public void Manifest_falls_back_to_a_name_when_the_store_name_is_empty() =>
         Assert.Equal("OnlineStore", Manifest("  ").GetProperty("name").GetString());
 
+    [Theory]
+    [InlineData("DailyGo Cambodia", "DailyGo")]                 // too long: only the whole words that fit
+    [InlineData("OnlineStore", "OnlineStore")]                   // fits as it is
+    [InlineData("Green Market", "Green Market")]                 // exactly 12
+    [InlineData("Khmer Market Cambodia", "Khmer Market")]        // the cut falls exactly at the end of a word
+    [InlineData("Supercalifragilistic", "Supercalifra")]         // one long word: cut
+    [InlineData("A Verylongwordhere", "A Verylongwo")]           // a space too early is not worth cutting at
+    public void The_short_name_is_whole_words_when_it_has_to_be_cut(string name, string expected) =>
+        Assert.Equal(expected, OnlineStore.Controllers.PwaController.ShortName(name));
+
+    [Fact]
+    public void The_desktop_icons_are_transparent_and_the_logo_fills_them_but_the_maskable_one_has_a_solid_background()
+    {
+        // PNG colour type 6 = RGBA (has transparency), 2 = RGB (solid).
+        byte ColourType(string src) => File.ReadAllBytes(Path.Combine(WwwRoot(), src.TrimStart('/')))[25];
+        foreach (var (src, _, purpose) in OnlineStore.Controllers.PwaController.Icons)
+            Assert.Equal(purpose == "maskable" ? (byte)2 : (byte)6, ColourType(src));
+        var sizes = OnlineStore.Controllers.PwaController.Icons.Select(i => i.Size).ToHashSet();
+        Assert.Superset(new HashSet<int> { 48, 96, 192, 256, 512 }, sizes);   // the sizes Windows and desktop browsers choose from
+    }
+
     [Fact]
     public void Every_icon_in_the_manifest_exists_with_the_size_it_claims()
     {
