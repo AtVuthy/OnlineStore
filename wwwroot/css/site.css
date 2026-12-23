@@ -141,7 +141,7 @@ html.nav-autohide header.site-header.is-hidden { transform: translateY(-100%); }
 .nav-pills { --bs-nav-pills-link-active-bg: #237A55; }
 .dropdown-menu { --bs-dropdown-link-active-bg: #237A55; }
 .list-group-item.active { background-color: #237A55; border-color: #237A55; }
-.navbar-brand .brand-mark { background: #fff; border-radius: .6rem; padding: 2px 3px; }
+.navbar-brand .brand-mark { background: none; }   /* no box behind the logo: the light version of the mark is used on the dark bar */
 footer.bg-light { background: #fff !important; }
 
 /* Home page: the banner (when the admin has not put up pictures), the category circles and the "why shop here" strip */
