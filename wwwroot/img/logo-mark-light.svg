@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 124" role="img" aria-label="Logo">
+  <path d="M44 46V33C44 19 52 14 60 14s16 5 16 19v13" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+  <path d="M26 40h68l7 60c.6 5.200-3.400 9-8.600 9H27.600C22.400 109 18.400 105.200 19 100z" fill="#fff"/>
+  <path d="M60 44 89 68h-9v22H40V68h-9z" fill="#237A55"/>
+  <rect x="52" y="69" width="16" height="15" rx="1.500" fill="#fff"/>
+  <path d="M60 69v15M52 76.500h16" stroke="#237A55" stroke-width="2.500"/>
+  <path d="M13 100c32-2 68-9 92-35-2 26-30 46-92 43z" fill="#F4B942"/>
+  <circle cx="42" cy="115" r="5.500" fill="#fff"/><circle cx="80" cy="115" r="5.500" fill="#fff"/>
+</svg>
