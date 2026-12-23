@@ -54,6 +54,19 @@ public class CharityController(ApplicationDbContext db, ICharityService charity,
         return View(model);
     }
 
+    /// <summary>The one form on the campaign page: money, supplies or both.</summary>
+    [HttpPost, Authorize]
+    public async Task<IActionResult> Give(int id, decimal? amount, string? transferReference, string? supplies, HandOver? handOver, string? address, string? phone, string? message, bool anonymous)
+    {
+        var r = await charity.GiveAsync(UserId, id, amount, transferReference, supplies, handOver, address, phone, message, anonymous);
+        TempData[r.Succeeded ? "Success" : "Error"] = r.Succeeded
+            ? (r.Value!.Count > 1 ? L["Thank you! We will check your transfer and contact you about the supplies. You get a receipt for each when it has arrived."]
+                : r.Value[0].Kind == DonationKind.Money ? L["Thank you! We will check your transfer and send you a receipt as soon as we have it."]
+                : L["Thank you! Our team will contact you about the supplies."]).Value
+            : r.Error ?? "";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
     [HttpPost, Authorize]
     public async Task<IActionResult> GiveMoney(int id, decimal amount, string? transferReference, string? message, bool anonymous)
     {

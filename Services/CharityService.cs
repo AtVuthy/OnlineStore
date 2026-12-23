@@ -16,6 +16,9 @@ public interface ICharityService
 {
     Task<ServiceResult<CharityDonation>> GiveMoneyAsync(string donorId, int campaignId, decimal amount, string? transferReference, string? message, bool anonymous);
     Task<ServiceResult<CharityDonation>> GiveSuppliesAsync(string donorId, int campaignId, string? supplies, HandOver? handOver, string? address, string? phone, string? message, bool anonymous);
+    /// <summary>One form: money, supplies or both (saved together as separate gifts, or not at all).</summary>
+    Task<ServiceResult<List<CharityDonation>>> GiveAsync(string donorId, int campaignId, decimal? amount, string? transferReference,
+        string? supplies, HandOver? handOver, string? address, string? phone, string? message, bool anonymous);
     /// <param name="receivedAmount">Money: what really arrived (default: what the donor said).</param>
     Task<ServiceResult> ConfirmAsync(int donationId, string admin, decimal? receivedAmount, string? note);
     Task<ServiceResult> DeclineAsync(int donationId, string admin, string? reason);
@@ -27,13 +30,10 @@ public class CharityService(ApplicationDbContext db, INotifier notifier, IString
 {
     public async Task<ServiceResult<CharityDonation>> GiveMoneyAsync(string donorId, int campaignId, decimal amount, string? transferReference, string? message, bool anonymous)
     {
-        var (campaign, error) = await OpenCampaignAsync(campaignId, donorId);
+        var (campaign, error) = await OpenCampaignAsync(campaignId, donorId, 1);
         if (campaign is null) return ServiceResult<CharityDonation>.Fail(error!);
-        amount = Math.Round(amount, 2);
-        if (amount < CharityCampaign.MinDonation || amount > CharityCampaign.MaxDonation)
-            return ServiceResult<CharityDonation>.Fail(L["A gift is between {0} and {1}.", CharityCampaign.MinDonation.Money(), CharityCampaign.MaxDonation.Money()]);
-        if (Clean(transferReference, 100) is not { } reference) return ServiceResult<CharityDonation>.Fail(L["Please enter the reference number of your bank transfer."]);
-        var d = new CharityDonation { CharityCampaignId = campaignId, DonorId = donorId, Kind = DonationKind.Money, Amount = amount, TransferReference = reference, Message = Clean(message, 300), IsAnonymous = anonymous };
+        var (d, problem) = BuildMoney(donorId, campaignId, amount, transferReference, message, anonymous);
+        if (d is null) return ServiceResult<CharityDonation>.Fail(problem!);
         db.CharityDonations.Add(d);
         await db.SaveChangesAsync();
         return ServiceResult<CharityDonation>.Ok(d);
@@ -41,22 +41,68 @@ public class CharityService(ApplicationDbContext db, INotifier notifier, IString
 
     public async Task<ServiceResult<CharityDonation>> GiveSuppliesAsync(string donorId, int campaignId, string? supplies, HandOver? handOver, string? address, string? phone, string? message, bool anonymous)
     {
-        var (campaign, error) = await OpenCampaignAsync(campaignId, donorId);
+        var (campaign, error) = await OpenCampaignAsync(campaignId, donorId, 1);
         if (campaign is null) return ServiceResult<CharityDonation>.Fail(error!);
-        if (Clean(supplies, 300) is not { } what) return ServiceResult<CharityDonation>.Fail(L["Please write what you would like to give (for example: rice, 20 kg)."]);
-        if (handOver is null || !Enum.IsDefined(handOver.Value)) return ServiceResult<CharityDonation>.Fail(L["Please choose how we get the supplies."]);
-        var tel = Clean(phone, 40);
-        if (tel is null || tel.Count(char.IsDigit) < 6) return ServiceResult<CharityDonation>.Fail(L["Please enter a phone number we can call."]);
-        var where = Clean(address, 300);
-        if (handOver == Models.HandOver.Pickup && where is null) return ServiceResult<CharityDonation>.Fail(L["Please enter the address where we should collect the supplies."]);
-        var d = new CharityDonation
-        {
-            CharityCampaignId = campaignId, DonorId = donorId, Kind = DonationKind.Supplies, Supplies = what, HandOver = handOver,
-            Address = where, Phone = tel, Message = Clean(message, 300), IsAnonymous = anonymous
-        };
+        var (d, problem) = BuildSupplies(donorId, campaignId, supplies, handOver, address, phone, message, anonymous);
+        if (d is null) return ServiceResult<CharityDonation>.Fail(problem!);
         db.CharityDonations.Add(d);
         await db.SaveChangesAsync();
         return ServiceResult<CharityDonation>.Ok(d);
+    }
+
+    /// <summary>
+    /// One form, money and/or supplies. A part that is left empty is simply not given; at least one is needed. If either part has a problem
+    /// nothing is saved. They are saved as two gifts, so the administrator confirms the money (when it reaches the bank) and the supplies
+    /// (when they arrive) separately; the name, message and anonymity choice are shared.
+    /// </summary>
+    public async Task<ServiceResult<List<CharityDonation>>> GiveAsync(string donorId, int campaignId, decimal? amount, string? transferReference,
+        string? supplies, HandOver? handOver, string? address, string? phone, string? message, bool anonymous)
+    {
+        var money = amount is > 0;
+        var goods = !string.IsNullOrWhiteSpace(supplies);
+        if (!money && !goods) return ServiceResult<List<CharityDonation>>.Fail(L["Please give money, supplies or both."]);
+        var (campaign, error) = await OpenCampaignAsync(campaignId, donorId, (money ? 1 : 0) + (goods ? 1 : 0));
+        if (campaign is null) return ServiceResult<List<CharityDonation>>.Fail(error!);
+        var gifts = new List<CharityDonation>();
+        if (money)
+        {
+            var (d, problem) = BuildMoney(donorId, campaignId, amount!.Value, transferReference, message, anonymous);
+            if (d is null) return ServiceResult<List<CharityDonation>>.Fail(problem!);
+            gifts.Add(d);
+        }
+        if (goods)
+        {
+            var (d, problem) = BuildSupplies(donorId, campaignId, supplies, handOver, address, phone, message, anonymous);
+            if (d is null) return ServiceResult<List<CharityDonation>>.Fail(problem!);
+            gifts.Add(d);
+        }
+        db.CharityDonations.AddRange(gifts);
+        await db.SaveChangesAsync();   // one save: both gifts or none
+        return ServiceResult<List<CharityDonation>>.Ok(gifts);
+    }
+
+    private (CharityDonation?, string?) BuildMoney(string donorId, int campaignId, decimal amount, string? transferReference, string? message, bool anonymous)
+    {
+        amount = Math.Round(amount, 2);
+        if (amount < CharityCampaign.MinDonation || amount > CharityCampaign.MaxDonation)
+            return (null, L["A gift is between {0} and {1}.", CharityCampaign.MinDonation.Money(), CharityCampaign.MaxDonation.Money()]);
+        if (Clean(transferReference, 100) is not { } reference) return (null, L["Please enter the reference number of your bank transfer."]);
+        return (new CharityDonation { CharityCampaignId = campaignId, DonorId = donorId, Kind = DonationKind.Money, Amount = amount, TransferReference = reference, Message = Clean(message, 300), IsAnonymous = anonymous }, null);
+    }
+
+    private (CharityDonation?, string?) BuildSupplies(string donorId, int campaignId, string? supplies, HandOver? handOver, string? address, string? phone, string? message, bool anonymous)
+    {
+        if (Clean(supplies, 300) is not { } what) return (null, L["Please write what you would like to give (for example: rice, 20 kg)."]);
+        if (handOver is null || !Enum.IsDefined(handOver.Value)) return (null, L["Please choose how we get the supplies."]);
+        var tel = Clean(phone, 40);
+        if (tel is null || tel.Count(char.IsDigit) < 6) return (null, L["Please enter a phone number we can call."]);
+        var where = Clean(address, 300);
+        if (handOver == Models.HandOver.Pickup && where is null) return (null, L["Please enter the address where we should collect the supplies."]);
+        return (new CharityDonation
+        {
+            CharityCampaignId = campaignId, DonorId = donorId, Kind = DonationKind.Supplies, Supplies = what, HandOver = handOver,
+            Address = where, Phone = tel, Message = Clean(message, 300), IsAnonymous = anonymous
+        }, null);
     }
 
     public async Task<ServiceResult> ConfirmAsync(int donationId, string admin, decimal? receivedAmount, string? note)
@@ -115,12 +161,12 @@ public class CharityService(ApplicationDbContext db, INotifier notifier, IString
             : new CharityThanks(d.Donor?.FullName ?? L["Anonymous"], d.Kind, d.Amount, d.Supplies, d.Message, d.ProcessedAtUtc ?? d.CreatedAtUtc)).ToList();
     }
 
-    private async Task<(CharityCampaign?, string?)> OpenCampaignAsync(int campaignId, string donorId)
+    private async Task<(CharityCampaign?, string?)> OpenCampaignAsync(int campaignId, string donorId, int gifts)
     {
         var c = await db.CharityCampaigns.AsNoTracking().FirstOrDefaultAsync(x => x.CharityCampaignId == campaignId);
         if (c is null || !c.IsActive) return (null, L["This campaign was not found."]);
         if (!c.IsOpen) return (null, L["This campaign is not open for gifts right now."]);
-        if (await db.CharityDonations.CountAsync(d => d.DonorId == donorId && d.Status == DonationStatus.Pending) >= CharityCampaign.MaxPendingPerPerson)
+        if (await db.CharityDonations.CountAsync(d => d.DonorId == donorId && d.Status == DonationStatus.Pending) + gifts > CharityCampaign.MaxPendingPerPerson)
             return (null, L["You already have {0} gifts waiting. Please wait until we have checked them.", CharityCampaign.MaxPendingPerPerson]);
         return (c, null);
     }

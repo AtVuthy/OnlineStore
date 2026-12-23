@@ -2571,5 +2571,12 @@
   "{0} people took part": "មនុស្ស {0} នាក់បានចូលរួម",
   "{0} gifts of supplies": "អំណោយសម្ភារៈ {0}",
   "Waiting for our check": "កំពុងរង់ចាំការពិនិត្យរបស់យើង",
-  "If you give money or supplies to a charity campaign, we keep what you gave, your phone number and address (for supplies), your message and the bank transfer reference, so our team can check your gift and send you a receipt. Your name is shown on the campaign's thank-you list unless you choose to stay anonymous. When you delete your account, your phone number, address and message are erased and your gift stays in the campaign's totals without your name.": "ប្រសិនបើអ្នកផ្តល់ប្រាក់ ឬសម្ភារៈដល់យុទ្ធនាការសប្បុរសធម៌ យើងរក្សាទុកអ្វីដែលអ្នកបានផ្តល់ លេខទូរស័ព្ទ និងអាសយដ្ឋានរបស់អ្នក (សម្រាប់សម្ភារៈ) សាររបស់អ្នក និងលេខយោងការផ្ទេរប្រាក់ ដើម្បីឱ្យក្រុមការងាររបស់យើងអាចពិនិត្យអំណោយ និងផ្ញើបង្កាន់ដៃជូនអ្នក។ ឈ្មោះរបស់អ្នកត្រូវបានបង្ហាញក្នុងបញ្ជីអរគុណរបស់យុទ្ធនាការ លុះត្រាតែអ្នកជ្រើសរើសមិនបង្ហាញឈ្មោះ។ នៅពេលអ្នកលុបគណនី លេខទូរស័ព្ទ អាសយដ្ឋាន និងសាររបស់អ្នកត្រូវបានលុប ហើយអំណោយរបស់អ្នកនៅតែរាប់ក្នុងសរុបរបស់យុទ្ធនាការដោយគ្មានឈ្មោះរបស់អ្នក។"
+  "If you give money or supplies to a charity campaign, we keep what you gave, your phone number and address (for supplies), your message and the bank transfer reference, so our team can check your gift and send you a receipt. Your name is shown on the campaign's thank-you list unless you choose to stay anonymous. When you delete your account, your phone number, address and message are erased and your gift stays in the campaign's totals without your name.": "ប្រសិនបើអ្នកផ្តល់ប្រាក់ ឬសម្ភារៈដល់យុទ្ធនាការសប្បុរសធម៌ យើងរក្សាទុកអ្វីដែលអ្នកបានផ្តល់ លេខទូរស័ព្ទ និងអាសយដ្ឋានរបស់អ្នក (សម្រាប់សម្ភារៈ) សាររបស់អ្នក និងលេខយោងការផ្ទេរប្រាក់ ដើម្បីឱ្យក្រុមការងាររបស់យើងអាចពិនិត្យអំណោយ និងផ្ញើបង្កាន់ដៃជូនអ្នក។ ឈ្មោះរបស់អ្នកត្រូវបានបង្ហាញក្នុងបញ្ជីអរគុណរបស់យុទ្ធនាការ លុះត្រាតែអ្នកជ្រើសរើសមិនបង្ហាញឈ្មោះ។ នៅពេលអ្នកលុបគណនី លេខទូរស័ព្ទ អាសយដ្ឋាន និងសាររបស់អ្នកត្រូវបានលុប ហើយអំណោយរបស់អ្នកនៅតែរាប់ក្នុងសរុបរបស់យុទ្ធនាការដោយគ្មានឈ្មោះរបស់អ្នក។",
+  "Thank you! We will check your transfer and contact you about the supplies. You get a receipt for each when it has arrived.": "អរគុណ! យើងនឹងពិនិត្យការផ្ទេរប្រាក់របស់អ្នក ហើយទាក់ទងអ្នកអំពីសម្ភារៈ។ អ្នកនឹងទទួលបានបង្កាន់ដៃសម្រាប់នីមួយៗ នៅពេលវាមកដល់។",
+  "Please give money, supplies or both.": "សូមផ្តល់ប្រាក់ សម្ភារៈ ឬទាំងពីរ។",
+  "Give": "ផ្តល់",
+  "You can give money, supplies, or both. We check them separately and send a receipt for each.": "អ្នកអាចផ្តល់ប្រាក់ សម្ភារៈ ឬទាំងពីរ។ យើងពិនិត្យវាដោយឡែកពីគ្នា ហើយផ្ញើបង្កាន់ដៃសម្រាប់នីមួយៗ។",
+  "Money (optional)": "ប្រាក់ (ស្រេចចិត្ត)",
+  "Supplies (optional)": "សម្ភារៈ (ស្រេចចិត្ត)",
+  "Send my gift": "ផ្ញើអំណោយរបស់ខ្ញុំ"
 }
