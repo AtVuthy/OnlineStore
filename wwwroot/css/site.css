@@ -1,9 +1,9 @@
 html { font-size: 15px; min-height: 100%; }
 @media (min-width: 768px) { html { font-size: 16px; } }
-body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans Khmer", "Khmer OS", "Noto Sans SC", "Microsoft YaHei", sans-serif; min-height: 100vh; display: flex; flex-direction: column; background: #f6f7fb; }
+body { font-family: "Poppins", "Kantumruy Pro", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans Khmer", "Khmer OS", "Noto Sans SC", "Microsoft YaHei", sans-serif; min-height: 100vh; display: flex; flex-direction: column; background: #f6f7fb; }
 main { flex: 1; }
 
-.hero { background: linear-gradient(135deg, #111827 0%, #1f2937 55%, #b45309 150%); }
+/* .hero: see the brand block at the end of this file */
 
 .product-card { transition: transform .15s ease, box-shadow .15s ease; }
 .product-card:hover { transform: translateY(-3px); box-shadow: 0 .75rem 1.5rem rgba(0,0,0,.1) !important; }
@@ -25,7 +25,7 @@ main { flex: 1; }
 }
 
 /* Khmer script needs a Khmer font and more line height for stacked vowels */
-:lang(km) body, body:lang(km), [lang="km"] { font-family: "Noto Sans Khmer", "Khmer OS System", "Khmer OS", "Leelawadee UI", system-ui, sans-serif; line-height: 1.7; }
+:lang(km) body, body:lang(km), [lang="km"] { font-family: "Kantumruy Pro", "Noto Sans Khmer", "Khmer OS System", "Khmer OS", "Leelawadee UI", system-ui, sans-serif; line-height: 1.7; }
 :lang(zh-Hans) body, body:lang(zh-Hans), [lang="zh-Hans"] { font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
 
 /* ---------- KHQR (colours from the KHQR brand guide: red header, white card) ---------- */
@@ -60,7 +60,7 @@ main { flex: 1; }
 .chat-messages { height: 55vh; min-height: 320px; overflow-y: auto; background: #f6f7f9; }
 .chat-bubble { max-width: 78%; padding: .5rem .75rem; border-radius: 1rem; overflow-wrap: anywhere; }
 .chat-bubble .js-body { white-space: pre-wrap; }  /* keep the line breaks the user typed */
-.chat-mine { margin-left: auto; background: #0d6efd; color: #fff; border-bottom-right-radius: .25rem; }
+.chat-mine { margin-left: auto; background: #237A55; color: #fff; border-bottom-right-radius: .25rem; }
 .chat-theirs { background: #fff; border: 1px solid #e5e7eb; border-bottom-left-radius: .25rem; }
 .chat-mine a { color: #fff; }
 .chat-time { font-size: .72rem; opacity: .7; }
@@ -116,3 +116,47 @@ html.nav-autohide header.site-header.is-hidden { transform: translateY(-100%); }
 .prize-wheel-pointer { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid #dc2626; z-index: 2; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
 @media (prefers-reduced-motion: reduce) { .prize-wheel { transition: none; } }
 .game-hero { background: linear-gradient(135deg, #7c3aed 0%, #db2777 60%, #f59e0b 130%); }
+
+
+/* ------------------------------------------------------------------ DailyGo brand look (colours, fonts, home page) */
+:root {
+    --brand: #237A55; --brand-dark: #1c6245; --brand-accent: #F4B942; --brand-ink: #253D30; --brand-light: #F2F6EF;
+    --bs-primary: #237A55; --bs-primary-rgb: 35, 122, 85;
+    --bs-warning: #F4B942; --bs-warning-rgb: 244, 185, 66;
+    --bs-dark: #253D30; --bs-dark-rgb: 37, 61, 48;
+    --bs-light: #F2F6EF; --bs-light-rgb: 242, 246, 239;
+    --bs-body-bg: #F2F6EF; --bs-body-bg-rgb: 242, 246, 239;
+    --bs-link-color: #237A55; --bs-link-color-rgb: 35, 122, 85;
+    --bs-link-hover-color: #1c6245; --bs-link-hover-color-rgb: 28, 98, 69;
+    --bs-primary-text-emphasis: #154a33; --bs-primary-bg-subtle: #dcefe5; --bs-primary-border-subtle: #a9d3bf;
+    --bs-warning-text-emphasis: #5c4310; --bs-warning-bg-subtle: #fdf0d3; --bs-warning-border-subtle: #fadda0;
+}
+.btn-primary { --bs-btn-bg: #237A55; --bs-btn-border-color: #237A55; --bs-btn-hover-bg: #1c6245; --bs-btn-hover-border-color: #1a5a40; --bs-btn-active-bg: #195740; --bs-btn-active-border-color: #195740; --bs-btn-disabled-bg: #237A55; --bs-btn-disabled-border-color: #237A55; --bs-btn-focus-shadow-rgb: 35, 122, 85; }
+.btn-outline-primary { --bs-btn-color: #237A55; --bs-btn-border-color: #237A55; --bs-btn-hover-bg: #237A55; --bs-btn-hover-border-color: #237A55; --bs-btn-active-bg: #237A55; --bs-btn-active-border-color: #237A55; --bs-btn-disabled-color: #237A55; --bs-btn-disabled-border-color: #237A55; --bs-btn-focus-shadow-rgb: 35, 122, 85; }
+.btn-warning { --bs-btn-bg: #F4B942; --bs-btn-border-color: #F4B942; --bs-btn-color: #253D30; --bs-btn-hover-bg: #eaa926; --bs-btn-hover-border-color: #eaa926; --bs-btn-hover-color: #253D30; --bs-btn-active-bg: #dd9b17; --bs-btn-active-border-color: #dd9b17; --bs-btn-active-color: #253D30; --bs-btn-disabled-bg: #F4B942; --bs-btn-disabled-border-color: #F4B942; --bs-btn-focus-shadow-rgb: 244, 185, 66; }
+.btn-outline-warning { --bs-btn-color: #b97f0a; --bs-btn-border-color: #F4B942; --bs-btn-hover-bg: #F4B942; --bs-btn-hover-border-color: #F4B942; --bs-btn-hover-color: #253D30; --bs-btn-active-bg: #F4B942; --bs-btn-active-border-color: #F4B942; --bs-btn-active-color: #253D30; }
+.form-check-input:checked, .form-check-input[type="checkbox"]:indeterminate { background-color: #237A55; border-color: #237A55; }
+.form-control:focus, .form-select:focus { border-color: #7bbd9c; box-shadow: 0 0 0 .25rem rgba(35, 122, 85, .2); }
+.pagination { --bs-pagination-color: #237A55; --bs-pagination-hover-color: #1c6245; --bs-pagination-active-bg: #237A55; --bs-pagination-active-border-color: #237A55; --bs-pagination-focus-color: #1c6245; }
+.nav-pills { --bs-nav-pills-link-active-bg: #237A55; }
+.dropdown-menu { --bs-dropdown-link-active-bg: #237A55; }
+.list-group-item.active { background-color: #237A55; border-color: #237A55; }
+.navbar-brand .brand-mark { background: #fff; border-radius: .6rem; padding: 2px 3px; }
+footer.bg-light { background: #fff !important; }
+
+/* Home page: the banner (when the admin has not put up pictures), the category circles and the "why shop here" strip */
+.hero { position: relative; overflow: hidden; background: linear-gradient(135deg, #1b6a49 0%, #237A55 55%, #36946b 100%); }
+.hero::before, .hero::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+.hero::before { width: 22rem; height: 22rem; right: -6rem; top: -9rem; background: rgba(244, 185, 66, .22); }
+.hero::after { width: 16rem; height: 16rem; right: 8rem; bottom: -10rem; background: rgba(255, 255, 255, .09); }
+.hero > * { position: relative; z-index: 1; }
+.hero-tagline { display: inline-block; background: #fff; color: #237A55; font-weight: 700; border-radius: 2rem; padding: .35rem 1rem; }
+.hero-tagline-km { color: #F4B942; font-weight: 600; }
+.hero-ribbon { position: absolute !important; right: 0; bottom: 0; z-index: 1; background: #1c6245; color: #fff; padding: .55rem 1.2rem .55rem 2.6rem; font-weight: 600; font-size: .9rem; clip-path: polygon(1.6rem 0, 100% 0, 100% 100%, 0 100%); }
+.hero-ribbon i { color: #F4B942; }
+.category-card .cat-icon { width: 3.4rem; height: 3.4rem; border-radius: 50%; background: #237A55; color: #fff; display: inline-grid; place-items: center; font-size: 1.5rem; transition: background .15s ease, transform .15s ease; }
+.category-card:hover .cat-icon { background: #F4B942; color: #253D30; transform: scale(1.06); }
+.trust-strip .trust-item { display: flex; align-items: center; gap: .75rem; }
+.trust-strip .trust-icon { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 2px solid #237A55; color: #237A55; display: grid; place-items: center; font-size: 1.25rem; }
+.trust-strip .trust-title { color: #237A55; font-weight: 600; line-height: 1.2; }
+.progress { --bs-progress-bar-bg: #237A55; }

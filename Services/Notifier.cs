@@ -912,12 +912,12 @@ public class MailBuilder(string subject)
             ? $"<p style=\"color:#6c757d;font-size:12px;text-align:center;margin-top:4px\"><a href=\"{WebUtility.HtmlEncode(unsubscribeUrl)}\" style=\"color:#6c757d\">{WebUtility.HtmlEncode(unsubscribeText)}</a></p>"
             : "";
         var btn = button is { } b && !string.IsNullOrEmpty(baseUrl)
-            ? $"<p style=\"margin:20px 0\"><a href=\"{baseUrl}{b.Path}\" style=\"background:#ffc107;color:#212529;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600\">{WebUtility.HtmlEncode(b.Text)}</a></p>"
+            ? $"<p style=\"margin:20px 0\"><a href=\"{baseUrl}{b.Path}\" style=\"background:#F4B942;color:#253D30;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600\">{WebUtility.HtmlEncode(b.Text)}</a></p>"
             : "";
         return $"""
             <!doctype html><html><body style="margin:0;background:#f4f5f7;font-family:'Noto Sans','Noto Sans Khmer','Noto Sans SC',Arial,sans-serif;color:#212529">
             <div style="max-width:560px;margin:0 auto;padding:24px 12px">
-              <div style="background:#212529;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-weight:700;font-size:18px">🛍 {WebUtility.HtmlEncode(storeName)}</div>
+              <div style="background:#253D30;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-weight:700;font-size:18px">🛍 {WebUtility.HtmlEncode(storeName)}</div>
               <div style="background:#fff;padding:20px;border-radius:0 0 8px 8px;font-size:15px;line-height:1.5">
                 <h1 style="font-size:18px;margin:0 0 14px">{WebUtility.HtmlEncode(Subject)}</h1>
                 {body}{btn}
