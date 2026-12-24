@@ -12,6 +12,18 @@
     <InternalsVisibleTo Include="OnlineStore.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Whatever the site writes while it runs (login keys, the push key, uploads, test e-mails, logs) belongs to ONE server and
+         must never travel in a package: a package built on a developer's PC would otherwise carry that PC's private keys. -->
+    <Content Update="App_Data/**" CopyToPublishDirectory="Never" />
+    <None Update="App_Data/**" CopyToPublishDirectory="Never" />
+    <Content Update="wwwroot/uploads/**" CopyToPublishDirectory="Never" />
+    <None Update="wwwroot/uploads/**" CopyToPublishDirectory="Never" />
+    <!-- Development settings (simulated payments, no rate limits, e-mails written to a folder) are for developers only. -->
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+    <Content Update="logs/**" CopyToPublishDirectory="Never" />
+    <None Update="logs/**" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />
     <PackageReference Include="Lib.Net.Http.WebPush" Version="3.3.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Facebook" Version="10.0.14" />
