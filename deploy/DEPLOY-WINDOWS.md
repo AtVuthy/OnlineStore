@@ -431,6 +431,8 @@ You can also deploy from Visual Studio: right-click the project, choose **Publis
 
 ### Behind Cloudflare (or another proxy)
 
+> **Using a tunnel program (`cloudflared`) on the same server or PC?** Then the connection comes from the machine itself, not from Cloudflare's addresses, so do **not** use the preset below. Use `"Proxy": { "Enabled": true, "Preset": "", "ForwardedForHeader": "CF-Connecting-IP" }` instead (the framework then trusts the machine itself). Tested: with the preset the tunnel's HTTPS header is ignored and the log-in cookie is not marked secure. See `TEST-ON-MY-PC.md`.
+
 If your domain goes through Cloudflare (orange cloud), the server sees Cloudflare's addresses and not your visitors'. Add this to `appsettings.Production.json` (see `Proxy` in the example file) and restart with `Restart-WebAppPool OnlineStore`:
 
 ```json

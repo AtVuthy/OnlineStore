@@ -1,0 +1,41 @@
+name: Build the Windows package
+
+# Builds OnlineStore-Windows-Server (the site + the installer + the database script + the guides) so it can be downloaded
+# from GitHub and installed on a Windows PC or server. No developer tools are needed on the PC.
+# Where to find it: Actions > "Build the Windows package" > a run > Artifacts > OnlineStore-Windows-Server.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish the site
+        run: dotnet publish OnlineStore.csproj -c Release -o package/OnlineStore-Windows-Server/app
+      - name: Check that nothing that belongs to one server is inside (keys, uploads, test e-mails, logs)
+        run: |
+          found=$(find package/OnlineStore-Windows-Server/app \( -path '*/App_Data/*' -o -path '*/wwwroot/uploads/*' -o -path '*/logs/*' -o -name 'push-vapid*' -o -name '*.eml' -o -name 'appsettings.Development.json' \) | head -5)
+          if [ -n "$found" ]; then echo "These must not be in the package:"; echo "$found"; exit 1; fi
+          test -f package/OnlineStore-Windows-Server/app/OnlineStore.dll
+          test -f package/OnlineStore-Windows-Server/app/web.config
+      - name: Add the installer, the database script and the guides
+        run: |
+          d=package/OnlineStore-Windows-Server
+          cp deploy/Install-OnlineStore.ps1 deploy/create-database.sql deploy/appsettings.Production.example.json deploy/DEPLOY-WINDOWS.md deploy/TEST-ON-MY-PC.md "$d/"
+          cp -r deploy/backup "$d/backup"
+          git rev-parse --short HEAD > "$d/VERSION.txt"
+          date -u +"built %Y-%m-%d %H:%M UTC" >> "$d/VERSION.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OnlineStore-Windows-Server
+          path: package/OnlineStore-Windows-Server
+          retention-days: 30
