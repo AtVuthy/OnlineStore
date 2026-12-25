@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -12,20 +13,38 @@ using OnlineStore.Services;
 namespace OnlineStore.Controllers;
 
 /// <summary>Public product catalogue: search, filter, sort, paging and product details.</summary>
-public class ProductsController(ApplicationDbContext db, UserManager<ApplicationUser> userManager, IOptions<StoreSettings> settings, IReviewService reviews, IDeliveryService delivery, ISearchService search) : Controller
+public class ProductsController(ApplicationDbContext db, UserManager<ApplicationUser> userManager, IOptions<StoreSettings> settings, IReviewService reviews, IDeliveryService delivery, ISearchService search, Microsoft.Extensions.Caching.Memory.IMemoryCache cache) : Controller
 {
     private const int PageSize = 12;
 
+    /// <summary>A search shows the same to everybody, and searching long texts is the most expensive thing the shop does: keep the answer for a moment.</summary>
+    public static readonly TimeSpan SearchLifetime = TimeSpan.FromSeconds(30);
+
     public async Task<IActionResult> Index([FromQuery] ProductSearchViewModel model)
     {
-        var query = db.Products.AsNoTracking().Visible().Include(p => p.Category).Include(p => p.Seller).AsQueryable();
+        var cacheKey = string.IsNullOrWhiteSpace(model.Search) ? null : "search-page:" + Request.QueryString.Value?.ToLowerInvariant();
+        if (cacheKey is not null && cache.TryGetValue(cacheKey, out ProductSearchViewModel? done) && done is not null) return View(done);
+        var hiddenSellers = await db.HiddenSellerIdsAsync(cache);
+        var query = db.Products.AsNoTracking().VisibleInList(hiddenSellers).Include(p => p.Category).Include(p => p.Seller).AsQueryable();
+        if (!string.IsNullOrWhiteSpace(model.Search))
+        {
+            model.SearchPlan = await search.PlanAsync(model.Search);
+            model.SearchInDescription = await search.NeedsDescriptionAsync(model.SearchPlan);
+        }
         var filtered = await FilterAsync(model, query);
         // Nothing found: try the search with typos corrected ("lapotp" → "laptop"), unless the buyer asked for the exact words.
         if (!string.IsNullOrWhiteSpace(model.Search) && !model.Exact && !await Filter(model, query, model.Search).AnyAsync()
-            && await search.DidYouMeanAsync(model.Search) is { } corrected && await Filter(model, query, corrected).AnyAsync())
+            && await search.DidYouMeanAsync(model.Search) is { } corrected)
         {
-            model.CorrectedSearch = corrected;
-            filtered = Filter(model, query, corrected);
+            var (plan, inDescription) = (model.SearchPlan, model.SearchInDescription);
+            model.SearchPlan = await search.PlanAsync(corrected);
+            model.SearchInDescription = await search.NeedsDescriptionAsync(model.SearchPlan);
+            if (await Filter(model, query, corrected).AnyAsync())
+            {
+                model.CorrectedSearch = corrected;
+                filtered = Filter(model, query, corrected);
+            }
+            else (model.SearchPlan, model.SearchInDescription) = (plan, inDescription);   // the correction finds nothing either: keep the buyer's own words
         }
         query = filtered;
         if (model.FlashSaleId is { } fsId) model.FlashSale = await db.FlashSales.AsNoTracking().FirstOrDefaultAsync(f => f.FlashSaleId == fsId);
@@ -43,6 +62,7 @@ public class ProductsController(ApplicationDbContext db, UserManager<Application
 
         model.Results = await PaginatedList<Product>.CreateAsync(query, model.Page, PageSize);
         model.Categories = await db.Categories.AsNoTracking().OrderBy(c => c.CategoryName).ToListAsync();
+        if (cacheKey is not null) cache.Set(cacheKey, model, SearchLifetime);
         return View(model);
     }
 
@@ -71,7 +91,7 @@ public class ProductsController(ApplicationDbContext db, UserManager<Application
     /// <summary>All filters except sorting; <paramref name="term"/> is the search (possibly corrected).</summary>
     private IQueryable<Product> Filter(ProductSearchViewModel model, IQueryable<Product> query, string? term)
     {
-        if (!string.IsNullOrWhiteSpace(term)) query = search.Match(query, term);
+        if (!string.IsNullOrWhiteSpace(term) && model.SearchPlan is { } plan) query = search.Match(query, plan, model.SearchInDescription);
         if (model.FlashSaleId is { } fsId) query = query.Where(p => p.FlashSaleId == fsId);
         if (model.CategoryId.HasValue) query = query.Where(p => p.CategoryId == model.CategoryId);
         if (!string.IsNullOrEmpty(model.SellerId)) query = query.Where(p => p.SellerId == model.SellerId);
@@ -97,7 +117,7 @@ public class ProductsController(ApplicationDbContext db, UserManager<Application
         // "Customers also bought": products in the same orders; "More in this category" fills the rest.
         var alsoBought = await search.AlsoBoughtAsync(product);
         var skip = alsoBought.Select(p => p.ProductId).Append(id).ToList();
-        var related = await db.Products.AsNoTracking().Visible().Include(p => p.Seller)
+        var related = await db.Products.AsNoTracking().VisibleInList(await db.HiddenSellerIdsAsync(cache)).Include(p => p.Seller)
             .Where(p => p.CategoryId == product.CategoryId && !skip.Contains(p.ProductId) && p.Stock > 0)
             .OrderByDescending(p => p.CreatedAtUtc).Take(4).ToListAsync();
 

@@ -1749,6 +1749,8 @@ namespace OnlineStore.Data.Migrations
 
                     b.HasIndex("BuyerId");
 
+                    b.HasIndex("CreatedAtUtc");
+
                     b.HasIndex("GiftCardId");
 
                     b.HasIndex("OrderNumber")
@@ -1938,9 +1940,11 @@ namespace OnlineStore.Data.Migrations
 
                     b.HasIndex("PayoutId");
 
-                    b.HasIndex("ProductId");
-
                     b.HasIndex("ProductVariantId");
+
+                    b.HasIndex("ProductId", "FulfilmentStatus");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("ProductId", "FulfilmentStatus"), new[] { "Quantity" });
 
                     b.HasIndex("SellerId", "FulfilmentStatus");
 
@@ -2336,13 +2340,17 @@ namespace OnlineStore.Data.Migrations
 
                     b.HasIndex("Approval");
 
-                    b.HasIndex("CategoryId");
-
                     b.HasIndex("FlashSaleId");
 
                     b.HasIndex("SellerId");
 
                     b.HasIndex("IsActive", "CategoryId");
+
+                    b.HasIndex("IsActive", "Approval", "CreatedAtUtc")
+                        .IsDescending(false, false, true);
+
+                    b.HasIndex("CategoryId", "IsActive", "Approval", "CreatedAtUtc")
+                        .IsDescending(false, false, false, true);
 
                     b.ToTable("Products", t =>
                         {

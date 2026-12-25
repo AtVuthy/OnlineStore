@@ -91,6 +91,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasIndex(d => d.DonorId);
             e.HasOne(d => d.Donor).WithMany().HasForeignKey(d => d.DonorId).OnDelete(DeleteBehavior.Cascade);
         });
+        // Counting what a product sold ("popular", best sellers) reads only this small index instead of the whole table of order lines.
+        builder.Entity<OrderItem>().HasIndex(i => new { i.ProductId, i.FulfilmentStatus }).IncludeProperties(i => i.Quantity);
+        builder.Entity<Order>().HasIndex(o => o.CreatedAtUtc);
+
         builder.Entity<GiftCard>(e =>
         {
             e.HasIndex(c => c.Code).IsUnique();
@@ -174,6 +178,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasOne(p => p.Seller).WithMany(u => u.Products)
                 .HasForeignKey(p => p.SellerId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(p => new { p.IsActive, p.CategoryId });
+            // The shop window (product list, home page): newest first among the visible products, without sorting all of them every time.
+            e.HasIndex(p => new { p.IsActive, p.Approval, p.CreatedAtUtc }).IsDescending(false, false, true);
+            // The same for one category ("more in this category", filter by category).
+            e.HasIndex(p => new { p.CategoryId, p.IsActive, p.Approval, p.CreatedAtUtc }).IsDescending(false, false, false, true);
             e.ToTable(t => t.HasCheckConstraint("CK_Product_Stock", "[Stock] >= 0"));
         });
 
