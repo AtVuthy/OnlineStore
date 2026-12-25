@@ -19,9 +19,13 @@
                 if (note) {
                     note.classList.remove("d-none", "text-success", "text-danger");
                     note.classList.add(data.ok ? "text-success" : "text-danger");
-                    note.innerHTML = data.ok
-                        ? '<i class="bi bi-check-circle"></i> ' + (window.i18n?.added || 'Added to cart') + ' &middot; <a href="/Cart">' + (window.i18n?.viewCart || 'View cart') + '</a>'
-                        : '<i class="bi bi-exclamation-triangle"></i> ' + data.message;
+                    if (data.ok) {
+                        note.innerHTML = '<i class="bi bi-check-circle"></i> ' + (window.i18n?.added || 'Added to cart') + ' &middot; <a href="/Cart">' + (window.i18n?.viewCart || 'View cart') + '</a>';
+                    } else {
+                        // The message can contain a name typed by a seller (their store name): it is TEXT, never HTML.
+                        const icon = document.createElement("i"); icon.className = "bi bi-exclamation-triangle";
+                        note.replaceChildren(icon, " ", document.createTextNode(data.message ?? ""));
+                    }
                 }
             } finally {
                 button.disabled = false;

@@ -231,7 +231,7 @@ public class ReturnPhotos(IWebHostEnvironment env, IStringLocalizer<SharedResour
         if (file.Length == 0) return (null, L["The uploaded file is empty."]);
         if (file.Length > 5 * 1024 * 1024) return (null, L["Each photo must be 5 MB or smaller."]);
         var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (!Types.ContainsKey(ext)) return (null, L["Please upload JPG, PNG or WEBP photos."]);
+        if (!Types.ContainsKey(ext) || !OnlineStore.Helpers.FileSignature.Matches(ext, await OnlineStore.Helpers.FileSignature.ReadHeadAsync(file))) return (null, L["Please upload JPG, PNG or WEBP photos."]);
         Directory.CreateDirectory(Folder);
         var name = $"{Guid.NewGuid():N}{ext}";
         await using var stream = File.Create(Path.Combine(Folder, name));

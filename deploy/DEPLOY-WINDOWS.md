@@ -412,6 +412,8 @@ C:\ProgramData\OnlineStore\Backup\Restore-OnlineStore.ps1 -BackupSet D:\Backup\O
 
 ## Manual setup (without the script)
 
+> **A live site needs its own administrator password.** Whatever way you install, `appsettings.Production.json` must have `"Seed": { "AdminPassword": "<your own strong password>", "SampleData": false }` (the installer does this for you with a random password). Without it, the site **refuses to start** (error "Seed:AdminPassword is missing") instead of creating an administrator with a password everybody knows. The development passwords (`Admin@12345` and so on) and the placeholders in the example file are refused. See `docs/SECURITY-REVIEW.md`.
+
 1. Install the Hosting Bundle (step 1) and create the database (step 2).
 2. Copy the contents of `app\` to `C:\inetpub\OnlineStore`.
 3. Copy `appsettings.Production.example.json` to `C:\inetpub\OnlineStore\appsettings.Production.json` and fill it in.

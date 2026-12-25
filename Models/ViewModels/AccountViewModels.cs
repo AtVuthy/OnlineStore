@@ -40,7 +40,7 @@ public class RegisterViewModel
     [Display(Name = "ID card or driving licence (photo)")]
     public IFormFile? DriverDocument { get; set; }
 
-    [StringLength(100), Display(Name = "Store Name")]
+    [StringLength(100), RegularExpression(@"^[^<>]*$", ErrorMessage = "A store name cannot contain < or >."), Display(Name = "Store Name")]
     public string? StoreName { get; set; }
 
     [StringLength(1000), Display(Name = "What do you sell?")]
@@ -95,7 +95,7 @@ public class ProfileViewModel
     [Display(Name = "E-mail me when a product in my wishlist gets cheaper")]
     public bool PriceAlerts { get; set; } = true;
 
-    [StringLength(100), Display(Name = "Store Name")]
+    [StringLength(100), RegularExpression(@"^[^<>]*$", ErrorMessage = "A store name cannot contain < or >."), Display(Name = "Store Name")]
     public string? StoreName { get; set; }
 
     [StringLength(1000), Display(Name = "Store Description")]
@@ -145,7 +145,7 @@ public class ExternalRegisterViewModel
     [Display(Name = "I want to")]
     public string AccountType { get; set; } = "buyer";
 
-    [StringLength(100), Display(Name = "Store Name")]
+    [StringLength(100), RegularExpression(@"^[^<>]*$", ErrorMessage = "A store name cannot contain < or >."), Display(Name = "Store Name")]
     public string? StoreName { get; set; }
 
     [StringLength(1000), Display(Name = "What do you sell?")]

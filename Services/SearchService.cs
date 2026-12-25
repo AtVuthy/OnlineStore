@@ -34,8 +34,12 @@ public partial class SearchService(ApplicationDbContext db, IMemoryCache cache) 
     [GeneratedRegex(@"[\p{L}\p{M}\p{N}]+")]
     private static partial Regex WordRegex();
 
+    /// <summary>The longest word searched for. A longer one cannot be in any name, and a very long one used to make SQL Server fail ("string or binary data would be truncated", a 500 error that anyone could trigger).</summary>
+    public const int MaxWordLength = 50;
+
     public static List<string> Words(string term) =>
-        WordRegex().Matches(term).Select(m => m.Value).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxWords).ToList();
+        WordRegex().Matches(term).Select(m => m.Value.Length > MaxWordLength ? m.Value[..MaxWordLength] : m.Value)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxWords).ToList();
 
     public IQueryable<Product> Match(IQueryable<Product> query, string term)
     {

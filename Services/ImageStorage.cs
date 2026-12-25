@@ -23,6 +23,8 @@ public class LocalImageStorage(IWebHostEnvironment env, IStringLocalizer<SharedR
         if (!AllowedExtensions.Contains(ext)) return (null, L["Only JPG, PNG or WEBP images are allowed."]);
         if (!file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) return (null, L["The file is not an image."]);
 
+        if (!OnlineStore.Helpers.FileSignature.Matches(ext, await OnlineStore.Helpers.FileSignature.ReadHeadAsync(file))) return (null, L["The file is not an image."]);
+
         var dir = Path.Combine(env.WebRootPath, Folder);
         Directory.CreateDirectory(dir);
         var name = $"{Guid.NewGuid():N}{ext}";
