@@ -37,7 +37,7 @@ public class PayoutsController(ApplicationDbContext db, IPayoutService payouts, 
 
     public async Task<IActionResult> Details(int id)
     {
-        var p = await db.SellerPayouts.AsNoTracking().Include(x => x.Seller).Include(x => x.Items).ThenInclude(i => i.Order).Include(x => x.Jobs).ThenInclude(j => j.Order)
+        var p = await db.SellerPayouts.AsNoTracking().Include(x => x.Seller).Include(x => x.Items).ThenInclude(i => i.Order).Include(x => x.Jobs).ThenInclude(j => j.Order).Include(x => x.Rewards)
             .FirstOrDefaultAsync(x => x.PayoutId == id);
         return p is null ? NotFound() : View(p);
     }

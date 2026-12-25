@@ -2615,5 +2615,18 @@
   "Your VAT report": "您的增值税报表",
   "Counted by the day the items were delivered. This report is a guide for your own VAT return: please check it with your accountant.": "按商品送达日期统计。本报表仅供您申报增值税参考：请与您的会计核对。",
   "Page not found": "找不到页面",
-  "This page does not exist or was removed.": "此页面不存在或已被删除。"
+  "This page does not exist or was removed.": "此页面不存在或已被删除。",
+  "Invite a seller: bonus ($ each)": "邀请卖家：奖金（每人 $）",
+  "Invite a driver: bonus ($ each)": "邀请司机：奖金（每人 $）",
+  "Seller and driver bonuses are paid in money with the next payout, once the new partner's first sale or delivery is payable. Both get it. 0 turns it off.": "卖家和司机的奖金以现金形式随下次提现一并支付，前提是新伙伴的首笔销售或配送已可提现。双方都能获得。0 表示关闭。",
+  "You received an invite bonus of {0}": "您获得了 {0} 的邀请奖金",
+  "Someone you invited is now earning on the marketplace, so you both get {0}.": "您邀请的人现在已在平台上赚到收入，所以你们双方都获得 {0}。",
+  "Thank you for starting! You and the person who invited you both get {0}.": "感谢您的加入！您和邀请您的人都获得 {0}。",
+  "The bonus is added to your earnings and paid with your next payout.": "奖金已计入您的收入，并随下次提现一并支付。",
+  "Earnings": "收入",
+  "Invite a seller or a driver": "邀请卖家或司机",
+  "Share your link. When a seller you invited has a first sale of at least {0} that can be paid out, or a driver you invited has a first paid delivery, you both get a bonus in money with your next payout.": "分享您的链接。当您邀请的卖家完成至少 {0} 且可提现的首笔销售，或您邀请的司机完成首笔已付款配送时，你们双方都会随下次提现获得现金奖金。",
+  "Seller: {0} each": "卖家：每人 {0}",
+  "Driver: {0} each": "司机：每人 {0}",
+  "Joined with your link: {0} · bonus received for: {1} · bonus earned: {2}": "通过您的链接加入：{0} · 已获奖金：{1} · 奖金收入：{2}"
 }

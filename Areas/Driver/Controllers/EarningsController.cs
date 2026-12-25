@@ -12,7 +12,7 @@ namespace OnlineStore.Areas.Driver.Controllers;
 
 /// <summary>Driver earnings (delivery fees), cash held, bank account and payout requests.</summary>
 [Area("Driver"), Authorize(Roles = Roles.Driver)]
-public class EarningsController(IPayoutService payouts, UserManager<ApplicationUser> userManager, IOptions<StoreSettings> store, IStringLocalizer<SharedResource> L) : Controller
+public class EarningsController(IPayoutService payouts, UserManager<ApplicationUser> userManager, IOptions<StoreSettings> store, IStringLocalizer<SharedResource> L, IReferralRewardService referrals) : Controller
 {
     public async Task<IActionResult> Index()
     {
@@ -20,6 +20,7 @@ public class EarningsController(IPayoutService payouts, UserManager<ApplicationU
         if (user is null) return Challenge();
         ViewData["User"] = user;
         ViewData["Settings"] = store.Value;
+        ViewData["Invite"] = await referrals.CardAsync(user.Id, Url.Action("Register", "Account", new { area = "" }, Request.Scheme)!.Split('?')[0]);
         return View(await payouts.DriverSummaryAsync(user.Id));
     }
 

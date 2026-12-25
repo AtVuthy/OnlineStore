@@ -153,6 +153,7 @@ public class LiveNotifier(Notifier mail, ILiveEvents live) : INotifier
     public Task ProductHiddenAsync(int productId) => mail.ProductHiddenAsync(productId);
     public Task FlashSaleAnnouncedAsync(int flashSaleId) => mail.FlashSaleAnnouncedAsync(flashSaleId);
     public Task ReferralBonusAsync(string userId, int points, bool inviter) => mail.ReferralBonusAsync(userId, points, inviter);
+    public Task ReferralMoneyAsync(string userId, decimal amount, bool inviter) => mail.ReferralMoneyAsync(userId, amount, inviter);
     public Task GiveawaySubmittedAsync(int giveawayId) => mail.GiveawaySubmittedAsync(giveawayId);
     public Task GiveawayReviewedAsync(int giveawayId) => mail.GiveawayReviewedAsync(giveawayId);
     public Task ProductCheckedAsync(int productId) => mail.ProductCheckedAsync(productId);

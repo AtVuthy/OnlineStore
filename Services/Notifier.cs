@@ -60,6 +60,8 @@ public interface INotifier
     Task FlashSaleAnnouncedAsync(int flashSaleId);
     /// <summary>Tells a buyer they received invite-bonus points.</summary>
     Task ReferralBonusAsync(string userId, int points, bool inviter);
+    /// <summary>Tells a seller or driver they received an invite bonus in money (added to their payout).</summary>
+    Task ReferralMoneyAsync(string userId, decimal amount, bool inviter);
     /// <summary>Store games: a store sent a game for approval (to Catalogue admins).</summary>
     Task GiveawaySubmittedAsync(int giveawayId);
     /// <summary>Store games: the marketplace approved, rejected or stopped the store's game (to the store).</summary>
@@ -551,6 +553,17 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
                 b.Note(L["Choose which of your products join. Buyers see them on the flash sale page with a countdown."]);
                 return b.Button(L["Choose products"], "/Seller/FlashSales");
             });
+    }
+
+    public async Task ReferralMoneyAsync(string userId, decimal amount, bool inviter)
+    {
+        var u = await db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == userId);
+        var isDriver = u is not null && u.DriverStatus != DriverStatus.None;
+        Send(u, () => Start(L["You received an invite bonus of {0}", amount.Money()], L["Hi {0},", u!.FullName],
+                inviter ? L["Someone you invited is now earning on the marketplace, so you both get {0}.", amount.Money()]
+                        : L["Thank you for starting! You and the person who invited you both get {0}.", amount.Money()])
+            .Note(L["The bonus is added to your earnings and paid with your next payout."])
+            .Button(L["Earnings"], isDriver ? "/Driver/Earnings" : "/Seller/Earnings"));
     }
 
     public async Task ReferralBonusAsync(string userId, int points, bool inviter)

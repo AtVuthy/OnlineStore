@@ -28,6 +28,8 @@
         </div></div></div>
     }
 </div>
+@{ var invite = (OnlineStore.Models.ViewModels.InviteCardModel)ViewData["Invite"]!; }
+<partial name="_InviteCard" model="invite" />
 <div class="row g-4">
     <div class="col-lg-5">
         <div class="card shadow-sm mb-4">

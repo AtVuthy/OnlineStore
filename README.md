@@ -627,6 +627,16 @@ Set under **Admin → Settings → Loyalty points and invite rewards** (defaults
 - Finance staff can add or take away points on a customer's page, with a reason the buyer sees (logged in the activity log). Switching loyalty off hides points at checkout; balances are kept.
 - Points are handled in the background every minute (`Loyalty:IntervalSeconds`).
 
+
+### Invite a seller or a driver (money bonus)
+
+Sellers and drivers have an **Invite a seller or a driver** card on their **Earnings** page with two links (`/Account/Register?seller=true&ref=CODE` and `...?driver=true&ref=CODE`).
+When the new seller's **first sale** (at least the "smallest first order" amount) or the new driver's **first delivery** is already payable
+(delivered, paid, past the holding period, no open return, cash handed in, and not bought by the inviter or the new partner themself),
+**both get the bonus once, in money**, added to their next payout (shown in the admin payout details as "Invite bonus").
+A buyer who invited a seller or driver gets invite points instead (buyers have no payouts).
+Set the two amounts under **Admin → Settings → Loyalty points and invite rewards** (new installs: $5 for a seller, $3 for a driver; sites that already existed start at **$0 = off** until you set them).
+
 ## Store games (lucky draw and prize wheel)
 
 Stores can thank their buyers with a game. Sellers open **Seller Center → Games & prizes** and choose:
