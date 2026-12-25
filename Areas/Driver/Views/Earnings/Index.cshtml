@@ -21,6 +21,8 @@
     }
 </div>
 @if (Model.CashHeld > 0) { <div class="alert alert-warning small">@L["Hand the cash you collected to the marketplace team. Fees from those deliveries can be paid out once it is received."]</div> }
+@{ var invite = (OnlineStore.Models.ViewModels.InviteCardModel)ViewData["Invite"]!; }
+<partial name="_InviteCard" model="invite" />
 <div class="row g-4">
     <div class="col-lg-5">
         <div class="card shadow-sm mb-4">

@@ -151,10 +151,11 @@ public class SettingsController(ApplicationDbContext db, IMarketplaceSettings se
 
     /// <summary>Loyalty points and invite rewards.</summary>
     [HttpPost]
-    public async Task<IActionResult> SaveLoyalty(bool loyaltyEnabled, int pointsPerDollar, int pointsForOneDollar, int maxRedeemPercent, int referralBonusPoints, decimal referralMinOrder)
+    public async Task<IActionResult> SaveLoyalty(bool loyaltyEnabled, int pointsPerDollar, int pointsForOneDollar, int maxRedeemPercent, int referralBonusPoints, decimal referralMinOrder, decimal sellerReferralBonus = 5, decimal driverReferralBonus = 3)
     {
         if (pointsPerDollar is < 0 or > 100 || pointsForOneDollar is < 1 or > 100000 || maxRedeemPercent is < 1 or > 100
-            || referralBonusPoints is < 0 or > 100000 || referralMinOrder is < 0 or > 100000)
+            || referralBonusPoints is < 0 or > 100000 || referralMinOrder is < 0 or > 100000
+            || sellerReferralBonus is < 0 or > 1000 || driverReferralBonus is < 0 or > 1000)
         {
             TempData["Error"] = L["Please check the loyalty numbers: points per $1 0–100, points for $1 off 1–100000, share 1–100%."].Value;
             return RedirectToAction(nameof(Index));
@@ -167,6 +168,8 @@ public class SettingsController(ApplicationDbContext db, IMarketplaceSettings se
             s.MaxRedeemPercent = maxRedeemPercent;
             s.ReferralBonusPoints = referralBonusPoints;
             s.ReferralMinOrder = Math.Round(referralMinOrder, 2);
+            s.SellerReferralBonus = Math.Round(sellerReferralBonus, 2);
+            s.DriverReferralBonus = Math.Round(driverReferralBonus, 2);
         });
         TempData["Success"] = L["Loyalty settings saved."].Value;
         return RedirectToAction(nameof(Index));

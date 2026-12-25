@@ -13,7 +13,7 @@ namespace OnlineStore.Areas.Seller.Controllers;
 
 /// <summary>Seller earnings after commission, bank account for payouts, and payout requests.</summary>
 [Area("Seller"), Authorize(Roles = Roles.Seller)]
-public class EarningsController(OnlineStore.Data.ApplicationDbContext db, IPayoutService payouts, IExportService export, UserManager<ApplicationUser> userManager, IOptions<StoreSettings> store, IStringLocalizer<SharedResource> L) : Controller
+public class EarningsController(OnlineStore.Data.ApplicationDbContext db, IPayoutService payouts, IExportService export, UserManager<ApplicationUser> userManager, IOptions<StoreSettings> store, IStringLocalizer<SharedResource> L, IReferralRewardService referrals) : Controller
 {
     public async Task<IActionResult> Index()
     {
@@ -21,6 +21,7 @@ public class EarningsController(OnlineStore.Data.ApplicationDbContext db, IPayou
         if (user is null) return Challenge();
         ViewData["User"] = user;
         ViewData["Settings"] = store.Value;
+        ViewData["Invite"] = await referrals.CardAsync(user.Id, Url.Action("Register", "Account", new { area = "" }, Request.Scheme)!.Split('?')[0]);
         ViewData["Rate"] = user.CommissionPercent ?? store.Value.CommissionPercent;
         return View(await payouts.SummaryAsync(user.Id));
     }

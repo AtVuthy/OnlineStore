@@ -21,6 +21,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<Coupon> Coupons => Set<Coupon>();
     public DbSet<SellerPayout> SellerPayouts => Set<SellerPayout>();
+    public DbSet<ReferralReward> ReferralRewards => Set<ReferralReward>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<DeliveryProfile> DeliveryProfiles => Set<DeliveryProfile>();
@@ -282,6 +283,15 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasIndex(p => new { p.SellerId, p.Status });
             e.HasOne(p => p.Seller).WithMany()
                 .HasForeignKey(p => p.SellerId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ReferralReward>(e =>
+        {
+            e.HasOne(r => r.User).WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(r => r.Payout).WithMany(p => p.Rewards).HasForeignKey(r => r.PayoutId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(r => new { r.UserId, r.PayoutId });
+            // One reward per person per invited partner: the bonus can never be given twice.
+            e.HasIndex(r => new { r.UserId, r.FriendId }).IsUnique();
         });
 
         builder.Entity<Conversation>(e =>

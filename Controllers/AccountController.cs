@@ -41,7 +41,7 @@ public class AccountController(
     private ICaptcha Captcha => HttpContext.RequestServices.GetRequiredService<ICaptcha>();
     private void AddCaptchaError() => ModelState.AddModelError(TurnstileCaptcha.FormField, L["Please confirm that you are not a robot."]);
 
-    /// <summary>A new buyer who came through a friend's invite link is linked to that friend (bonus after the first order).</summary>
+    /// <summary>A new buyer, seller or driver who came through an invite link is linked to who invited them (bonus after the first order / sale / delivery).</summary>
     private async Task UseInviteAsync(ApplicationUser user)
     {
         if (!Request.Cookies.TryGetValue(InviteCookie, out var code)) return;
@@ -107,7 +107,7 @@ public class AccountController(
         }
 
         await userManager.AddToRoleAsync(user, model.AccountType switch { "seller" => Roles.Seller, "driver" => Roles.Driver, _ => Roles.Buyer });
-        if (model.AccountType == "buyer") await UseInviteAsync(user);
+        await UseInviteAsync(user);   // buyers, sellers and drivers can all join through an invite link
         logger.LogInformation("New {Role} registered: {Email}", model.AccountType, user.Email);
         if (ConfirmationActive)
         {

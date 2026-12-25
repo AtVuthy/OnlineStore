@@ -17,7 +17,7 @@ namespace OnlineStore.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -1592,6 +1592,9 @@ namespace OnlineStore.Data.Migrations
                     b.Property<int>("DriverGuideVersion")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("DriverReferralBonus")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<bool>("LoyaltyEnabled")
                         .HasColumnType("bit");
 
@@ -1630,6 +1633,9 @@ namespace OnlineStore.Data.Migrations
 
                     b.Property<int>("SellerGuideVersion")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("SellerReferralBonus")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<bool>("ShowRielPrices")
                         .HasColumnType("bit");
@@ -2573,6 +2579,52 @@ namespace OnlineStore.Data.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("PushDevices");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.ReferralReward", b =>
+                {
+                    b.Property<int>("ReferralRewardId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReferralRewardId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("ForInviter")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("FriendId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("PayoutId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("ReferralRewardId");
+
+                    b.HasIndex("PayoutId");
+
+                    b.HasIndex("UserId", "FriendId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "PayoutId");
+
+                    b.ToTable("ReferralRewards");
                 });
 
             modelBuilder.Entity("OnlineStore.Models.ReturnRequest", b =>
@@ -3620,6 +3672,24 @@ namespace OnlineStore.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.ReferralReward", b =>
+                {
+                    b.HasOne("OnlineStore.Models.SellerPayout", "Payout")
+                        .WithMany("Rewards")
+                        .HasForeignKey("PayoutId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("OnlineStore.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Payout");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.ReturnRequest", b =>
                 {
                     b.HasOne("OnlineStore.Models.ApplicationUser", "Buyer")
@@ -3859,6 +3929,8 @@ namespace OnlineStore.Data.Migrations
                     b.Navigation("Items");
 
                     b.Navigation("Jobs");
+
+                    b.Navigation("Rewards");
                 });
 #pragma warning restore 612, 618
         }

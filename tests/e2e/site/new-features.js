@@ -248,12 +248,46 @@ const day = n => { const d = new Date(Date.now() + n * 864e5); return d.toISOStr
     const acsv = await A.request.get(BASE + '/Admin/Vat/Export'); check(acsv.status() === 200 && (acsv.headers()['content-type'] || '').includes('text/csv'), 'admin VAT CSV downloads');
   });
 
+  console.log('\n== Invite a seller or a driver (money bonus) ==');
+  let inviteCode = '';
+  await step('admin sets the bonus', async () => {
+    await go(A, '/Admin/Settings');
+    check(await A.locator('#sellerReferralBonus').count() === 1 && await A.locator('#driverReferralBonus').count() === 1, 'admin sees the seller and driver bonus fields');
+    await A.fill('#sellerReferralBonus', '7.50'); await A.fill('#driverReferralBonus', '2.25');
+    await A.click('.js-loyalty-save');
+    check(/saved/i.test(await flash(A)), 'loyalty settings saved with the new bonuses');
+    await go(A, '/Admin/Settings');
+    check((await A.inputValue('#sellerReferralBonus')) === '7.50' && (await A.inputValue('#driverReferralBonus')) === '2.25', 'bonuses are kept after reload');
+  });
+  await step('seller sees the invite card', async () => {
+    await go(S, '/Seller/Earnings');
+    check(await S.locator('.js-invite-box').count() === 1, 'seller earnings page has the invite card');
+    const sellerLink = await S.inputValue('#inviteUrl'); const driverLink = await S.inputValue('#inviteDriverUrl');
+    inviteCode = (sellerLink.match(/ref=([A-Z0-9]+)/) || [])[1] || '';
+    check(/\/Account\/Register\?seller=true&ref=[A-Z0-9]{8}$/.test(sellerLink), 'seller link opens seller sign-up: ' + sellerLink);
+    check(/\/Account\/Register\?driver=true&ref=[A-Z0-9]{8}$/.test(driverLink), 'driver link opens driver sign-up');
+    const text = await S.locator('.js-invite-box').innerText();
+    check(text.includes('$7.50') && text.includes('$2.25'), 'card shows the two bonus amounts');
+  });
+  await step('the link opens sign-up for a seller', async () => {
+    const ctx = await b.newContext(); const p = await ctx.newPage(); watch(p, 'invited');
+    const r = await p.goto(BASE + '/Account/Register?seller=true&ref=' + inviteCode);
+    check(r.status() === 200 && await p.isChecked('#typeSeller'), 'invite link opens the sign-up page with "seller" chosen');
+    check((await ctx.cookies()).some(c => c.name === 'os_invite' && c.value === inviteCode), 'the invite is remembered for sign-up');
+    await ctx.close();
+  });
+  await step('buyers and admins have no seller card', async () => {
+    await go(A, '/Admin/Settings'); await A.fill('#sellerReferralBonus', '0'); await A.fill('#driverReferralBonus', '0'); await A.click('.js-loyalty-save');
+    await go(S, '/Seller/Earnings'); check(await S.locator('.js-invite-box').count() === 0, 'with both bonuses at 0 the invite card is hidden');
+    await go(A, '/Admin/Settings'); await A.fill('#sellerReferralBonus', '5'); await A.fill('#driverReferralBonus', '3'); await A.click('.js-loyalty-save');
+  });
+
   console.log('\n== Every page of every role loads without errors ==');
   await step('sweep', async () => {
     const pages = {
       guest: ['/', '/Products', '/Products/Details/1', '/Charity', '/Account/Login', '/Account/Register', '/privacy', '/terms'],
       buyer: ['/Cart', '/Orders', '/GiftCards', '/Charity/Mine', '/Points', '/Wishlist', '/Account/Profile', '/Charity/Details/' + campaignId],
-      seller: ['/Seller/Dashboard', '/Seller/Products', '/Seller/Products/Create', '/Seller/Bundles', '/Seller/Vat', '/Seller/Orders', '/Seller/Coupons'],
+      seller: ['/Seller/Earnings', '/Seller/Dashboard', '/Seller/Products', '/Seller/Products/Create', '/Seller/Bundles', '/Seller/Vat', '/Seller/Orders', '/Seller/Coupons'],
       admin: ['/Admin/Dashboard', '/Admin/Settings', '/Admin/Charity', '/Admin/GiftCards', '/Admin/GiftCards/Purchases', '/Admin/Vat', '/Admin/Orders', '/Admin/Users/Buyers', '/Admin/Users/Sellers', '/Admin/Payouts']
     };
     const who = { guest: anon, buyer: B, seller: S, admin: A };

@@ -125,6 +125,9 @@ public class SellerPayout
 
     public List<OrderItem> Items { get; set; } = [];
 
+    /// <summary>Invite bonuses paid with this payout.</summary>
+    public List<ReferralReward> Rewards { get; set; } = [];
+
     /// <summary>Driver payouts: the deliveries whose fees are paid.</summary>
     public List<DeliveryJob> Jobs { get; set; } = [];
 }

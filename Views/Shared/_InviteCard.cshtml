@@ -1,0 +1,22 @@
+@model OnlineStore.Models.ViewModels.InviteCardModel
+@inject Microsoft.Extensions.Localization.IStringLocalizer<OnlineStore.Localization.SharedResource> L
+@if (Model.SellerBonus > 0 || Model.DriverBonus > 0)
+{
+    <div class="card card-body shadow-sm mb-4 js-invite-box">
+        <h2 class="h5"><i class="bi bi-people"></i> @L["Invite a seller or a driver"]</h2>
+        <p class="small text-muted mb-2">
+            @L["Share your link. When a seller you invited has a first sale of at least {0} that can be paid out, or a driver you invited has a first paid delivery, you both get a bonus in money with your next payout.", Model.MinOrder.Money()]
+            @if (Model.SellerBonus > 0) { <span class="d-block"><i class="bi bi-shop"></i> @L["Seller: {0} each", Model.SellerBonus.Money()]</span> }
+            @if (Model.DriverBonus > 0) { <span class="d-block"><i class="bi bi-bicycle"></i> @L["Driver: {0} each", Model.DriverBonus.Money()]</span> }
+        </p>
+        <div class="input-group mb-2">
+            <input class="form-control font-monospace js-invite-url" id="inviteUrl" value="@Model.SellerUrl" readonly aria-label="@L["Your invite link"]" />
+            <button class="btn btn-outline-primary js-copy" type="button" data-copy-target="#inviteUrl" data-copied="@L["Copied!"]"><i class="bi bi-clipboard"></i> @L["Copy"]</button>
+        </div>
+        <div class="input-group mb-2">
+            <input class="form-control font-monospace js-invite-driver-url" id="inviteDriverUrl" value="@Model.DriverUrl" readonly aria-label="@L["Your invite link"]" />
+            <button class="btn btn-outline-primary js-copy" type="button" data-copy-target="#inviteDriverUrl" data-copied="@L["Copied!"]"><i class="bi bi-clipboard"></i> @L["Copy"]</button>
+        </div>
+        <div class="small text-muted js-invite-stats">@L["Joined with your link: {0} · bonus received for: {1} · bonus earned: {2}", Model.Joined, Model.Rewarded, Model.Earned.Money()]</div>
+    </div>
+}

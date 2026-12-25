@@ -54,6 +54,16 @@ public class MarketplaceSetting
     [Column(TypeName = "decimal(18,2)")]
     public decimal ReferralMinOrder { get; set; } = 10;
 
+    /// <summary>Money bonus (each) when an invited SELLER's first sale is payable. It goes to the new seller and to whoever invited them. 0 = off.</summary>
+    [Range(0, 100000), Display(Name = "Invite a seller: bonus ($ each)")]
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal SellerReferralBonus { get; set; } = 5;
+
+    /// <summary>Money bonus (each) when an invited DRIVER's first delivery is payable. 0 = off.</summary>
+    [Range(0, 100000), Display(Name = "Invite a driver: bonus ($ each)")]
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal DriverReferralBonus { get; set; } = 3;
+
     /// <summary>New products from sellers wait for Admin → Products to approve before buyers can see them.</summary>
     [Display(Name = "New products need approval")]
     public bool RequireProductApproval { get; set; } = true;

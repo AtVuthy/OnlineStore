@@ -171,7 +171,7 @@ public class LoyaltyService(ApplicationDbContext db, IMarketplaceSettings settin
         {
             var min = s.ReferralMinOrder;
             var ready = await db.Users
-                .Where(u => u.ReferredById != null && !u.ReferralRewarded &&
+                .Where(u => u.ReferredById != null && !u.ReferralRewarded && u.SellerStatus == SellerStatus.None && u.DriverStatus == DriverStatus.None &&
                             db.Orders.Any(o => o.BuyerId == u.Id && o.Status == OrderStatus.Delivered && o.TotalAmount >= min))
                 .Take(200).ToListAsync(ct);
             foreach (var u in ready)
@@ -208,6 +208,7 @@ public class LoyaltySweepService(IServiceScopeFactory scopes, IConfiguration con
             {
                 using var scope = scopes.CreateScope();
                 await scope.ServiceProvider.GetRequiredService<ILoyaltyService>().SweepAsync(stoppingToken);
+                await scope.ServiceProvider.GetRequiredService<IReferralRewardService>().SweepAsync(stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

@@ -60,7 +60,15 @@
                             <td class="text-end fw-semibold">@j.Fee.Money()</td>
                         </tr>
                     }
-                    @if (!Model.Items.Any() && !Model.Jobs.Any()) { <tr><td colspan="7" class="text-muted">@L["The sales were released back to the seller's balance."]</td></tr> }
+                    @foreach (var r in Model.Rewards)
+                    {
+                        <tr class="js-payout-reward">
+                            <td>—</td><td>@L["Invite bonus"] (@r.Note)</td><td>@r.CreatedAtUtc.ToLocalTime().ToDate()</td>
+                            <td class="text-end">—</td><td class="text-end">—</td><td class="text-end">@r.Amount.Money()</td>
+                            <td class="text-end fw-semibold">@r.Amount.Money()</td>
+                        </tr>
+                    }
+                    @if (!Model.Items.Any() && !Model.Jobs.Any() && !Model.Rewards.Any()) { <tr><td colspan="7" class="text-muted">@L["The sales were released back to the seller's balance."]</td></tr> }
                     </tbody>
                 </table>
             </div>

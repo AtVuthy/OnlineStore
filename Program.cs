@@ -227,6 +227,7 @@ builder.Services.AddScoped<IProductReportService, ProductReportService>();
 builder.Services.AddScoped<IFlashSaleService, FlashSaleService>();
 builder.Services.AddScoped<ILoyaltyService, LoyaltyService>();
 builder.Services.AddHostedService<LoyaltySweepService>();
+builder.Services.AddScoped<IReferralRewardService, ReferralRewardService>();
 builder.Services.AddScoped<ISearchService, SearchService>();
 // Store games: lucky draws and prize wheels (approved by the marketplace).
 builder.Services.AddScoped<IGiveawayService, GiveawayService>();

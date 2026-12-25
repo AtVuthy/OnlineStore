@@ -2615,5 +2615,18 @@
   "Your VAT report": "របាយការណ៍ VAT របស់អ្នក",
   "Counted by the day the items were delivered. This report is a guide for your own VAT return: please check it with your accountant.": "រាប់តាមថ្ងៃដែលទំនិញត្រូវបានដឹកជូន។ របាយការណ៍នេះជាការណែនាំសម្រាប់ការដាក់ពាក្យ VAT របស់អ្នក៖ សូមពិនិត្យជាមួយគណនេយ្យករ។",
   "Page not found": "រកមិនឃើញទំព័រ",
-  "This page does not exist or was removed.": "ទំព័រនេះមិនមាន ឬត្រូវបានលុបចេញ។"
+  "This page does not exist or was removed.": "ទំព័រនេះមិនមាន ឬត្រូវបានលុបចេញ។",
+  "Invite a seller: bonus ($ each)": "អញ្ជើញអ្នកលក់៖ ប្រាក់រង្វាន់ ($ ម្នាក់)",
+  "Invite a driver: bonus ($ each)": "អញ្ជើញអ្នកបើកបរ៖ ប្រាក់រង្វាន់ ($ ម្នាក់)",
+  "Seller and driver bonuses are paid in money with the next payout, once the new partner's first sale or delivery is payable. Both get it. 0 turns it off.": "ប្រាក់រង្វាន់អ្នកលក់ និងអ្នកបើកបរ ត្រូវបានបង់ជាលុយជាមួយការបើកប្រាក់លើកក្រោយ នៅពេលការលក់ ឬការដឹកជញ្ជូនដំបូងរបស់ដៃគូថ្មីអាចបើកប្រាក់បាន។ ទាំងពីរនាក់ទទួលបាន។ ០ គឺបិទ។",
+  "You received an invite bonus of {0}": "អ្នកបានទទួលប្រាក់រង្វាន់អញ្ជើញ {0}",
+  "Someone you invited is now earning on the marketplace, so you both get {0}.": "អ្នកដែលអ្នកបានអញ្ជើញ ឥឡូវកំពុងរកប្រាក់នៅលើទីផ្សារ ដូច្នេះអ្នកទាំងពីរទទួលបាន {0}។",
+  "Thank you for starting! You and the person who invited you both get {0}.": "អរគុណដែលបានចាប់ផ្តើម! អ្នក និងអ្នកដែលបានអញ្ជើញអ្នក ទទួលបាន {0} ទាំងពីរនាក់។",
+  "The bonus is added to your earnings and paid with your next payout.": "ប្រាក់រង្វាន់ត្រូវបានបន្ថែមទៅចំណូលរបស់អ្នក ហើយបង់ជាមួយការបើកប្រាក់លើកក្រោយ។",
+  "Earnings": "ចំណូល",
+  "Invite a seller or a driver": "អញ្ជើញអ្នកលក់ ឬអ្នកបើកបរ",
+  "Share your link. When a seller you invited has a first sale of at least {0} that can be paid out, or a driver you invited has a first paid delivery, you both get a bonus in money with your next payout.": "ចែករំលែកតំណរបស់អ្នក។ នៅពេលអ្នកលក់ដែលអ្នកអញ្ជើញមានការលក់ដំបូងយ៉ាងតិច {0} ដែលអាចបើកប្រាក់បាន ឬអ្នកបើកបរដែលអ្នកអញ្ជើញមានការដឹកជញ្ជូនដំបូងដែលបានបង់ អ្នកទាំងពីរនឹងទទួលបានប្រាក់រង្វាន់ជាលុយជាមួយការបើកប្រាក់លើកក្រោយ។",
+  "Seller: {0} each": "អ្នកលក់៖ {0} ម្នាក់",
+  "Driver: {0} each": "អ្នកបើកបរ៖ {0} ម្នាក់",
+  "Joined with your link: {0} · bonus received for: {1} · bonus earned: {2}": "បានចូលរួមតាមតំណរបស់អ្នក៖ {0} · បានទទួលប្រាក់រង្វាន់សម្រាប់៖ {1} · ប្រាក់រង្វាន់ដែលរកបាន៖ {2}"
 }
