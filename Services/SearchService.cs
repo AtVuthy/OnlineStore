@@ -15,10 +15,18 @@ public record SuggestResult(List<SuggestProduct> Products, List<SuggestStore> St
 /// Better search: every word must match (name, description, store or category, in any order),
 /// suggestions while typing, "did you mean" for typos, and "customers also bought" on product pages.
 /// </summary>
+/// <summary>The words of a search and, for each word, the stores and categories whose name contains it.</summary>
+public record SearchPlan(List<string> Words, Dictionary<string, List<string>> StoreIds, Dictionary<string, List<int>> CategoryIds);
+
 public interface ISearchService
 {
     /// <summary>Keeps products that contain every word of the search.</summary>
-    IQueryable<Product> Match(IQueryable<Product> query, string term);
+    /// <summary>Looks up which stores and categories each word matches (two tiny tables), so the big product table needs no joins to search.</summary>
+    Task<SearchPlan> PlanAsync(string term);
+    /// <summary>Keeps products that contain every word of the search (in the name, the store, the category or, when asked, the description).</summary>
+    IQueryable<Product> Match(IQueryable<Product> query, SearchPlan plan, bool includeDescription = true);
+    /// <summary>True when words found in names, stores and categories give too few results, so descriptions must be searched too (they are the slow part).</summary>
+    Task<bool> NeedsDescriptionAsync(SearchPlan plan, int enough = SearchService.EnoughNameHits);
     /// <summary>A corrected search when some words look like typos of words in the catalogue (null when nothing to fix).</summary>
     Task<string?> DidYouMeanAsync(string term);
     Task<SuggestResult> SuggestAsync(string term);
@@ -37,17 +45,41 @@ public partial class SearchService(ApplicationDbContext db, IMemoryCache cache) 
     public static List<string> Words(string term) =>
         WordRegex().Matches(term).Select(m => m.Value).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxWords).ToList();
 
-    public IQueryable<Product> Match(IQueryable<Product> query, string term)
+    /// <summary>Names, stores and categories are searched first; descriptions (long texts, slow to scan) only when fewer than this many products are found.</summary>
+    public const int EnoughNameHits = 12;
+
+    public async Task<bool> NeedsDescriptionAsync(SearchPlan plan, int enough = EnoughNameHits) =>
+        plan.Words.Count > 0 && await Match(db.Products.AsNoTracking().VisibleInList(await db.HiddenSellerIdsAsync(cache)), plan, includeDescription: false).Take(enough).CountAsync() < enough;
+
+    public async Task<SearchPlan> PlanAsync(string term)
     {
         var words = Words(term);
-        if (words.Count == 0) return query;
+        var stores = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        var categories = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
         foreach (var w in words)
         {
+            var word = w;
+            stores[w] = await db.Users.AsNoTracking().Where(u => u.StoreName != null && u.StoreName.Contains(word)).Select(u => u.Id).Take(2000).ToListAsync();
+            categories[w] = await db.Categories.AsNoTracking().Where(c => c.CategoryName.Contains(word)).Select(c => c.CategoryId).ToListAsync();
+        }
+        return new SearchPlan(words, stores, categories);
+    }
+
+    /// <summary>
+    /// Every word must match. The store and the category of a product are NOT joined for the search (a join of the 50,000 products to the stores and
+    /// categories made every search cost seconds): the stores and categories that contain the word are looked up first (tiny tables), and the
+    /// products are matched by name, or by "belongs to one of those stores / categories".
+    /// </summary>
+    public IQueryable<Product> Match(IQueryable<Product> query, SearchPlan plan, bool includeDescription = true)
+    {
+        foreach (var w in plan.Words)
+        {
             var word = w;   // each word narrows the results (AND)
-            query = query.Where(p => p.ProductName.Contains(word) ||
-                                     (p.Description != null && p.Description.Contains(word)) ||
-                                     (p.Seller!.StoreName != null && p.Seller.StoreName.Contains(word)) ||
-                                     p.Category!.CategoryName.Contains(word));
+            var storeIds = plan.StoreIds.GetValueOrDefault(word) ?? [];
+            var categoryIds = plan.CategoryIds.GetValueOrDefault(word) ?? [];
+            query = includeDescription
+                ? query.Where(p => p.ProductName.Contains(word) || (p.Description != null && p.Description.Contains(word)) || storeIds.Contains(p.SellerId) || categoryIds.Contains(p.CategoryId))
+                : query.Where(p => p.ProductName.Contains(word) || storeIds.Contains(p.SellerId) || categoryIds.Contains(p.CategoryId));
         }
         return query;
     }
@@ -113,11 +145,28 @@ public partial class SearchService(ApplicationDbContext db, IMemoryCache cache) 
     {
         term = term.Trim();
         if (term.Length < 2) return new([], [], [], null);
+        // One answer per typed word is shared by everybody for a short time (people type the same few starts: "cof", "cof", "coff" ...).
+        var key = "suggest:" + term.ToLowerInvariant();
+        if (cache.TryGetValue(key, out SuggestResult? known) && known is not null) return known;
+        var result = await SuggestCoreAsync(term);
+        cache.Set(key, result, SuggestLifetime);
+        return result;
+    }
+
+    public static readonly TimeSpan SuggestLifetime = TimeSpan.FromSeconds(60);
+
+    private async Task<SuggestResult> SuggestCoreAsync(string term)
+    {
         var now = DateTime.UtcNow;
-        var products = await Match(db.Products.AsNoTracking().Visible(), term)
-            .OrderByDescending(p => p.ProductName.StartsWith(term)).ThenByDescending(p => p.Stock > 0).ThenByDescending(p => p.RatingCount)
-            .Select(p => new { p.ProductId, p.ProductName, p.ImageUrl, p.Price, p.SalePrice, p.SaleEndsAtUtc, p.SaleStartsAtUtc, Store = p.Seller!.StoreName })
-            .Take(6).ToListAsync();
+        var hidden = await db.HiddenSellerIdsAsync(cache);
+        var plan = await PlanAsync(term);
+        async Task<List<(int ProductId, string ProductName, string? ImageUrl, decimal Price, decimal? SalePrice, DateTime? SaleEndsAtUtc, DateTime? SaleStartsAtUtc, string? Store)>> FindAsync(bool withDescription) =>
+            (await Match(db.Products.AsNoTracking().VisibleInList(hidden), plan, withDescription)
+                .OrderByDescending(p => p.ProductName.StartsWith(term)).ThenByDescending(p => p.Stock > 0).ThenByDescending(p => p.RatingCount)
+                .Select(p => new { p.ProductId, p.ProductName, p.ImageUrl, p.Price, p.SalePrice, p.SaleEndsAtUtc, p.SaleStartsAtUtc, Store = p.Seller!.StoreName })
+                .Take(6).ToListAsync()).Select(p => (p.ProductId, p.ProductName, p.ImageUrl, p.Price, p.SalePrice, p.SaleEndsAtUtc, p.SaleStartsAtUtc, p.Store)).ToList();
+        var products = await FindAsync(false);            // fast: names, stores, categories
+        if (products.Count < 6) products = await FindAsync(true);   // too few: look in the descriptions as well
         var stores = await db.Users.AsNoTracking()
             .Where(u => u.SellerStatus == SellerStatus.Approved && u.StoreName != null && u.StoreName.Contains(term))
             .OrderBy(u => u.StoreName).Select(u => new SuggestStore(u.Id, u.StoreName!)).Take(3).ToListAsync();

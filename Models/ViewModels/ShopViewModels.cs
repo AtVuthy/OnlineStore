@@ -34,6 +34,10 @@ public class ProductSearchViewModel
     public bool Exact { get; set; }
 
     [BindNever] public string? CorrectedSearch { get; set; }
+    /// <summary>Set by the page: look in the long descriptions too (only when names, stores and categories give too few results).</summary>
+    [BindNever] public bool SearchInDescription { get; set; }
+    /// <summary>Set by the page: the words of the search and the stores and categories they match.</summary>
+    [BindNever] public OnlineStore.Services.SearchPlan? SearchPlan { get; set; }
     [BindNever] public FlashSale? FlashSale { get; set; }
 
     [BindNever] public PaginatedList<Product>? Results { get; set; }
