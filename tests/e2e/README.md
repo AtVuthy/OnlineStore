@@ -27,6 +27,8 @@ Browser tests against a running development site with the sample data.
    node tests/e2e/regress.js    # buyer–seller chat and the main pages of every role in all three languages
    node tests/e2e/smoke.js      # quick check of the new pages
    ```
+**Security attack tests** (also run by GitHub): `node tests/e2e/site/security.js` on a **new, empty** development database (another customer's or seller's data, closed areas, downloadable files, script injection, uploads, forms and redirects), and `node tests/e2e/site/security-production.js` against a site started like a live one (see the comment at the top of that file: Production mode, own admin password, Proxy settings, on `PROD_BASE`, default `http://localhost:5091`).
+
 **Also run by GitHub on every push** (job *browser* in `.github/workflows/tests.yml`: SQL Server in a container, the site with its sample data, then Playwright):
 ```
 node tests/e2e/site/new-features.js   # pre-orders, bundles, gift cards, charity, VAT, the DailyGo look, app icons, every page of every role (120 checks)

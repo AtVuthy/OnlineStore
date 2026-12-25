@@ -17,7 +17,12 @@ public static class DbSeeder
 
         var users = services.GetRequiredService<UserManager<ApplicationUser>>();
         var s = config.GetSection("Seed");
-        await EnsureUserAsync(users, logger, s["AdminEmail"] ?? "admin@onlinestore.local", s["AdminPassword"] ?? "Admin@12345",
+        var development = services.GetRequiredService<IHostEnvironment>().IsDevelopment();
+        var adminEmail = s["AdminEmail"] ?? "admin@onlinestore.local";
+        // On a live server the first administrator needs a password of your own: the developer default is never used there.
+        if (await users.FindByEmailAsync(adminEmail) is null && SeedPolicy.AdminProblem(development, s) is { } adminProblem)
+            throw new InvalidOperationException(adminProblem);
+        await EnsureUserAsync(users, logger, adminEmail, s["AdminPassword"] ?? "Admin@12345",
             "Store Administrator", Roles.Admin);
 
         if (!await db.Categories.AnyAsync())
@@ -50,11 +55,13 @@ public static class DbSeeder
 
         // Demo sellers, buyer, products and orders: on by default for development,
         // switch off on a live server with "Seed": { "SampleData": false }.
-        if (!s.GetValue("SampleData", true))
+        if (!SeedPolicy.SampleData(development, s))
         {
-            logger.LogInformation("Sample data seeding is disabled (Seed:SampleData = false).");
+            logger.LogInformation("Sample data seeding is disabled (Seed:SampleData = false, the default on a live server).");
             return;
         }
+        if (await users.FindByEmailAsync(s["BuyerEmail"] ?? "buyer@onlinestore.local") is null && SeedPolicy.SampleProblem(development, s) is { } sampleProblem)
+            throw new InvalidOperationException(sampleProblem);
 
         var techHub = await EnsureUserAsync(users, logger, s["SellerEmail"] ?? "seller@onlinestore.local", s["SellerPassword"] ?? "Seller@12345",
             "Sokha Chan", Roles.Seller, "TechHub Phnom Penh", "Phones, laptops and accessories with local warranty.", SellerStatus.Approved);

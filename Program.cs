@@ -131,6 +131,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o =>
     o.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(System.Text.Unicode.UnicodeRanges.All));
 builder.Services.Configure<StoreSettings>(builder.Configuration.GetSection("Store"));
+// The anti-forgery cookie follows the connection: marked Secure when the visitor is on HTTPS (also behind a proxy, see Proxy settings).
+builder.Services.AddAntiforgery(o => o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
 // Behind Cloudflare or another reverse proxy: read the visitor's real address and HTTPS from the proxy's headers (Proxy section; off by default).
 var proxySettings = builder.Configuration.GetSection("Proxy").Get<ProxySettings>() ?? new ProxySettings();
 if (proxySettings.Enabled)

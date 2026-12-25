@@ -816,6 +816,9 @@ A marketplace gift card is a code worth money (`GC-XXXX-XXXX-XXXX-XXXX`) that pa
 * **Privacy:** deleting an account erases the phone, address and message of its gifts and makes them anonymous; the gift stays in the totals. The data download lists them. The Privacy Policy says so.
 * **Not included:** paying online by card or KHQR (online payments are tied to orders; gifts are by bank transfer), a numbered official donation receipt (the e-mail is a thank-you receipt, not a tax document: ask your accountant whether you need one), recurring gifts, a donate-at-checkout round-up, campaign photos, and legal registration of the charity: please check what applies to collecting money.
 
+## Security
+Reviewed in December 2026: see **`docs/SECURITY-REVIEW.md`** (what was checked, what was found and fixed, what is left, and what to do before going live). The attacks are tests that run on every change in GitHub (`tests/e2e/site/security.js`, `tests/e2e/site/security-production.js`, `SecurityTests.cs`). A live site refuses to start without its own `Seed:AdminPassword`; demo data is off by default outside development; uploads are checked by their real content; libraries are watched by Dependabot.
+
 ## Look and feel (DailyGo brand)
 The shop follows the DailyGo Cambodia brand sheet. **Only the look changed**: no feature, page flow, database or setting changed.
 * **Colours:** green `#237A55` (main), gold `#F4B942` (accent: "Add to cart" and highlights), dark green `#253D30` (top bar), light `#F2F6EF` (page). They are set once at the end of `wwwroot/css/site.css` (the *DailyGo brand look* block), as Bootstrap colour variables, so a different brand only needs those lines changed.
