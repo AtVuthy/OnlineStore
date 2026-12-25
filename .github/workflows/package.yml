@@ -34,7 +34,7 @@ jobs:
           cp -r deploy/backup "$d/backup"
           git rev-parse --short HEAD > "$d/VERSION.txt"
           date -u +"built %Y-%m-%d %H:%M UTC" >> "$d/VERSION.txt"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: OnlineStore-Windows-Server
           path: package/OnlineStore-Windows-Server
