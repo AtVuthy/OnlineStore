@@ -141,4 +141,5 @@ jobs:
         shell: pwsh
         run: |
           foreach ($f in "setup-inno-log.txt","setup-inno-log2.txt","$env:ProgramFiles\OnlineStore Setup\setup-log.txt") { if (Test-Path $f) { Write-Host "===== $f"; Get-Content $f | Select-Object -Last 80 } }
-          Get-WinEvent -FilterHashtable @{ LogName='Application'; ProviderName='IIS AspNetCore Module V2'} -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message
+          try { Get-WinEvent -FilterHashtable @{ LogName='Application'; ProviderName='IIS AspNetCore Module V2' } -MaxEvents 5 -ErrorAction Stop | Format-List TimeCreated, Message } catch { Write-Host 'No IIS module events.' }
+          exit 0

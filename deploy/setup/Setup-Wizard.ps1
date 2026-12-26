@@ -66,7 +66,7 @@ try {
     Write-Host "  Windows: $os"
     $settingsFile = Join-Path $installPath "appsettings.Production.json"
     $update = Test-Path $settingsFile
-    if ($update) { Ok "The site is already installed in $installPath: this is an UPDATE. Your settings, photos and data are kept." }
+    if ($update) { Ok "The site is already installed in ${installPath}: this is an UPDATE. Your settings, photos and data are kept." }
 
     # --- 1. IIS ---------------------------------------------------------------------
     Step "1/5  Turning on IIS (the web server of Windows)"
