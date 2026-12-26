@@ -71,8 +71,9 @@ In the `Store` section, set the **bank account buyers transfer to** (`BankName`,
 
 ### 3. Run
 ```bash
-dotnet run
+dotnet run --launch-profile OnlineStore
 ```
+(The profile in `Properties/launchSettings.json` starts it in **Development** mode on http://localhost:5080 with the demo accounts. In Visual Studio just press F5; step by step: `deploy/BUILD-IN-VISUAL-STUDIO.md`.)
 On startup the app **applies the EF Core migrations automatically** and seeds roles, demo accounts, 6 categories, 12 products from 2 sellers, 2 sample orders, one review and two coupons: `WELCOME10` (marketplace, 10% over $20) and `GREEN2` (Green Market, $2 off over $10). In Development, card and KHQR use the **payment simulator**, and e-mails are saved as `.eml` files in `App_Data/mail`.
 
 To manage the database by hand instead:
