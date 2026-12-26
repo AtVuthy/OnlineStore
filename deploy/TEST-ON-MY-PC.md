@@ -4,6 +4,8 @@ This puts OnlineStore on **your own Windows 10 or 11 PC** with IIS and SQL Serve
 
 > **This is for testing, not for real customers.** The address works only while your PC is on, awake, and the tunnel window is open. The address changes each time you start the tunnel (see "Later" at the end for a fixed one).
 
+> **Easier way:** download **OnlineStore-Setup** from GitHub (Actions > Build the Windows package > Artifacts) and double-click `OnlineStore-Setup.exe`. It does Parts 2a, 2b, 3 and 4 below for you. See `SETUP-EXE-GUIDE.md`. The steps below are the manual way and still work.
+
 **You need:** a Windows 10/11 PC where you are an administrator, about 5 GB of free disk space, and internet.
 
 ---

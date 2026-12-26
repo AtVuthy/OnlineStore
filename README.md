@@ -616,6 +616,12 @@ See `docs/HOW-TO-ADD-FEATURES.md` for how these three features were built, step 
 - **Typos**: when nothing is found, the shop looks for close words in the catalogue ("bakpack" → "backpack") and shows those results, with a link to search only for the exact words.
 - **Customers also bought** on product pages: products other buyers ordered together with this one (cancelled orders don't count). "More in this category" fills the rest.
 
+## Install on Windows with a double-click (OnlineStore-Setup.exe)
+
+GitHub builds **OnlineStore-Setup.exe** (Actions > Build the Windows package > Artifacts > OnlineStore-Setup). It turns on IIS, installs the .NET 10 Hosting Bundle,
+creates the database (the site logs in with its own Windows account, no database password) and installs the website. Running it again updates the site and keeps
+settings, photos and data. The same job tries it on a clean Windows machine in GitHub (install, update, uninstall). Guide: `deploy/SETUP-EXE-GUIDE.md`.
+
 ## Loyalty points and invite rewards
 
 Set under **Admin → Settings → Loyalty points and invite rewards** (defaults: 1 point per $1, 100 points = $1 off, points pay up to 50 % of the items, invite bonus 500 points each after a first order of at least $10).
