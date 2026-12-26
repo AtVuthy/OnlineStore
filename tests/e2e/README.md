@@ -6,7 +6,7 @@ Browser tests against a running development site with the sample data.
 2. Start the site on a **new, empty** database (the tests change data):
    ```
    ConnectionStrings__DefaultConnection="Server=localhost,1433;Database=OnlineStoreNew;User Id=sa;Password=Dev_Passw0rd!;TrustServerCertificate=True;MultipleActiveResultSets=true" \
-   ASPNETCORE_ENVIRONMENT=Development Account__RequireConfirmedEmail=false dotnet run --urls http://localhost:5090
+   ASPNETCORE_ENVIRONMENT=Development Account__RequireConfirmedEmail=false dotnet run --no-launch-profile --urls http://localhost:5090
    ```
 3. Install Playwright once (`npm i playwright && npx playwright install chromium`), then run one suite per fresh database:
    ```

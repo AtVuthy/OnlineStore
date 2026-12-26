@@ -59,7 +59,7 @@ jobs:
         run: dotnet build OnlineStore.csproj -c Release
       - name: Start the site (creates the database and the sample data)
         run: |
-          nohup dotnet run --no-build -c Release --urls http://localhost:5090 > site.log 2>&1 &
+          nohup dotnet run --no-launch-profile --no-build -c Release --urls http://localhost:5090 > site.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -s -o /dev/null -w "%{http_code}" http://localhost:5090/ | grep -q 200; then echo "site is up after $((i*2)) s"; exit 0; fi
             sleep 2
@@ -75,7 +75,7 @@ jobs:
         env:
           ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=OnlineStoreSecurity;User Id=sa;Password=Dev_Passw0rd!;TrustServerCertificate=True;MultipleActiveResultSets=true"
         run: |
-          nohup dotnet run --no-build -c Release --urls http://localhost:5092 > site-security.log 2>&1 &
+          nohup dotnet run --no-launch-profile --no-build -c Release --urls http://localhost:5092 > site-security.log 2>&1 &
           for i in $(seq 1 60); do curl -s -o /dev/null -w "%{http_code}" http://localhost:5092/ | grep -q 200 && break; sleep 2; done
           BASE=http://localhost:5092 node tests/e2e/site/security.js
       - name: A live site without an administrator password of its own must refuse to start
@@ -83,7 +83,7 @@ jobs:
           ASPNETCORE_ENVIRONMENT: Production
           ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=OnlineStoreNoSeed;User Id=sa;Password=Dev_Passw0rd!;TrustServerCertificate=True;MultipleActiveResultSets=true"
         run: |
-          if timeout 90 dotnet run --no-build -c Release --urls http://localhost:5093 > site-noseed.log 2>&1; then echo "The site started without a password of its own: it must not."; exit 1; fi
+          if timeout 90 dotnet run --no-launch-profile --no-build -c Release --urls http://localhost:5093 > site-noseed.log 2>&1; then echo "The site started without a password of its own: it must not."; exit 1; fi
           grep -q "Seed:AdminPassword" site-noseed.log
       - name: Attack tests on a live-mode copy (no developer features, limits, errors, cookies, HSTS)
         env:
@@ -93,7 +93,7 @@ jobs:
           Proxy__ForwardedForHeader: "CF-Connecting-IP"
           ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=OnlineStoreLive;User Id=sa;Password=Dev_Passw0rd!;TrustServerCertificate=True;MultipleActiveResultSets=true"
         run: |
-          nohup dotnet run --no-build -c Release --urls http://localhost:5091 > site-live.log 2>&1 &
+          nohup dotnet run --no-launch-profile --no-build -c Release --urls http://localhost:5091 > site-live.log 2>&1 &
           for i in $(seq 1 60); do curl -s -o /dev/null -w "%{http_code}" http://localhost:5091/ | grep -q 200 && break; sleep 2; done
           PROD_BASE=http://localhost:5091 node tests/e2e/site/security-production.js
       - name: Keep the site log when something failed
