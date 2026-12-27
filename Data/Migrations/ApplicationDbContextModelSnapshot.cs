@@ -463,6 +463,13 @@ namespace OnlineStore.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BannerId"));
 
+                    b.Property<string>("BackgroundImageUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("BackgroundLook")
+                        .HasColumnType("int");
+
                     b.Property<string>("ButtonText")
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
@@ -490,6 +497,9 @@ namespace OnlineStore.Data.Migrations
                     b.Property<DateTime?>("StartsAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("Style")
+                        .HasColumnType("int");
+
                     b.Property<string>("Subtitle")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -504,6 +514,49 @@ namespace OnlineStore.Data.Migrations
                     b.HasIndex("IsActive", "SortOrder");
 
                     b.ToTable("Banners");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.BannerImage", b =>
+                {
+                    b.Property<int>("BannerImageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BannerImageId"));
+
+                    b.Property<int>("BannerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("LinkUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int?>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Subtitle")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("BannerImageId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("BannerId", "SortOrder");
+
+                    b.ToTable("BannerImages");
                 });
 
             modelBuilder.Entity("OnlineStore.Models.Bundle", b =>
@@ -3080,6 +3133,24 @@ namespace OnlineStore.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.BannerImage", b =>
+                {
+                    b.HasOne("OnlineStore.Models.Banner", "Banner")
+                        .WithMany("Images")
+                        .HasForeignKey("BannerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OnlineStore.Models.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Banner");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.Bundle", b =>
                 {
                     b.HasOne("OnlineStore.Models.ApplicationUser", "Seller")
@@ -3837,6 +3908,11 @@ namespace OnlineStore.Data.Migrations
             modelBuilder.Entity("OnlineStore.Models.ApplicationUser", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.Banner", b =>
+                {
+                    b.Navigation("Images");
                 });
 
             modelBuilder.Entity("OnlineStore.Models.Bundle", b =>

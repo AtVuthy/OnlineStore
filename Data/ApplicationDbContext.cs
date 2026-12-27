@@ -40,6 +40,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<ProductReport> ProductReports => Set<ProductReport>();
     public DbSet<AdminAction> AdminActions => Set<AdminAction>();
     public DbSet<Banner> Banners => Set<Banner>();
+    public DbSet<BannerImage> BannerImages => Set<BannerImage>();
     public DbSet<FlashSale> FlashSales => Set<FlashSale>();
     public DbSet<CharityCampaign> CharityCampaigns => Set<CharityCampaign>();
     public DbSet<CharityUpdate> CharityUpdates => Set<CharityUpdate>();
@@ -79,6 +80,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         });
 
         builder.Entity<Banner>().HasIndex(b => new { b.IsActive, b.SortOrder });
+        builder.Entity<BannerImage>().HasIndex(i => new { i.BannerId, i.SortOrder });
+        builder.Entity<BannerImage>().HasOne(i => i.Banner).WithMany(b => b.Images).HasForeignKey(i => i.BannerId).OnDelete(DeleteBehavior.Cascade);
+        // A removed product must not remove the picture: the picture then just has no product link.
+        builder.Entity<BannerImage>().HasOne(i => i.Product).WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.SetNull);
 
         builder.Entity<CharityCampaign>(e =>
         {

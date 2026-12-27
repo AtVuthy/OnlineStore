@@ -1,0 +1,110 @@
+@model Banner
+@{
+    // Picture-style banners (A to E). Each picture opens a seller's product or any shop page; the admin picks the style in Admin -> Banners.
+    var pics = Model.Images;
+    string? Href(BannerImage i) => i.ProductId is { } id && i.Product is not null ? Url.Action("Details", "Products", new { area = "", id }) : i.LinkUrl;
+    string Name(BannerImage i) => i.Title ?? i.Product?.ProductName ?? Model.Title;
+    string? Sub(BannerImage i) => i.Subtitle ?? (i.Product is { } p ? $"{p.Seller?.StoreName ?? p.Seller?.UserName} · {p.CurrentPrice.Money()}" : null);
+    var look = Math.Clamp(Model.BackgroundLook, 0, 2);
+    var blur = new[] { 0, 6, 14 }[look];
+    string Bg(string rgb, double[] alphas) => Model.BackgroundImageUrl is null ? "" :
+        $"<img class=\"bn-bgimg\" src=\"{System.Net.WebUtility.HtmlEncode(Model.BackgroundImageUrl)}\" alt=\"\" style=\"filter:blur({blur}px)\"><div class=\"bn-tint\" style=\"background:rgba({rgb},{alphas[look].ToString(System.Globalization.CultureInfo.InvariantCulture)})\"></div>";
+    var button = Model.LinkUrl is null ? null : (Model.ButtonText ?? L["Shop now"].Value);
+}
+@switch (Model.Style)
+{
+    case BannerStyle.BigPlate:
+    {
+        var hero = pics[0]; var small = pics.Skip(1).Take(3).ToList();
+        <div class="bn bn-a js-banner-styled" data-style="A">
+            @Html.Raw(Bg("255,196,107", [.72, .8, .9]))
+            <div class="bn-in d-flex flex-wrap align-items-center gap-4">
+                <div class="bn-text col-12 col-md">
+                    <h2 class="display-6 fw-bold js-banner-title">@Model.Title</h2>
+                    @if (Model.Subtitle is not null) { <p class="lead">@Model.Subtitle</p> }
+                    @if (button is not null) { <a class="btn bn-btn btn-lg js-banner-button" href="@Model.LinkUrl">@button</a> }
+                </div>
+                <div class="bn-a-art">
+                    <a class="bn-a-hero" href="@Href(hero)" title="@Name(hero)"><img src="@hero.ImageUrl" alt="@Name(hero)"></a>
+                    @for (var n = 0; n < small.Count; n++)
+                    {
+                        <a class="bn-a-dot bn-a-dot@(n + 1)" href="@Href(small[n])" title="@Name(small[n])"><img src="@small[n].ImageUrl" alt="@Name(small[n])"></a>
+                    }
+                </div>
+            </div>
+        </div>
+        break;
+    }
+    case BannerStyle.PhotoStrip:
+    {
+        <div class="bn bn-b js-banner-styled" data-style="B">
+            <div class="bn-b-row" style="--n:@pics.Count">
+                @foreach (var i in pics) { <a href="@Href(i)" title="@Name(i)"><img src="@i.ImageUrl" alt="@Name(i)"></a> }
+            </div>
+            <div class="bn-b-card">
+                <h2 class="fw-bold mb-1 js-banner-title">@Model.Title</h2>
+                @if (Model.Subtitle is not null) { <p class="mb-2 text-muted">@Model.Subtitle</p> }
+                @if (button is not null) { <a class="btn bn-btn js-banner-button" href="@Model.LinkUrl">@button</a> }
+            </div>
+        </div>
+        break;
+    }
+    case BannerStyle.Panels:
+    {
+        <div class="bn bn-c js-banner-styled" data-style="C">
+            <div class="bn-c-head d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div><h2 class="h3 fw-bold mb-0 js-banner-title">@Model.Title</h2>@if (Model.Subtitle is not null) { <div class="opacity-75">@Model.Subtitle</div> }</div>
+                @if (button is not null) { <a class="btn bn-btn js-banner-button" href="@Model.LinkUrl">@button</a> }
+            </div>
+            <div class="bn-c-row">
+                @foreach (var i in pics)
+                {
+                    <a class="bn-c-panel" href="@Href(i)">
+                        <img src="@i.ImageUrl" alt="">
+                        <span class="bn-c-cap"><span class="fw-semibold d-block">@Name(i)</span>@if (Sub(i) is { } s) { <span class="bn-c-more small">@s</span> }</span>
+                    </a>
+                }
+            </div>
+        </div>
+        break;
+    }
+    case BannerStyle.Scrapbook:
+    {
+        <div class="bn bn-d js-banner-styled" data-style="D">
+            @Html.Raw(Bg("255,217,94", [.72, .8, .9]))
+            <div class="bn-in d-flex flex-wrap align-items-center justify-content-center gap-4">
+                <div class="bn-text col-12 col-md-4">
+                    <h2 class="display-6 fw-bold js-banner-title">@Model.Title</h2>
+                    @if (Model.Subtitle is not null) { <p class="lead">@Model.Subtitle</p> }
+                    @if (button is not null) { <a class="btn bn-btn btn-lg js-banner-button" href="@Model.LinkUrl">@button</a> }
+                </div>
+                <div class="bn-d-row col-12 col-md">
+                    @for (var n = 0; n < pics.Count; n++)
+                    {
+                        var i = pics[n];
+                        <a class="bn-pol bn-pol@(n % 4)" href="@Href(i)"><img src="@i.ImageUrl" alt="@Name(i)"><span class="bn-pol-name">@Name(i)</span></a>
+                    }
+                </div>
+            </div>
+        </div>
+        break;
+    }
+    case BannerStyle.RoundRow:
+    {
+        <div class="bn bn-e js-banner-styled text-center" data-style="E">
+            @Html.Raw(Bg("22,70,46", [.78, .84, .92]))
+            <div class="bn-in">
+                <h2 class="display-6 fw-bold mb-1 js-banner-title">@Model.Title</h2>
+                @if (Model.Subtitle is not null) { <p class="mb-3">@Model.Subtitle</p> }
+                <div class="bn-e-row">
+                    @foreach (var i in pics)
+                    {
+                        <a class="bn-e-item" href="@Href(i)"><img src="@i.ImageUrl" alt="@Name(i)"><span class="fw-semibold d-block mt-2">@Name(i)</span>@if (Sub(i) is { } s) { <span class="small d-block">@s</span> }</a>
+                    }
+                </div>
+                @if (button is not null) { <a class="btn bn-btn btn-lg mt-3 js-banner-button" href="@Model.LinkUrl">@button</a> }
+            </div>
+        </div>
+        break;
+    }
+}

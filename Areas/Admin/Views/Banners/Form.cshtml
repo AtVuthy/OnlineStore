@@ -17,7 +17,43 @@
                 <div class="col-md-4"><label class="form-label" for="ButtonText">@L["Button text"]</label><input asp-for="ButtonText" class="form-control" maxlength="40" placeholder="@L["Shop now"]" /></div>
             </div>
             <div class="mb-3">
-                <label class="form-label" for="Image">@L["Picture (wide, e.g. 1600 × 500)"]</label>
+                <div class="form-label">@L["Style"]</div>
+                <div class="row g-2 js-banner-styles">
+                @foreach (var (style, name, text) in new (BannerStyle, string, string)[] {
+                    (BannerStyle.Classic, L["Classic"].Value, L["One wide picture with a heading and a button."].Value),
+                    (BannerStyle.BigPlate, L["A. Big plate"].Value, L["One big picture with small round ones around it."].Value),
+                    (BannerStyle.PhotoStrip, L["B. Photo strip"].Value, L["Pictures side by side across the banner, with a card in the middle."].Value),
+                    (BannerStyle.Panels, L["C. Sliding panels"].Value, L["Tall pictures; the one under the mouse opens wide."].Value),
+                    (BannerStyle.Scrapbook, L["D. Scrapbook"].Value, L["Tilted pictures like photos on a table."].Value),
+                    (BannerStyle.RoundRow, L["E. Round row"].Value, L["Round pictures in a row with their names."].Value) })
+                {
+                    <div class="col-sm-6">
+                        <label class="border rounded-3 p-2 d-block h-100 banner-style-choice">
+                            <input type="radio" name="Style" value="@((int)style)" class="form-check-input me-1" checked="@(Model.Style == style)" />
+                            <span class="fw-semibold">@name</span>
+                            <span class="d-block small text-muted">@text</span>
+                        </label>
+                    </div>
+                }
+                </div>
+                <div class="form-text">@L["Pictures for the styles A to E are added after you save (2 to {0} pictures).", Banner.MaxImages]</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="BackgroundImage">@L["Background picture (styles A, D and E, optional)"]</label>
+                @if (Model.BackgroundImageUrl is not null)
+                {
+                    <div class="mb-2"><img src="@Model.BackgroundImageUrl" class="img-fluid rounded" style="max-height:100px" alt="" /></div>
+                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" asp-for="RemoveBackground" /><label class="form-check-label" asp-for="RemoveBackground">@L["Remove the background picture"]</label></div>
+                }
+                <input type="file" asp-for="BackgroundImage" class="form-control" accept="image/jpeg,image/png,image/webp" />
+                <select asp-for="BackgroundLook" class="form-select mt-2">
+                    <option value="0">@L["Sharp, light tint"]</option>
+                    <option value="1">@L["Soft blur"]</option>
+                    <option value="2">@L["Very blurred, strong tint"]</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="Image">@L["Picture (wide, e.g. 1600 × 500)"] <span class="text-muted small">(@L["Classic style"])</span></label>
                 @if (Model.ImageUrl is not null)
                 {
                     <div class="mb-2"><img src="@Model.ImageUrl" class="img-fluid rounded" style="max-height:140px" alt="" /></div>
@@ -40,3 +76,50 @@
         </form>
     </div>
 </div>
+
+@if (isEdit && Model.Style != BannerStyle.Classic)
+{
+    var pictures = ViewData["Pictures"] as List<BannerImage> ?? [];
+    <div class="row justify-content-center mt-4">
+        <div class="col-lg-7">
+            <h2 class="h5">@L["Pictures in this banner"] (@pictures.Count/@Banner.MaxImages)</h2>
+            @if (pictures.Count < Banner.MinImages) { <div class="alert alert-warning js-banner-need-pictures">@L["Add at least {0} pictures, or this banner will not be shown.", Banner.MinImages]</div> }
+            @for (var n = 0; n < pictures.Count; n++)
+            {
+                var pic = pictures[n];
+                <div class="card card-body shadow-sm mb-2 js-banner-picture">
+                    <form asp-action="UpdateImage" asp-route-imageId="@pic.BannerImageId" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+                        <div class="col-auto"><img src="@pic.ImageUrl" alt="" class="rounded" style="width:96px;height:72px;object-fit:cover" /></div>
+                        <div class="col-md"><label class="form-label small mb-0">@L["Title"]</label><input name="Title" value="@pic.Title" maxlength="80" class="form-control form-control-sm" placeholder="@(pic.Product?.ProductName)" /></div>
+                        <div class="col-md"><label class="form-label small mb-0">@L["Text under the title"]</label><input name="Subtitle" value="@pic.Subtitle" maxlength="80" class="form-control form-control-sm" placeholder="@L["e.g. store and price"]" /></div>
+                        <div class="col-6 col-md-3"><label class="form-label small mb-0">@L["Product number"]</label><input name="ProductId" type="number" min="1" value="@pic.ProductId" class="form-control form-control-sm" /></div>
+                        <div class="col-6 col-md-4"><label class="form-label small mb-0">@L["or link"]</label><input name="LinkUrl" value="@pic.LinkUrl" maxlength="300" class="form-control form-control-sm" placeholder="/Products?sellerId=..." /></div>
+                        <div class="col-md-5"><label class="form-label small mb-0">@L["New picture (optional)"]</label><input type="file" name="Image" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp" /></div>
+                        <div class="col-12 d-flex flex-wrap gap-2 align-items-center">
+                            <button class="btn btn-sm btn-primary js-picture-save"><i class="bi bi-save"></i> @L["Save"]</button>
+                            @if (pic.Product is not null) { <span class="small text-muted">@L["Opens product"] #@pic.ProductId: @pic.Product.ProductName</span> }
+                        </div>
+                    </form>
+                    <div class="d-flex gap-2 mt-2">
+                        <form asp-action="MoveImage" asp-route-imageId="@pic.BannerImageId" asp-route-direction="-1" method="post"><button class="btn btn-sm btn-outline-secondary" disabled="@(n == 0)" aria-label="@L["Move earlier"]"><i class="bi bi-arrow-up"></i></button></form>
+                        <form asp-action="MoveImage" asp-route-imageId="@pic.BannerImageId" asp-route-direction="1" method="post"><button class="btn btn-sm btn-outline-secondary" disabled="@(n == pictures.Count - 1)" aria-label="@L["Move later"]"><i class="bi bi-arrow-down"></i></button></form>
+                        <form asp-action="DeleteImage" asp-route-imageId="@pic.BannerImageId" method="post" class="js-confirm" data-confirm="@L["Remove this picture?"]"><button class="btn btn-sm btn-outline-danger js-picture-delete"><i class="bi bi-trash"></i> @L["Remove"]</button></form>
+                    </div>
+                </div>
+            }
+            @if (pictures.Count < Banner.MaxImages)
+            {
+                <form asp-action="AddImage" asp-route-id="@Model.BannerId" method="post" enctype="multipart/form-data" class="card card-body border-primary-subtle row g-2 mx-0 js-banner-add-picture">
+                    <div class="fw-semibold">@L["Add a picture"]</div>
+                    <div class="col-12"><input type="file" name="Image" class="form-control" accept="image/jpeg,image/png,image/webp" required /></div>
+                    <div class="col-md-6"><input name="Title" maxlength="80" class="form-control" placeholder="@L["Title (optional)"]" /></div>
+                    <div class="col-md-6"><input name="Subtitle" maxlength="80" class="form-control" placeholder="@L["Text under the title (optional)"]" /></div>
+                    <div class="col-md-4"><input name="ProductId" type="number" min="1" class="form-control" placeholder="@L["Product number"]" /></div>
+                    <div class="col-md-8"><input name="LinkUrl" maxlength="300" class="form-control" placeholder="@L["or a link: /Products?sellerId=... or https://..."]" /></div>
+                    <div class="col-12"><div class="form-text mb-1">@L["The product number is shown on the seller's product page address. A picture with a product number opens that product."]</div>
+                        <button class="btn btn-outline-primary js-picture-add"><i class="bi bi-plus-lg"></i> @L["Add picture"]</button></div>
+                </form>
+            }
+        </div>
+    </div>
+}

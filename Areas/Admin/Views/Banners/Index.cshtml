@@ -18,9 +18,15 @@
             else { <div class="hero card-img-top" style="height:140px"></div> }
             <div class="card-body">
                 <div class="fw-semibold">@b.Title</div>
+                @if (b.Style != BannerStyle.Classic)
+                {
+                    <div class="small"><span class="badge text-bg-light border js-banner-style">@b.Style</span> <span class="text-muted">@L["{0} pictures", b.Images.Count]</span>
+                    @if (b.Images.Count < Banner.MinImages) { <span class="badge text-bg-warning">@L["Add pictures"]</span> }</div>
+                }
                 @if (b.Subtitle is not null) { <div class="small text-muted">@b.Subtitle</div> }
                 <div class="small mt-2">
-                    @if (b.IsLive) { <span class="badge text-bg-success js-banner-live">@L["Showing now"]</span> }
+                    @if (b.IsLive && b.Style != BannerStyle.Classic && b.Images.Count < Banner.MinImages) { <span class="badge text-bg-warning">@L["Not shown: needs pictures"]</span> }
+                    else if (b.IsLive) { <span class="badge text-bg-success js-banner-live">@L["Showing now"]</span> }
                     else if (!b.IsActive) { <span class="badge text-bg-secondary">@L["Switched off"]</span> }
                     else if (b.StartsAtUtc > DateTime.UtcNow) { <span class="badge text-bg-info">@L["Starts {0}", b.StartsAtUtc.Value.ToLocalTime().ToDate()]</span> }
                     else { <span class="badge text-bg-secondary">@L["Ended"]</span> }
