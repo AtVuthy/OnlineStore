@@ -647,6 +647,45 @@ namespace OnlineStore.Data.Migrations
                     b.ToTable("BannerRequestItems");
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.BannerStat", b =>
+                {
+                    b.Property<int>("BannerStatId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BannerStatId"));
+
+                    b.Property<int>("BannerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BannerImageId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Clicks")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Day")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SellerId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Views")
+                        .HasColumnType("int");
+
+                    b.HasKey("BannerStatId");
+
+                    b.HasIndex("SellerId", "Day");
+
+                    b.HasIndex("BannerId", "BannerImageId", "Day")
+                        .IsUnique();
+
+                    b.ToTable("BannerStats");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.Bundle", b =>
                 {
                     b.Property<int>("BundleId")
@@ -3284,6 +3323,17 @@ namespace OnlineStore.Data.Migrations
                     b.Navigation("Product");
 
                     b.Navigation("Request");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.BannerStat", b =>
+                {
+                    b.HasOne("OnlineStore.Models.Banner", "Banner")
+                        .WithMany()
+                        .HasForeignKey("BannerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Banner");
                 });
 
             modelBuilder.Entity("OnlineStore.Models.Bundle", b =>

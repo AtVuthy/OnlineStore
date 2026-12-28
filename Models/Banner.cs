@@ -97,6 +97,27 @@ public class BannerImage
     public int SortOrder { get; set; }
 }
 
+/// <summary>
+/// How often a banner (or one of its pictures) was seen and clicked on one day (UTC).
+/// <see cref="BannerImageId"/> 0 is the banner as a whole: seen once per visit, and every click on it (a picture or its button).
+/// The picture, product and store are copied here so the numbers stay when a picture or product is removed later.
+/// </summary>
+public class BannerStat
+{
+    public int BannerStatId { get; set; }
+    public int BannerId { get; set; }
+    public Banner? Banner { get; set; }
+
+    /// <summary>0 = the banner as a whole. Otherwise a picture of it (no foreign key: the numbers outlive the picture).</summary>
+    public int BannerImageId { get; set; }
+    public int? ProductId { get; set; }
+    public string? SellerId { get; set; }
+
+    public DateTime Day { get; set; }
+    public int Views { get; set; }
+    public int Clicks { get; set; }
+}
+
 public enum BannerRequestStatus { Pending, Approved, Rejected, Cancelled }
 
 /// <summary>A seller asks the marketplace to put one or more of their products in a home page banner (Seller Center → Promote my products).</summary>

@@ -20,6 +20,7 @@ public class PromotionsController(ApplicationDbContext db, IBannerRequestService
     {
         ViewData["Products"] = await db.Products.AsNoTracking().Where(p => p.SellerId == SellerId && p.IsActive && p.Approval == ProductApproval.Approved)
             .OrderBy(p => p.ProductName).Select(p => new { p.ProductId, p.ProductName, HasPhoto = p.ImageUrl != null }).ToListAsync();
+        ViewData["Results"] = await BannerReports.PicturesAsync(db, 30, SellerId);
         ViewData["Fee"] = Math.Round((await marketplace.GetAsync()).BannerFeePerProduct, 2);
         var list = await db.BannerRequests.AsNoTracking().Include(r => r.Items).ThenInclude(i => i.Product).Include(r => r.Banner)
             .Where(r => r.SellerId == SellerId).OrderByDescending(r => r.BannerRequestId).Take(100).ToListAsync();

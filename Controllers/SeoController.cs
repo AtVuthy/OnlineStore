@@ -28,6 +28,7 @@ public class SeoController(ApplicationDbContext db, IOptions<StoreSettings> stor
         sb.AppendLine("User-agent: *");
         foreach (var path in StructuredData.PrivatePaths) sb.AppendLine($"Disallow: {path}");
         sb.AppendLine("Disallow: /Products/Suggest");     // search-box suggestions (JSON)
+        sb.AppendLine("Disallow: /b/");                   // banner click counters redirect to pages that are listed elsewhere
         sb.AppendLine("Disallow: /*?*sort=");              // the same list in another order is a duplicate page
         sb.AppendLine();
         sb.AppendLine($"Sitemap: {BaseUrl}/sitemap.xml");

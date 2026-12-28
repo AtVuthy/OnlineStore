@@ -313,8 +313,10 @@ const day = n => { const d = new Date(Date.now() + n * 864e5); return d.toISOStr
     await go(anon, '/');
     check(await anon.locator('.js-banner-styled[data-style="D"]').count() === 1 && await anon.locator('.bn-pol').count() === 2, 'style D shows its 2 pictures on the home page');
     check(await anon.locator('.bn-bgimg').count() === 1, 'the background picture is used');
-    const hrefs = async () => anon.locator('.bn-pol').evaluateAll(a => a.map(x => x.getAttribute('href')));
-    check(JSON.stringify(await hrefs()) === JSON.stringify(['/Products/Details/1', '/Products?onSale=true']), 'a picture opens its product, another opens its link');
+    // Pictures open through the click counter (/b/go/<banner>/<picture>), which then sends the visitor on.
+    const hrefs = async () => { const raw = await anon.locator('.bn-pol').evaluateAll(a => a.map(x => x.getAttribute('href'))); const out = [];
+      for (const h of raw) { const r = await anon.context().request.get(BASE + h, { maxRedirects: 0 }); out.push(r.headers()['location']); } return out; };
+    check(JSON.stringify(await hrefs()) === JSON.stringify(['/Products/Details/1', '/Products?onSale=true']), 'a picture opens its product, another opens its link (through the click counter)');
     await click(A, '.js-banner-picture >> nth=1 >> form[action*="MoveImage"] >> nth=0 >> button');
     await go(anon, '/');
     check(JSON.stringify(await hrefs()) === JSON.stringify(['/Products?onSale=true', '/Products/Details/1']), 'moving a picture up changes the order');
@@ -384,7 +386,8 @@ const day = n => { const d = new Date(Date.now() + n * 864e5); return d.toISOStr
     check(/Approved/i.test(await flash(A)), 'admin approved it into the banner');
     await go(anon, '/');
     check(await anon.locator('.js-banner-styled[data-style="E"]').count() === 1 && await anon.locator('.bn-e-item').count() === 3, 'the banner now shows with both seller products added (3 pictures)');
-    check((await anon.locator('.bn-e-item >> nth=2').getAttribute('href')).startsWith('/Products/Details/'), 'the new pictures open the seller products');
+    { const r = await anon.context().request.get(BASE + await anon.locator('.bn-e-item >> nth=2').getAttribute('href'), { maxRedirects: 0 });
+      check((r.headers()['location'] || '').startsWith('/Products/Details/'), 'the new pictures open the seller products'); }
     await go(S, '/Seller/Promotions');
     const row = await S.locator('.js-promo-row').first().innerText();
     check(/showing in a banner now/i.test(row) && /taken off your next payout/i.test(row), 'seller sees it is showing and the fee is waiting to be taken off a payout');
@@ -412,6 +415,49 @@ const day = n => { const d = new Date(Date.now() + n * 864e5); return d.toISOStr
     await click(A, '.js-banner-delete >> nth=0');
     await go(S, '/Seller/Promotions');
     check(await S.locator('.js-promo-row[data-status="Approved"]').count() === 1 && !/showing in a banner now/i.test(await S.locator('.js-promo-row[data-status="Approved"]').innerText()), 'after the banner is removed the request shows as finished');
+  });
+
+  console.log('\n== Banner views and clicks are counted and reported ==');
+  await step('banner stats', async () => {
+    const path = require('path');
+    const img = f => path.join(__dirname, '..', 'files', f);
+    const click = (p, sel) => Promise.all([p.waitForLoadState('load'), p.click(sel)]);
+    await go(S, '/Seller/Promotions');
+    const myProduct = await S.locator('.js-promo-product input[name=productIds]').first().getAttribute('value');
+    await go(A, '/Admin/Banners/Create');
+    await A.fill('#Title', 'Counted banner'); await A.check('input[name=Style][value="5"]');
+    await click(A, '.js-banner-save');
+    for (const [file, title, product, link] of [['p1.png', 'Mine', myProduct, ''], ['p2.png', 'Sale', '', '/Products?onSale=true']]) {
+      await A.setInputFiles('.js-banner-add-picture input[name=Image]', img(file));
+      await A.fill('.js-banner-add-picture input[name=Title]', title);
+      if (product) await A.fill('.js-banner-add-picture input[name=ProductId]', String(product));
+      if (link) await A.fill('.js-banner-add-picture input[name=LinkUrl]', link);
+      await click(A, '.js-picture-add');
+    }
+    await go(A, '/Admin/BannerResults');
+    check(await A.locator('.js-result-banner[data-title="Counted banner"]').getAttribute('data-views') === '0', 'a new banner starts with 0 views');
+    await go(anon, '/');
+    await anon.waitForTimeout(1500);                       // the page reports the view in the background
+    await go(A, '/Admin/BannerResults');
+    const row = A.locator('.js-result-banner[data-title="Counted banner"]');
+    check(await row.getAttribute('data-views') === '1' && await row.getAttribute('data-clicks') === '0', 'one visit counts one view and no click');
+    check(await A.locator('.js-result-picture[data-product="Sale"], .js-result-picture').count() >= 1, 'the pictures are listed under the banner');
+    await go(anon, '/');
+    await anon.waitForTimeout(1500);
+    await Promise.all([anon.waitForURL(/\/Products\/Details\//), anon.locator('.js-banner-styled[data-style="E"] .bn-e-item >> nth=0').click()]);
+    check(/\/Products\/Details\/\d+/.test(anon.url()), 'clicking a picture opens the product page');
+    await go(A, '/Admin/BannerResults');
+    check(await row.getAttribute('data-views') === '2' && await row.getAttribute('data-clicks') === '1', 'two visits and one click are counted');
+    check(await A.locator('.js-result-store').count() >= 1, 'the report lists the store whose product was clicked');
+    await A.click('.js-results-days >> nth=0');
+    check(A.url().includes('days=7') && await A.locator('.js-result-banner[data-title="Counted banner"]').count() === 1, 'the 7-day view works');
+    await go(S, '/Seller/Promotions');
+    check(await S.locator('.js-my-result').count() >= 1 && /Mine|./.test(await S.locator('.js-my-results').innerText()), 'the seller sees how their product did');
+    await go(B, '/Seller/Promotions');
+    await go(anon, '/b/go/999999');
+    check(new URL(anon.url()).pathname === '/', 'a banner link that does not exist goes to the home page');
+    await go(A, '/Admin/Banners');
+    await click(A, '.js-banner-delete >> nth=0');
   });
 
   console.log('\n== Every page of every role loads without errors ==');

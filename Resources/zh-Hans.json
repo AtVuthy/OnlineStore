@@ -2749,5 +2749,15 @@
   "\"{0}\" has no photo. Please upload a picture for it.": "“{0}”没有照片，请为它上传一张图片。",
   "That banner has room for {0} more pictures, but this request has {1} products. Choose another banner.": "该横幅还能再放 {0} 张图片，但此申请有 {1} 件商品。请选择其他横幅。",
   "The fee must be 0 or more.": "费用必须大于或等于 0。",
-  "A product of this request is no longer shown to buyers.": "此申请中的某件商品已不再向买家展示。"
+  "A product of this request is no longer shown to buyers.": "此申请中的某件商品已不再向买家展示。",
+  "Banner results": "横幅效果",
+  "How my products did in banners (last 30 days)": "我的商品在横幅中的表现（最近 30 天）",
+  "No views yet. Numbers appear once a banner with your products is shown on the home page.": "暂无浏览。含有您商品的横幅在首页展示后，这里会出现数据。",
+  "Banner": "横幅",
+  "Views": "浏览",
+  "Clicks": "点击",
+  "Click rate": "点击率",
+  "{0} days": "{0} 天",
+  "How often each home page banner was seen and clicked in the last {0} days (days are counted in UTC). A view is counted once per visit, when the banner is on screen. Clicks are counted when someone opens a picture or the button.": "最近 {0} 天每个首页横幅被浏览和点击的次数（按 UTC 计天）。每次访问在横幅显示于屏幕时计一次浏览；有人打开图片或按钮时计一次点击。",
+  "By store": "按店铺"
 }
