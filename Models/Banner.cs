@@ -97,6 +97,46 @@ public class BannerImage
     public int SortOrder { get; set; }
 }
 
+public enum BannerRequestStatus { Pending, Approved, Rejected, Cancelled }
+
+/// <summary>A seller asks the marketplace to put one of their products in a home page banner (Seller Center → Promote my products).</summary>
+public class BannerRequest
+{
+    public const int MaxPendingPerSeller = 3;
+
+    public int BannerRequestId { get; set; }
+
+    [Required]
+    public string SellerId { get; set; } = "";
+    public ApplicationUser? Seller { get; set; }
+
+    public int ProductId { get; set; }
+    public Product? Product { get; set; }
+
+    /// <summary>A picture the seller uploaded for the banner. Empty = the product's own photo is copied when approved.</summary>
+    [StringLength(300)]
+    public string? ImageUrl { get; set; }
+
+    [StringLength(300)]
+    public string? Note { get; set; }
+
+    public BannerRequestStatus Status { get; set; } = BannerRequestStatus.Pending;
+
+    /// <summary>The admin's reason (shown to the seller), needed when rejecting.</summary>
+    [StringLength(500)]
+    public string? AdminNote { get; set; }
+
+    /// <summary>Where it was placed when approved. Empty again if the banner or the picture is removed later.</summary>
+    public int? BannerId { get; set; }
+    public Banner? Banner { get; set; }
+    public int? BannerImageId { get; set; }
+
+    [StringLength(100)]
+    public string? ReviewedBy { get; set; }
+    public DateTime? ReviewedAtUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 /// <summary>
 /// A marketplace-wide sale with a countdown, e.g. "Khmer New Year sale – 3 days only" (Admin → Flash sales).
 /// Sellers add their products; each joined product gets the campaign's discount as its sale price for the campaign's time.

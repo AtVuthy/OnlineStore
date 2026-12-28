@@ -6,6 +6,8 @@ public interface IImageStorage
 {
     Task<(string? Url, string? Error)> SaveProductImageAsync(IFormFile file);
     void Delete(string? url);
+    /// <summary>Makes a separate copy of an uploaded picture (so removing one use never deletes the other). Null when there is nothing to copy.</summary>
+    string? Copy(string? url);
 }
 
 /// <summary>Stores uploaded product photos under wwwroot/uploads/products.</summary>
@@ -40,5 +42,15 @@ public class LocalImageStorage(IWebHostEnvironment env, IStringLocalizer<SharedR
         if (string.IsNullOrEmpty(url) || !url.StartsWith($"/{Folder}/")) return;
         var path = Path.Combine(env.WebRootPath, url.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
         if (File.Exists(path)) File.Delete(path);
+    }
+
+    public string? Copy(string? url)
+    {
+        if (string.IsNullOrEmpty(url) || !url.StartsWith($"/{Folder}/") || url.Contains("..")) return null;
+        var from = Path.Combine(env.WebRootPath, url.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+        if (!File.Exists(from)) return null;
+        var name = $"{Guid.NewGuid():N}{Path.GetExtension(from)}";
+        File.Copy(from, Path.Combine(env.WebRootPath, Folder, name));
+        return $"/{Folder}/{name}";
     }
 }

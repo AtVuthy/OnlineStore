@@ -340,13 +340,70 @@ const day = n => { const d = new Date(Date.now() + n * 864e5); return d.toISOStr
     check(await A.locator('.js-banner').count() === 0, 'the banner and its pictures are removed');
   });
 
+  console.log('\n== Sellers ask for a banner place, the admin answers ==');
+  await step('banner requests', async () => {
+    const path = require('path');
+    const img = f => path.join(__dirname, '..', 'files', f);
+    const click = (p, sel) => Promise.all([p.waitForLoadState('load'), p.click(sel)]);
+    await go(A, '/Admin/Banners/Create');
+    await A.fill('#Title', 'Seller picks'); await A.check('input[name=Style][value="5"]');
+    await click(A, '.js-banner-save');
+    await A.setInputFiles('.js-banner-add-picture input[name=Image]', img('p1.png'));
+    await click(A, '.js-picture-add');
+    await go(anon, '/');
+    check(await anon.locator('.js-banner-styled').count() === 0, 'a banner with 1 picture is not shown yet');
+
+    await go(S, '/Seller/Promotions');
+    check(await S.locator('.js-promo-form').count() === 1 && await S.locator('.js-no-promos').count() === 1, 'seller sees the request form and no requests yet');
+    const names = await S.locator('#productId option').allInnerTexts();
+    check(names.length >= 2, 'seller can choose among their products');
+    await S.selectOption('#productId', { index: 0 }); await S.fill('#note', 'Fresh stock this week'); await S.setInputFiles('#picture', img('p3.png'));
+    await click(S, '.js-promo-send');
+    check(/request was sent/i.test(await flash(S)) && await S.locator('.js-promo-row[data-status="Pending"]').count() === 1, 'request sent and waiting');
+    await S.selectOption('#productId', { index: 0 });
+    await click(S, '.js-promo-send');
+    check(/already asked/i.test(await flash(S)) && await S.locator('.js-promo-row').count() === 1, 'the same product cannot be asked twice');
+    { const s = await go(B, '/Seller/Promotions'); check(s !== 200 || !B.url().includes('/Seller/Promotions'), 'a buyer cannot open the seller promotion page'); }
+
+    await go(A, '/Admin/BannerRequests');
+    check(await A.locator('.js-request[data-status="Pending"]').count() === 1, 'admin sees the waiting request');
+    await click(A, '.js-request-approve');
+    check(/Approved/i.test(await flash(A)), 'admin approved it into the banner');
+    await go(anon, '/');
+    check(await anon.locator('.js-banner-styled[data-style="E"]').count() === 1 && await anon.locator('.bn-e-item').count() === 2, 'the banner now shows with the seller product as its 2nd picture');
+    check((await anon.locator('.bn-e-item >> nth=1').getAttribute('href')).startsWith('/Products/Details/'), 'the new picture opens the seller product');
+    await go(S, '/Seller/Promotions');
+    check(/showing in a banner now/i.test(await S.locator('.js-promo-row').first().innerText()), 'seller sees it is showing in a banner');
+
+    await S.selectOption('#productId', { index: 1 }); await S.setInputFiles('#picture', img('p2.png'));
+    await click(S, '.js-promo-send');
+    await go(A, '/Admin/BannerRequests');
+    await click(A, '.js-request-reject');
+    check(/write why/i.test(await flash(A)), 'rejecting without a reason is refused');
+    await A.fill('.js-request form[action*="Reject"] input[name=note]', 'Please use a clearer picture');
+    await click(A, '.js-request-reject');
+    check(/rejected/i.test(await flash(A)), 'rejected with a reason');
+    await go(S, '/Seller/Promotions');
+    check((await S.locator('.js-promo-row[data-status="Rejected"]').first().innerText()).includes('Please use a clearer picture'), 'seller sees the reason');
+
+    await S.selectOption('#productId', { index: 1 }); await S.setInputFiles('#picture', img('p2.png'));
+    await click(S, '.js-promo-send');
+    await click(S, '.js-promo-cancel');
+    check(await S.locator('.js-promo-row[data-status="Cancelled"]').count() === 1 && await S.locator('.js-promo-row[data-status="Pending"]').count() === 0, 'seller can cancel a waiting request');
+
+    await go(A, '/Admin/Banners');
+    await click(A, '.js-banner-delete >> nth=0');
+    await go(S, '/Seller/Promotions');
+    check(await S.locator('.js-promo-row[data-status="Approved"]').count() === 1 && !/showing in a banner now/i.test(await S.locator('.js-promo-row[data-status="Approved"]').innerText()), 'after the banner is removed the request shows as finished');
+  });
+
   console.log('\n== Every page of every role loads without errors ==');
   await step('sweep', async () => {
     const pages = {
       guest: ['/', '/Products', '/Products/Details/1', '/Charity', '/Account/Login', '/Account/Register', '/privacy', '/terms'],
       buyer: ['/Cart', '/Orders', '/GiftCards', '/Charity/Mine', '/Points', '/Wishlist', '/Account/Profile', '/Charity/Details/' + campaignId],
-      seller: ['/Seller/Earnings', '/Seller/Dashboard', '/Seller/Products', '/Seller/Products/Create', '/Seller/Bundles', '/Seller/Vat', '/Seller/Orders', '/Seller/Coupons'],
-      admin: ['/Admin/Dashboard', '/Admin/Settings', '/Admin/Charity', '/Admin/GiftCards', '/Admin/GiftCards/Purchases', '/Admin/Vat', '/Admin/Orders', '/Admin/Users/Buyers', '/Admin/Users/Sellers', '/Admin/Payouts']
+      seller: ['/Seller/Promotions', '/Seller/Earnings', '/Seller/Dashboard', '/Seller/Products', '/Seller/Products/Create', '/Seller/Bundles', '/Seller/Vat', '/Seller/Orders', '/Seller/Coupons'],
+      admin: ['/Admin/BannerRequests', '/Admin/Dashboard', '/Admin/Settings', '/Admin/Charity', '/Admin/GiftCards', '/Admin/GiftCards/Purchases', '/Admin/Vat', '/Admin/Orders', '/Admin/Users/Buyers', '/Admin/Users/Sellers', '/Admin/Payouts']
     };
     const who = { guest: anon, buyer: B, seller: S, admin: A };
     for (const [role, urls] of Object.entries(pages)) for (const u of urls) { const s = await go(who[role], u); check(s === 200, `${role} ${u} -> ${s}`); }
