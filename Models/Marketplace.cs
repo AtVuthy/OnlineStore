@@ -125,6 +125,9 @@ public class SellerPayout
 
     public List<OrderItem> Items { get; set; } = [];
 
+    /// <summary>Banner fees taken off this payout (the amount is already net of them).</summary>
+    public List<BannerRequest> BannerFees { get; set; } = [];
+
     /// <summary>Invite bonuses paid with this payout.</summary>
     public List<ReferralReward> Rewards { get; set; } = [];
 

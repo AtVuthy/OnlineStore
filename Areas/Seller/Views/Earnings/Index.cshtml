@@ -15,6 +15,7 @@
     </div>
 </div>
 <p class="text-muted small">@L["You earn the item price minus a {0}% marketplace commission (and minus your own coupons). Sales can be paid out {1} days after delivery once the buyer has paid.", rate.ToString("0.##"), s.PayoutHoldDays]</p>
+@if (Model.BannerFees > 0) { <div class="alert alert-info js-banner-fees">@L["Banner fees of {0} are already taken off your Available amount.", Model.BannerFees.Money()]</div> }
 <div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
     @foreach (var (label, value, icon, css, cls) in new[] {
         (L["Available"].Value, Model.Available, "wallet2", "success", "js-available"),

@@ -574,22 +574,21 @@ namespace OnlineStore.Data.Migrations
                     b.Property<int?>("BannerId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("BannerImageId")
-                        .HasColumnType("int");
-
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("ImageUrl")
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                    b.Property<decimal?>("FeeCharged")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("FeePayoutId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("FeePerProduct")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Note")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
-
-                    b.Property<int>("ProductId")
-                        .HasColumnType("int");
 
                     b.Property<DateTime?>("ReviewedAtUtc")
                         .HasColumnType("datetime2");
@@ -609,13 +608,43 @@ namespace OnlineStore.Data.Migrations
 
                     b.HasIndex("BannerId");
 
-                    b.HasIndex("ProductId");
+                    b.HasIndex("FeePayoutId");
 
                     b.HasIndex("SellerId", "Status");
 
                     b.HasIndex("Status", "CreatedAtUtc");
 
                     b.ToTable("BannerRequests");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.BannerRequestItem", b =>
+                {
+                    b.Property<int>("BannerRequestItemId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BannerRequestItemId"));
+
+                    b.Property<int?>("BannerImageId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BannerRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.HasKey("BannerRequestItemId");
+
+                    b.HasIndex("BannerRequestId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("BannerRequestItems");
                 });
 
             modelBuilder.Entity("OnlineStore.Models.Bundle", b =>
@@ -1685,6 +1714,9 @@ namespace OnlineStore.Data.Migrations
                 {
                     b.Property<int>("Id")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("BannerFeePerProduct")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<bool>("BuyerGuideRequired")
                         .HasColumnType("bit");
@@ -3217,11 +3249,10 @@ namespace OnlineStore.Data.Migrations
                         .HasForeignKey("BannerId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("OnlineStore.Models.Product", "Product")
-                        .WithMany()
-                        .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                    b.HasOne("OnlineStore.Models.SellerPayout", "FeePayout")
+                        .WithMany("BannerFees")
+                        .HasForeignKey("FeePayoutId")
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("OnlineStore.Models.ApplicationUser", "Seller")
                         .WithMany()
@@ -3231,9 +3262,28 @@ namespace OnlineStore.Data.Migrations
 
                     b.Navigation("Banner");
 
-                    b.Navigation("Product");
+                    b.Navigation("FeePayout");
 
                     b.Navigation("Seller");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.BannerRequestItem", b =>
+                {
+                    b.HasOne("OnlineStore.Models.BannerRequest", "Request")
+                        .WithMany("Items")
+                        .HasForeignKey("BannerRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OnlineStore.Models.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+
+                    b.Navigation("Request");
                 });
 
             modelBuilder.Entity("OnlineStore.Models.Bundle", b =>
@@ -4000,6 +4050,11 @@ namespace OnlineStore.Data.Migrations
                     b.Navigation("Images");
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.BannerRequest", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.Bundle", b =>
                 {
                     b.Navigation("Items");
@@ -4087,6 +4142,8 @@ namespace OnlineStore.Data.Migrations
 
             modelBuilder.Entity("OnlineStore.Models.SellerPayout", b =>
                 {
+                    b.Navigation("BannerFees");
+
                     b.Navigation("Items");
 
                     b.Navigation("Jobs");

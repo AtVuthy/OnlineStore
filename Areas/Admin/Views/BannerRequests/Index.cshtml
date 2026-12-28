@@ -9,7 +9,7 @@
     <h1 class="h3 mb-0"><i class="bi bi-megaphone"></i> @L["Banner requests"]</h1>
     <a class="btn btn-outline-primary" asp-controller="Banners" asp-action="Index"><i class="bi bi-image"></i> @L["Home page banners"]</a>
 </div>
-<p class="text-muted">@L["Sellers ask for one of their products to be shown in a home page banner. Approve it into a banner with a picture style (A to E) that still has room, or reject it with a reason."]</p>
+<p class="text-muted">@L["Sellers ask for their products to be shown in a home page banner. Approve the request into a banner with a picture style (A to E) that has room for all its products, or reject it with a reason. The fee (you can change or waive it) is taken off the seller's next payout."]</p>
 <ul class="nav nav-pills mb-3">
     <li class="nav-item"><a class="nav-link @(tab == "pending" ? "active" : "")" asp-action="Index" asp-route-tab="pending">@L["Waiting"] (@pendingCount)</a></li>
     <li class="nav-item"><a class="nav-link @(tab == "answered" ? "active" : "")" asp-action="Index" asp-route-tab="answered">@L["Answered"]</a></li>
@@ -18,20 +18,32 @@
 @if (Model.Count == 0) { <div class="alert alert-light border js-no-requests">@L["No requests in this list."]</div> }
 @foreach (var r in Model)
 {
-    var shown = r.ImageUrl ?? r.Product?.ImageUrl;
-    <div class="card card-body shadow-sm mb-2 js-request" data-status="@r.Status" data-product="@r.ProductId">
+    var names = string.Join(", ", r.Items.Select(i => i.Product?.ProductName));
+    var fitting = banners.Where(b => b.Pictures + r.Items.Count <= Banner.MaxImages).ToList();
+    <div class="card card-body shadow-sm mb-2 js-request" data-status="@r.Status" data-items="@r.Items.Count">
         <div class="row g-3 align-items-center">
-            <div class="col-auto">@if (shown is not null) { <img src="@shown" alt="" class="rounded" style="width:96px;height:72px;object-fit:cover" /> }</div>
             <div class="col-md">
-                <div class="fw-semibold">@r.Product?.ProductName <span class="text-muted small">#@r.ProductId</span></div>
-                <div class="small text-muted">@(r.Seller?.StoreName ?? r.Seller?.FullName) &middot; @r.CreatedAtUtc.ToLocalTime().ToDate()
-                    @if (r.ImageUrl is not null) { <span> &middot; @L["own picture"]</span> }</div>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    @foreach (var i in r.Items)
+                    {
+                        var shown = i.ImageUrl ?? i.Product?.ImageUrl;
+                        <div class="text-center" style="width:96px">
+                            @if (shown is not null) { <img src="@shown" alt="" class="rounded" style="width:96px;height:72px;object-fit:cover" /> }
+                            else { <div class="rounded bg-light border" style="width:96px;height:72px"></div> }
+                            <div class="small text-truncate" title="@i.Product?.ProductName">@i.Product?.ProductName</div>
+                            <div class="small text-muted">#@i.ProductId@if (i.ImageUrl is not null) { <span> &middot; @L["own picture"]</span> }</div>
+                        </div>
+                    }
+                </div>
+                <div class="small text-muted">@(r.Seller?.StoreName ?? r.Seller?.FullName) &middot; @r.CreatedAtUtc.ToLocalTime().ToDate() &middot; @L["{0} products", r.Items.Count]
+                    @if (r.FeePerProduct > 0) { <span class="js-request-quote"> &middot; @L["Fee if approved: {0}", r.FeeQuote.Money()]</span> }</div>
                 @if (!string.IsNullOrEmpty(r.Note)) { <div class="small">&ldquo;@r.Note&rdquo;</div> }
                 @if (r.Status != BannerRequestStatus.Pending)
                 {
                     <div class="small mt-1">
                         <span class="badge @(r.Status == BannerRequestStatus.Approved ? "text-bg-success" : r.Status == BannerRequestStatus.Rejected ? "text-bg-danger" : "text-bg-secondary")">@r.Status</span>
                         @if (r.Banner is not null) { <span class="ms-1">@L["in banner"] &ldquo;@r.Banner.Title&rdquo;</span> }
+                        @if (r.FeeCharged is > 0) { <span class="ms-1">&middot; @L["Fee charged: {0}", r.FeeCharged.Value.Money()] (@(r.FeePayoutId is null ? L["not deducted yet"] : L["deducted"]))</span> }
                         @if (!string.IsNullOrEmpty(r.AdminNote)) { <span class="ms-1">&middot; @r.AdminNote</span> }
                     </div>
                 }
@@ -39,13 +51,17 @@
             @if (r.Status == BannerRequestStatus.Pending)
             {
                 <div class="col-lg-6">
-                    @if (banners.Count == 0) { <div class="alert alert-warning mb-2 py-1 small js-no-banner-room">@L["No picture-style banner has room. Create one (style A to E) first."] <a asp-controller="Banners" asp-action="Create">@L["Add banner"]</a></div> }
+                    @if (fitting.Count == 0) { <div class="alert alert-warning mb-2 py-1 small js-no-banner-room">@L["No picture-style banner has room for {0} more pictures. Create one (style A to E) first.", r.Items.Count] <a asp-controller="Banners" asp-action="Create">@L["Add banner"]</a></div> }
                     else
                     {
-                        <form asp-action="Approve" asp-route-id="@r.BannerRequestId" method="post" class="d-flex gap-2 mb-2">
-                            <select name="bannerId" class="form-select form-select-sm" aria-label="@L["Put in banner"]">
-                                @foreach (var b in banners) { <option value="@b.BannerId">@b.Title (@b.Style, @L["{0} pictures", b.Pictures])</option> }
+                        <form asp-action="Approve" asp-route-id="@r.BannerRequestId" method="post" class="d-flex flex-wrap gap-2 mb-2">
+                            <select name="bannerId" class="form-select form-select-sm w-auto flex-grow-1" aria-label="@L["Put in banner"]">
+                                @foreach (var b in fitting) { <option value="@b.BannerId">@b.Title (@b.Style, @L["{0} pictures", b.Pictures])</option> }
                             </select>
+                            <div class="input-group input-group-sm" style="width:9.5rem">
+                                <span class="input-group-text">$</span>
+                                <input name="fee" type="number" step="0.01" min="0" class="form-control js-request-fee" value="@r.FeeQuote.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" aria-label="@L["Fee"]" />
+                            </div>
                             <button class="btn btn-sm btn-success text-nowrap js-request-approve"><i class="bi bi-check-lg"></i> @L["Approve"]</button>
                         </form>
                     }

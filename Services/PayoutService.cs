@@ -20,6 +20,8 @@ public class EarningsSummary
     public decimal CommissionPaid { get; set; }
     /// <summary>Invite bonuses waiting to be paid (already included in Available).</summary>
     public decimal ReferralBonus { get; set; }
+    /// <summary>Banner fees waiting to be taken off (already subtracted from Available).</summary>
+    public decimal BannerFees { get; set; }
     public List<OrderItem> AvailableLines { get; set; } = [];
     public List<OrderItem> PendingLines { get; set; } = [];
     public List<SellerPayout> Payouts { get; set; } = [];
@@ -88,6 +90,10 @@ public class PayoutService(ApplicationDbContext db, IOptions<StoreSettings> opti
         };
     }
 
+    /// <summary>Approved banner requests whose fee is not taken off a payout yet.</summary>
+    private IQueryable<BannerRequest> UnpaidFees(string sellerId) =>
+        db.BannerRequests.Where(r => r.SellerId == sellerId && r.Status == BannerRequestStatus.Approved && r.FeePayoutId == null && r.FeeCharged > 0);
+
     private IQueryable<OrderItem> Eligible(string sellerId)
     {
         var cutoff = DateTime.UtcNow.AddDays(-S.PayoutHoldDays);
@@ -108,10 +114,11 @@ public class PayoutService(ApplicationDbContext db, IOptions<StoreSettings> opti
             .Where(i => !availableIds.Contains(i.OrderItemId)).ToList();
         var payouts = await db.SellerPayouts.AsNoTracking().Where(p => p.SellerId == sellerId).OrderByDescending(p => p.RequestedAtUtc).ToListAsync();
         var bonus = await db.ReferralRewards.Where(r => r.UserId == sellerId && r.PayoutId == null).SumAsync(r => (decimal?)r.Amount) ?? 0;
+        var fees = await UnpaidFees(sellerId).SumAsync(r => r.FeeCharged) ?? 0;
         return new EarningsSummary
         {
-            ReferralBonus = bonus,
-            Available = available.Sum(i => i.SellerEarning) + bonus,
+            ReferralBonus = bonus, BannerFees = fees,
+            Available = Math.Max(0, available.Sum(i => i.SellerEarning) + bonus - fees),
             AvailableLines = available,
             Pending = pending.Sum(i => i.SellerEarning),
             PendingLines = pending,
@@ -136,12 +143,13 @@ public class PayoutService(ApplicationDbContext db, IOptions<StoreSettings> opti
         var lines = isDriver ? [] : await Eligible(sellerId).ToListAsync();
         var jobs = isDriver ? await EligibleJobs(sellerId).ToListAsync() : [];
         var rewards = await db.ReferralRewards.Where(r => r.UserId == sellerId && r.PayoutId == null).ToListAsync();
-        var amount = (isDriver ? jobs.Sum(j => j.Fee) : lines.Sum(i => i.SellerEarning)) + rewards.Sum(r => r.Amount);
+        var fees = isDriver ? [] : await UnpaidFees(sellerId).ToListAsync();
+        var amount = (isDriver ? jobs.Sum(j => j.Fee) : lines.Sum(i => i.SellerEarning)) + rewards.Sum(r => r.Amount) - fees.Sum(f => f.FeeCharged ?? 0);
         if (amount < S.MinimumPayout || amount <= 0)
             return ServiceResult<SellerPayout>.Fail(L["You need at least {0} available to request a payout.", S.MinimumPayout.Money()]);
         var payout = new SellerPayout
         {
-            SellerId = sellerId, Amount = amount, Items = lines, Jobs = jobs, Rewards = rewards,
+            SellerId = sellerId, Amount = amount, Items = lines, Jobs = jobs, Rewards = rewards, BannerFees = fees,
             BankName = seller.PayoutBankName!, AccountName = seller.PayoutAccountName!, AccountNumber = seller.PayoutAccountNumber!
         };
         db.SellerPayouts.Add(payout);
@@ -169,7 +177,7 @@ public class PayoutService(ApplicationDbContext db, IOptions<StoreSettings> opti
     public async Task<ServiceResult> RejectAsync(int payoutId, string adminUser, string? reason)
     {
         if (string.IsNullOrWhiteSpace(reason)) return ServiceResult.Fail(L["Please write the reason."]);
-        var p = await db.SellerPayouts.Include(x => x.Items).Include(x => x.Jobs).Include(x => x.Rewards).FirstOrDefaultAsync(x => x.PayoutId == payoutId);
+        var p = await db.SellerPayouts.Include(x => x.Items).Include(x => x.Jobs).Include(x => x.Rewards).Include(x => x.BannerFees).FirstOrDefaultAsync(x => x.PayoutId == payoutId);
         if (p is null) return ServiceResult.Fail(L["Payout not found."]);
         if (p.Status != PayoutStatus.Requested) return ServiceResult.Fail(L["This payout was already processed."]);
         p.Status = PayoutStatus.Rejected;
@@ -179,6 +187,7 @@ public class PayoutService(ApplicationDbContext db, IOptions<StoreSettings> opti
         foreach (var i in p.Items) i.PayoutId = null; // the money is available again
         foreach (var j in p.Jobs) j.PayoutId = null;
         foreach (var r in p.Rewards) r.PayoutId = null;
+        foreach (var f in p.BannerFees) f.FeePayoutId = null;   // the fee waits for the next payout
         await db.SaveChangesAsync();
         await Notify(payoutId);
         return ServiceResult.Ok();

@@ -66,6 +66,17 @@
     </div>
 </form>
 
+<form asp-action="SaveBannerFee" method="post" class="card shadow-sm mb-4 js-banner-fee-form">
+    <div class="card-header fw-semibold"><i class="bi bi-megaphone"></i> @L["Banner requests"]</div>
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-sm-4"><label class="form-label" for="bannerFeePerProduct">@L["Banner fee per product ($)"]</label><input class="form-control" type="number" step="0.01" id="bannerFeePerProduct" name="bannerFeePerProduct" min="0" max="1000" value="@Model.Settings.BannerFeePerProduct.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" /></div>
+            <div class="col-sm-8"><div class="form-text">@L["Charged for each product a seller gets into a home page banner. It is taken off the seller's next payout when you approve the request (you can lower or waive it for one request). 0 = free."]</div></div>
+        </div>
+        <button class="btn btn-primary mt-3 js-banner-fee-save"><i class="bi bi-check-lg"></i> @L["Save"]</button>
+    </div>
+</form>
+
 <form asp-action="SaveShopRules" method="post" class="card shadow-sm mb-4 js-shop-rules-form">
     <div class="card-header fw-semibold"><i class="bi bi-patch-check"></i> @L["New products and cart reminders"]</div>
     <div class="card-body">

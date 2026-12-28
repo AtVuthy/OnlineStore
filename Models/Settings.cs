@@ -64,6 +64,11 @@ public class MarketplaceSetting
     [Column(TypeName = "decimal(18,2)")]
     public decimal DriverReferralBonus { get; set; } = 3;
 
+    /// <summary>Fee for each product a seller gets into a home page banner (Seller Center → Promote my products). Taken off the seller's next payout when the request is approved. 0 = free.</summary>
+    [Range(0, 1000), Display(Name = "Banner fee per product ($)")]
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal BannerFeePerProduct { get; set; }
+
     /// <summary>New products from sellers wait for Admin → Products to approve before buyers can see them.</summary>
     [Display(Name = "New products need approval")]
     public bool RequireProductApproval { get; set; } = true;

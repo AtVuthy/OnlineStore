@@ -16,7 +16,7 @@ public class BannerRequestsController(ApplicationDbContext db, IBannerRequestSer
 {
     public async Task<IActionResult> Index(string tab = "pending")
     {
-        var q = db.BannerRequests.AsNoTracking().Include(r => r.Seller).Include(r => r.Product).Include(r => r.Banner).AsQueryable();
+        var q = db.BannerRequests.AsNoTracking().Include(r => r.Seller).Include(r => r.Items).ThenInclude(i => i.Product).Include(r => r.Banner).AsQueryable();
         tab = tab is "answered" or "all" ? tab : "pending";
         q = tab switch
         {
@@ -33,9 +33,9 @@ public class BannerRequestsController(ApplicationDbContext db, IBannerRequestSer
     }
 
     [HttpPost]
-    public async Task<IActionResult> Approve(int id, int bannerId)
+    public async Task<IActionResult> Approve(int id, int bannerId, decimal? fee)
     {
-        var r = await requests.ApproveAsync(id, bannerId, User.Identity?.Name ?? "admin");
+        var r = await requests.ApproveAsync(id, bannerId, User.Identity?.Name ?? "admin", fee);
         if (r.Succeeded) TempData["Success"] = L["Approved. The product is now a picture in the banner."].Value;
         else TempData["Error"] = r.Error;
         return RedirectToAction(nameof(Index));

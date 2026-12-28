@@ -42,6 +42,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Banner> Banners => Set<Banner>();
     public DbSet<BannerImage> BannerImages => Set<BannerImage>();
     public DbSet<BannerRequest> BannerRequests => Set<BannerRequest>();
+    public DbSet<BannerRequestItem> BannerRequestItems => Set<BannerRequestItem>();
     public DbSet<FlashSale> FlashSales => Set<FlashSale>();
     public DbSet<CharityCampaign> CharityCampaigns => Set<CharityCampaign>();
     public DbSet<CharityUpdate> CharityUpdates => Set<CharityUpdate>();
@@ -86,8 +87,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         builder.Entity<BannerRequest>().HasIndex(r => new { r.Status, r.CreatedAtUtc });
         builder.Entity<BannerRequest>().HasIndex(r => new { r.SellerId, r.Status });
         builder.Entity<BannerRequest>().HasOne(r => r.Seller).WithMany().HasForeignKey(r => r.SellerId).OnDelete(DeleteBehavior.NoAction);
-        builder.Entity<BannerRequest>().HasOne(r => r.Product).WithMany().HasForeignKey(r => r.ProductId).OnDelete(DeleteBehavior.NoAction);
         builder.Entity<BannerRequest>().HasOne(r => r.Banner).WithMany().HasForeignKey(r => r.BannerId).OnDelete(DeleteBehavior.SetNull);
+        builder.Entity<BannerRequest>().HasOne(r => r.FeePayout).WithMany(p => p.BannerFees).HasForeignKey(r => r.FeePayoutId).OnDelete(DeleteBehavior.NoAction);
+        builder.Entity<BannerRequest>().HasMany(r => r.Items).WithOne(i => i.Request).HasForeignKey(i => i.BannerRequestId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<BannerRequestItem>().HasOne(i => i.Product).WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.NoAction);
+        builder.Entity<BannerRequestItem>().HasIndex(i => i.ProductId);
         // A removed product must not remove the picture: the picture then just has no product link.
         builder.Entity<BannerImage>().HasOne(i => i.Product).WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.SetNull);
 

@@ -99,10 +99,11 @@ public class BannerImage
 
 public enum BannerRequestStatus { Pending, Approved, Rejected, Cancelled }
 
-/// <summary>A seller asks the marketplace to put one of their products in a home page banner (Seller Center → Promote my products).</summary>
+/// <summary>A seller asks the marketplace to put one or more of their products in a home page banner (Seller Center → Promote my products).</summary>
 public class BannerRequest
 {
     public const int MaxPendingPerSeller = 3;
+    public const int MaxProductsPerRequest = 4;
 
     public int BannerRequestId { get; set; }
 
@@ -110,12 +111,7 @@ public class BannerRequest
     public string SellerId { get; set; } = "";
     public ApplicationUser? Seller { get; set; }
 
-    public int ProductId { get; set; }
-    public Product? Product { get; set; }
-
-    /// <summary>A picture the seller uploaded for the banner. Empty = the product's own photo is copied when approved.</summary>
-    [StringLength(300)]
-    public string? ImageUrl { get; set; }
+    public List<BannerRequestItem> Items { get; set; } = [];
 
     [StringLength(300)]
     public string? Note { get; set; }
@@ -126,15 +122,46 @@ public class BannerRequest
     [StringLength(500)]
     public string? AdminNote { get; set; }
 
-    /// <summary>Where it was placed when approved. Empty again if the banner or the picture is removed later.</summary>
+    /// <summary>Where it was placed when approved. Empty again if the banner is removed later.</summary>
     public int? BannerId { get; set; }
     public Banner? Banner { get; set; }
-    public int? BannerImageId { get; set; }
+
+    /// <summary>The fee for each product when the request was sent: what the seller was shown. 0 = free.</summary>
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal FeePerProduct { get; set; }
+
+    /// <summary>What was charged when approved (the admin can lower it, even to 0). Taken off the seller's next payout.</summary>
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? FeeCharged { get; set; }
+
+    /// <summary>The payout that took the fee off. Empty = still waiting to be deducted.</summary>
+    public int? FeePayoutId { get; set; }
+    public SellerPayout? FeePayout { get; set; }
 
     [StringLength(100)]
     public string? ReviewedBy { get; set; }
     public DateTime? ReviewedAtUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+
+    [NotMapped] public decimal FeeQuote => Math.Round(FeePerProduct * Items.Count, 2);
+}
+
+/// <summary>One product of a banner request, with the picture to use for it.</summary>
+public class BannerRequestItem
+{
+    public int BannerRequestItemId { get; set; }
+    public int BannerRequestId { get; set; }
+    public BannerRequest? Request { get; set; }
+
+    public int ProductId { get; set; }
+    public Product? Product { get; set; }
+
+    /// <summary>A picture the seller uploaded for this product. Empty = the product's own photo is copied when approved.</summary>
+    [StringLength(300)]
+    public string? ImageUrl { get; set; }
+
+    /// <summary>The banner picture made from this item when approved (empty again if that picture is removed later).</summary>
+    public int? BannerImageId { get; set; }
 }
 
 /// <summary>

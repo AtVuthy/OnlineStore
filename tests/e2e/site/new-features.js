@@ -340,11 +340,20 @@ const day = n => { const d = new Date(Date.now() + n * 864e5); return d.toISOStr
     check(await A.locator('.js-banner').count() === 0, 'the banner and its pictures are removed');
   });
 
-  console.log('\n== Sellers ask for a banner place, the admin answers ==');
+  console.log('\n== Sellers ask for a banner place (several products, with a fee), the admin answers ==');
   await step('banner requests', async () => {
     const path = require('path');
     const img = f => path.join(__dirname, '..', 'files', f);
     const click = (p, sel) => Promise.all([p.waitForLoadState('load'), p.click(sel)]);
+    const tick = async (n, pic) => {
+      const box = S.locator('.js-promo-product').nth(n);
+      await box.locator('input[name=productIds]').check();
+      if (pic) await box.locator('input[type=file]').setInputFiles(img(pic));
+    };
+    await go(A, '/Admin/Settings');
+    await A.fill('#bannerFeePerProduct', '2'); await click(A, '.js-banner-fee-save');
+    check(/fee saved/i.test(await flash(A)), 'admin set the banner fee to $2 per product');
+
     await go(A, '/Admin/Banners/Create');
     await A.fill('#Title', 'Seller picks'); await A.check('input[name=Style][value="5"]');
     await click(A, '.js-banner-save');
@@ -355,27 +364,35 @@ const day = n => { const d = new Date(Date.now() + n * 864e5); return d.toISOStr
 
     await go(S, '/Seller/Promotions');
     check(await S.locator('.js-promo-form').count() === 1 && await S.locator('.js-no-promos').count() === 1, 'seller sees the request form and no requests yet');
-    const names = await S.locator('#productId option').allInnerTexts();
-    check(names.length >= 2, 'seller can choose among their products');
-    await S.selectOption('#productId', { index: 0 }); await S.fill('#note', 'Fresh stock this week'); await S.setInputFiles('#picture', img('p3.png'));
+    check(await S.locator('.js-promo-fee').count() === 1 && /\$2\.00/.test(await S.locator('.js-promo-fee').innerText()), 'seller is told the fee before sending');
+    check(await S.locator('.js-promo-product').count() >= 2, 'seller can tick among their products');
     await click(S, '.js-promo-send');
-    check(/request was sent/i.test(await flash(S)) && await S.locator('.js-promo-row[data-status="Pending"]').count() === 1, 'request sent and waiting');
-    await S.selectOption('#productId', { index: 0 });
+    check(/at least one product/i.test(await flash(S)), 'sending with no product ticked is refused');
+    await tick(0, 'p3.png'); await tick(1, 'p2.png'); await S.fill('#note', 'Fresh stock this week');
     await click(S, '.js-promo-send');
-    check(/already asked/i.test(await flash(S)) && await S.locator('.js-promo-row').count() === 1, 'the same product cannot be asked twice');
+    check(/request was sent/i.test(await flash(S)) && await S.locator('.js-promo-row[data-status="Pending"]').count() === 1, 'ONE request with two products sent and waiting');
+    check(/\$4\.00/.test(await S.locator('.js-promo-row').first().innerText()), 'the row shows the fee if approved ($4.00 for two products)');
+    await tick(0, 'p3.png');
+    await click(S, '.js-promo-send');
+    check(/already asked/i.test(await flash(S)) && await S.locator('.js-promo-row').count() === 1, 'a product already waiting cannot be asked twice');
     { const s = await go(B, '/Seller/Promotions'); check(s !== 200 || !B.url().includes('/Seller/Promotions'), 'a buyer cannot open the seller promotion page'); }
 
     await go(A, '/Admin/BannerRequests');
-    check(await A.locator('.js-request[data-status="Pending"]').count() === 1, 'admin sees the waiting request');
+    check(await A.locator('.js-request[data-status="Pending"]').count() === 1 && await A.locator('.js-request').first().getAttribute('data-items') === '2', 'admin sees one waiting request with two products');
+    check(await A.locator('.js-request-fee').inputValue() === '4.00', 'the fee box starts at $4.00');
     await click(A, '.js-request-approve');
     check(/Approved/i.test(await flash(A)), 'admin approved it into the banner');
     await go(anon, '/');
-    check(await anon.locator('.js-banner-styled[data-style="E"]').count() === 1 && await anon.locator('.bn-e-item').count() === 2, 'the banner now shows with the seller product as its 2nd picture');
-    check((await anon.locator('.bn-e-item >> nth=1').getAttribute('href')).startsWith('/Products/Details/'), 'the new picture opens the seller product');
+    check(await anon.locator('.js-banner-styled[data-style="E"]').count() === 1 && await anon.locator('.bn-e-item').count() === 3, 'the banner now shows with both seller products added (3 pictures)');
+    check((await anon.locator('.bn-e-item >> nth=2').getAttribute('href')).startsWith('/Products/Details/'), 'the new pictures open the seller products');
     await go(S, '/Seller/Promotions');
-    check(/showing in a banner now/i.test(await S.locator('.js-promo-row').first().innerText()), 'seller sees it is showing in a banner');
+    const row = await S.locator('.js-promo-row').first().innerText();
+    check(/showing in a banner now/i.test(row) && /taken off your next payout/i.test(row), 'seller sees it is showing and the fee is waiting to be taken off a payout');
+    await go(S, '/Seller/Earnings');
+    check(await S.locator('.js-banner-fees').count() === 1, 'the seller earnings page tells that $4.00 of banner fees are taken off');
 
-    await S.selectOption('#productId', { index: 1 }); await S.setInputFiles('#picture', img('p2.png'));
+    await go(S, '/Seller/Promotions');
+    await tick(0, 'p2.png');
     await click(S, '.js-promo-send');
     await go(A, '/Admin/BannerRequests');
     await click(A, '.js-request-reject');
@@ -386,7 +403,7 @@ const day = n => { const d = new Date(Date.now() + n * 864e5); return d.toISOStr
     await go(S, '/Seller/Promotions');
     check((await S.locator('.js-promo-row[data-status="Rejected"]').first().innerText()).includes('Please use a clearer picture'), 'seller sees the reason');
 
-    await S.selectOption('#productId', { index: 1 }); await S.setInputFiles('#picture', img('p2.png'));
+    await tick(1, 'p2.png');
     await click(S, '.js-promo-send');
     await click(S, '.js-promo-cancel');
     check(await S.locator('.js-promo-row[data-status="Cancelled"]').count() === 1 && await S.locator('.js-promo-row[data-status="Pending"]').count() === 0, 'seller can cancel a waiting request');

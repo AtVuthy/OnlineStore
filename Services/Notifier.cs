@@ -591,21 +591,22 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
 
     public async Task BannerRequestSubmittedAsync(int requestId)
     {
-        var r = await db.BannerRequests.AsNoTracking().Include(x => x.Seller).Include(x => x.Product).FirstOrDefaultAsync(x => x.BannerRequestId == requestId);
+        var r = await db.BannerRequests.AsNoTracking().Include(x => x.Seller).Include(x => x.Items).ThenInclude(i => i.Product).FirstOrDefaultAsync(x => x.BannerRequestId == requestId);
         if (r is null) return;
+        var names = string.Join(", ", r.Items.Select(i => i.Product?.ProductName));
         foreach (var a in await db.AdminsFor(StaffArea.Catalogue).AsNoTracking().ToListAsync())
-            Send(a, () => Start(L["Banner request to check: {0}", r.Product?.ProductName ?? ""], L["Hi {0},", a.FullName],
-                    L["{0} would like \"{1}\" to be shown in a home page banner. Please approve it into a banner, or reject it with a reason.", r.Seller?.StoreName ?? "", r.Product?.ProductName ?? ""])
+            Send(a, () => Start(L["Banner request to check: {0}", names], L["Hi {0},", a.FullName],
+                    L["{0} would like \"{1}\" to be shown in a home page banner. Please approve it into a banner, or reject it with a reason.", r.Seller?.StoreName ?? "", names])
                 .Button(L["Check the request"], "/Admin/BannerRequests"));
     }
 
     public async Task BannerRequestReviewedAsync(int requestId)
     {
-        var r = await db.BannerRequests.AsNoTracking().Include(x => x.Seller).Include(x => x.Product).Include(x => x.Banner).FirstOrDefaultAsync(x => x.BannerRequestId == requestId);
+        var r = await db.BannerRequests.AsNoTracking().Include(x => x.Seller).Include(x => x.Items).ThenInclude(i => i.Product).Include(x => x.Banner).FirstOrDefaultAsync(x => x.BannerRequestId == requestId);
         if (r?.Seller is null) return;
         Send(r.Seller, () =>
         {
-            var name = r.Product?.ProductName ?? "";
+            var name = string.Join(", ", r.Items.Select(i => i.Product?.ProductName));
             var b = r.Status == BannerRequestStatus.Approved
                 ? Start(L["Your product is in a banner: {0}", name], L["Hi {0},", r.Seller.FullName],
                     L["The marketplace approved \"{0}\". It is now part of the banner \"{1}\" on the home page.", name, r.Banner?.Title ?? ""])

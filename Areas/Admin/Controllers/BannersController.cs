@@ -216,7 +216,7 @@ public class BannersController(ApplicationDbContext db, IImageStorage images, IS
         var pic = await db.BannerImages.FindAsync(imageId);
         if (pic is null) return NotFound();
         images.Delete(pic.ImageUrl);
-        await db.BannerRequests.Where(r => r.BannerImageId == imageId).ExecuteUpdateAsync(s => s.SetProperty(r => r.BannerImageId, (int?)null));
+        await db.BannerRequestItems.Where(r => r.BannerImageId == imageId).ExecuteUpdateAsync(s => s.SetProperty(r => r.BannerImageId, (int?)null));
         db.BannerImages.Remove(pic);
         await db.SaveChangesAsync();
         TempData["Success"] = L["Picture removed."].Value;
@@ -232,7 +232,7 @@ public class BannersController(ApplicationDbContext db, IImageStorage images, IS
         images.Delete(b.BackgroundImageUrl);
         foreach (var i in b.Images) images.Delete(i.ImageUrl);
         var pictureIds = b.Images.Select(i => i.BannerImageId).ToList();
-        await db.BannerRequests.Where(r => r.BannerImageId != null && pictureIds.Contains(r.BannerImageId.Value)).ExecuteUpdateAsync(s => s.SetProperty(r => r.BannerImageId, (int?)null));
+        await db.BannerRequestItems.Where(r => r.BannerImageId != null && pictureIds.Contains(r.BannerImageId.Value)).ExecuteUpdateAsync(s => s.SetProperty(r => r.BannerImageId, (int?)null));
         db.Banners.Remove(b);
         await db.SaveChangesAsync();
         TempData["Success"] = L["Banner \"{0}\" was removed.", b.Title].Value;
