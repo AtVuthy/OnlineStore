@@ -156,6 +156,15 @@ public class ProductsController(ApplicationDbContext db, IImageStorage images, I
             return RedirectToAction(nameof(Index));
         }
         foreach (var img in product.Images) images.Delete(img.Url);
+        // Its place in a banner request goes with it; a request left with no products is removed (a picture already in a banner stays there, without the product link).
+        var items = await db.BannerRequestItems.Where(i => i.ProductId == id).Include(i => i.Request!).ThenInclude(r => r.Items).ToListAsync();
+        foreach (var item in items)
+        {
+            images.Delete(item.ImageUrl);
+            item.Request!.Items.Remove(item);
+            db.BannerRequestItems.Remove(item);
+            if (item.Request.Items.Count == 0 && item.Request.Status == BannerRequestStatus.Pending) db.BannerRequests.Remove(item.Request);
+        }
         db.Products.Remove(product);
         await db.SaveChangesAsync();
         TempData["Success"] = (string)(L["\"{0}\" was deleted.", product.ProductName]);

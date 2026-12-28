@@ -68,7 +68,15 @@
                             <td class="text-end fw-semibold">@r.Amount.Money()</td>
                         </tr>
                     }
-                    @if (!Model.Items.Any() && !Model.Jobs.Any() && !Model.Rewards.Any()) { <tr><td colspan="7" class="text-muted">@L["The sales were released back to the seller's balance."]</td></tr> }
+                    @foreach (var f in Model.BannerFees)
+                    {
+                        <tr class="js-payout-fee">
+                            <td>—</td><td>@L["Banner fee"] (@string.Join(", ", f.Items.Select(i => i.Product?.ProductName)))</td><td>@f.ReviewedAtUtc?.ToLocalTime().ToDate()</td>
+                            <td class="text-end">—</td><td class="text-end">—</td><td class="text-end">−@((f.FeeCharged ?? 0).Money())</td>
+                            <td class="text-end fw-semibold">−@((f.FeeCharged ?? 0).Money())</td>
+                        </tr>
+                    }
+                    @if (!Model.Items.Any() && !Model.Jobs.Any() && !Model.Rewards.Any() && !Model.BannerFees.Any()) { <tr><td colspan="7" class="text-muted">@L["The sales were released back to the seller's balance."]</td></tr> }
                     </tbody>
                 </table>
             </div>

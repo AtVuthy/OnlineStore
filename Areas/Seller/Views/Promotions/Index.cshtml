@@ -1,0 +1,77 @@
+@model List<BannerRequest>
+@inject Microsoft.Extensions.Options.IOptions<StoreSettings> Store
+@{
+    ViewData["Title"] = L["Promote my products"].Value;
+    var products = (ViewData["Products"] as System.Collections.IEnumerable ?? Array.Empty<object>()).Cast<dynamic>().ToList();
+    var pending = Model.Count(r => r.Status == BannerRequestStatus.Pending);
+    var fee = (decimal)ViewData["Fee"]!;
+}
+<h1 class="h3"><i class="bi bi-megaphone"></i> @L["Promote my products"]</h1>
+<p class="text-muted">@L["Ask the marketplace to show your products in a banner on the home page. Tick up to {0} products in one request. The marketplace checks every request and puts the products in a banner. You can have {1} requests waiting at the same time.", BannerRequest.MaxProductsPerRequest, BannerRequest.MaxPendingPerSeller]</p>
+@if (fee > 0)
+{
+    <div class="alert alert-info js-promo-fee">@L["Fee: {0} for each product. It is taken off your next payout only if the request is approved.", fee.Money()]</div>
+}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <form asp-action="Submit" method="post" enctype="multipart/form-data" class="card card-body shadow-sm js-promo-form">
+            <div class="mb-1 fw-semibold">@L["Products"] <span class="text-muted small fw-normal">(@L["up to {0}", BannerRequest.MaxProductsPerRequest])</span></div>
+            @if (products.Count == 0) { <div class="text-muted small mb-2">@L["You have no listed products yet."]</div> }
+            @foreach (var p in products)
+            {
+                <div class="border rounded-3 p-2 mb-2 js-promo-product">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="productIds" value="@p.ProductId" id="p@(p.ProductId)" />
+                        <label class="form-check-label fw-semibold" for="p@(p.ProductId)">@p.ProductName</label>
+                    </div>
+                    <input type="file" name="picture_@(p.ProductId)" class="form-control form-control-sm mt-1" accept="image/jpeg,image/png,image/webp" aria-label="@L["Picture for the banner (optional)"]" />
+                    @if (!(bool)p.HasPhoto) { <div class="form-text text-danger">@L["This product has no photo. Please upload a picture for the banner."]</div> }
+                </div>
+            }
+            <div class="form-text mb-3">@L["Without a picture, the main photo of the product is used."]</div>
+            <div class="mb-3">
+                <label class="form-label" for="note">@L["Short note for the marketplace (optional)"]</label>
+                <textarea name="note" id="note" class="form-control" rows="2" maxlength="300"></textarea>
+            </div>
+            <button class="btn btn-primary js-promo-send" disabled="@(pending >= BannerRequest.MaxPendingPerSeller)"><i class="bi bi-send"></i> @L["Send request"]</button>
+        </form>
+    </div>
+    <div class="col-lg-6">
+        <h2 class="h5">@L["My requests"]</h2>
+        @if (Model.Count == 0) { <div class="alert alert-light border js-no-promos">@L["No requests yet."]</div> }
+        @foreach (var r in Model)
+        {
+            <div class="card card-body shadow-sm mb-2 js-promo-row" data-status="@r.Status">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <div>
+                        <div class="fw-semibold">@string.Join(", ", r.Items.Select(i => i.Product?.ProductName))</div>
+                        <div class="small text-muted">@r.CreatedAtUtc.ToLocalTime().ToDate()@if (!string.IsNullOrEmpty(r.Note)) { <span> &middot; @r.Note</span> }</div>
+                    </div>
+                    <div>
+                        @switch (r.Status)
+                        {
+                            case BannerRequestStatus.Pending: <span class="badge text-bg-warning">@L["Waiting for the marketplace"]</span> break;
+                            case BannerRequestStatus.Approved when r.Banner?.IsLive == true: <span class="badge text-bg-success">@L["Showing in a banner now"]</span> break;
+                            case BannerRequestStatus.Approved when r.Banner is not null: <span class="badge text-bg-info">@L["Approved, in the banner \"{0}\"", r.Banner.Title]</span> break;
+                            case BannerRequestStatus.Approved: <span class="badge text-bg-secondary">@L["Finished"]</span> break;
+                            case BannerRequestStatus.Rejected: <span class="badge text-bg-danger">@L["Not approved"]</span> break;
+                            default: <span class="badge text-bg-secondary">@L["Cancelled"]</span> break;
+                        }
+                    </div>
+                </div>
+                @if (r.Status == BannerRequestStatus.Pending && r.FeeQuote > 0) { <div class="small mt-1 js-promo-fee-line">@L["Fee if approved: {0}", r.FeeQuote.Money()]</div> }
+                @if (r.Status == BannerRequestStatus.Approved && r.FeeCharged is > 0)
+                {
+                    <div class="small mt-1 js-promo-fee-line">@(r.FeePayoutId is null ? L["Fee {0}: will be taken off your next payout.", r.FeeCharged.Value.Money()] : L["Fee {0}: taken off a payout.", r.FeeCharged.Value.Money()])</div>
+                }
+                @if (r.Status == BannerRequestStatus.Rejected && !string.IsNullOrEmpty(r.AdminNote)) { <div class="small mt-2"><strong>@L["Reason"]:</strong> @r.AdminNote</div> }
+                @if (r.Status == BannerRequestStatus.Pending)
+                {
+                    <form asp-action="Cancel" asp-route-id="@r.BannerRequestId" method="post" class="mt-2 js-confirm" data-confirm="@L["Cancel this request?"]">
+                        <button class="btn btn-sm btn-outline-danger js-promo-cancel"><i class="bi bi-x-lg"></i> @L["Cancel request"]</button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+</div>

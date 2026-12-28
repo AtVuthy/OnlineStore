@@ -66,6 +66,9 @@ public interface INotifier
     Task GiveawaySubmittedAsync(int giveawayId);
     /// <summary>Store games: the marketplace approved, rejected or stopped the store's game (to the store).</summary>
     Task GiveawayReviewedAsync(int giveawayId);
+    /// <summary>A seller asked for a banner place (to the admins), and the answer (to the seller).</summary>
+    Task BannerRequestSubmittedAsync(int requestId);
+    Task BannerRequestReviewedAsync(int requestId);
     Task ProductCheckedAsync(int productId);
     Task QuestionAskedAsync(int questionId);
     Task QuestionAnsweredAsync(int questionId);
@@ -584,6 +587,34 @@ public class Notifier(ApplicationDbContext db, EmailQueue queue, TelegramQueue t
             Send(a, () => Start(L["Store game to approve: {0}", g.Title], L["Hi {0},", a.FullName],
                     L["{0} wants to run \"{1}\" ({2}). Please check the prizes and dates, then approve or reject it.", g.Seller?.StoreName ?? "", g.Title, g.Kind.Localized(L)])
                 .Button(L["Check the game"], $"/Admin/Giveaways/Details/{g.GiveawayId}"));
+    }
+
+    public async Task BannerRequestSubmittedAsync(int requestId)
+    {
+        var r = await db.BannerRequests.AsNoTracking().Include(x => x.Seller).Include(x => x.Items).ThenInclude(i => i.Product).FirstOrDefaultAsync(x => x.BannerRequestId == requestId);
+        if (r is null) return;
+        var names = string.Join(", ", r.Items.Select(i => i.Product?.ProductName));
+        foreach (var a in await db.AdminsFor(StaffArea.Catalogue).AsNoTracking().ToListAsync())
+            Send(a, () => Start(L["Banner request to check: {0}", names], L["Hi {0},", a.FullName],
+                    L["{0} would like \"{1}\" to be shown in a home page banner. Please approve it into a banner, or reject it with a reason.", r.Seller?.StoreName ?? "", names])
+                .Button(L["Check the request"], "/Admin/BannerRequests"));
+    }
+
+    public async Task BannerRequestReviewedAsync(int requestId)
+    {
+        var r = await db.BannerRequests.AsNoTracking().Include(x => x.Seller).Include(x => x.Items).ThenInclude(i => i.Product).Include(x => x.Banner).FirstOrDefaultAsync(x => x.BannerRequestId == requestId);
+        if (r?.Seller is null) return;
+        Send(r.Seller, () =>
+        {
+            var name = string.Join(", ", r.Items.Select(i => i.Product?.ProductName));
+            var b = r.Status == BannerRequestStatus.Approved
+                ? Start(L["Your product is in a banner: {0}", name], L["Hi {0},", r.Seller.FullName],
+                    L["The marketplace approved \"{0}\". It is now part of the banner \"{1}\" on the home page.", name, r.Banner?.Title ?? ""])
+                : Start(L["Your banner request was not approved: {0}", name], L["Hi {0},", r.Seller.FullName],
+                    L["The marketplace did not approve \"{0}\" for a banner. You can send a new request.", name]);
+            if (!string.IsNullOrEmpty(r.AdminNote)) b.Quote(r.AdminNote);
+            return b.Button(L["Open my banner requests"], "/Seller/Promotions");
+        });
     }
 
     public async Task QuestionAskedAsync(int questionId)

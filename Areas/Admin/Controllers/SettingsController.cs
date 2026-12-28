@@ -175,6 +175,15 @@ public class SettingsController(ApplicationDbContext db, IMarketplaceSettings se
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpPost]
+    public async Task<IActionResult> SaveBannerFee(decimal bannerFeePerProduct)
+    {
+        if (bannerFeePerProduct is < 0 or > 1000) { TempData["Error"] = L["The banner fee must be between 0 and 1000."].Value; return RedirectToAction(nameof(Index)); }
+        await settings.SaveAsync(s => s.BannerFeePerProduct = Math.Round(bannerFeePerProduct, 2));
+        TempData["Success"] = L["Banner fee saved."].Value;
+        return RedirectToAction(nameof(Index));
+    }
+
     /// <summary>Everyone in the role has to watch the guide again (e.g. after the video was replaced).</summary>
     [HttpPost]
     public async Task<IActionResult> AskToRewatch(string role)

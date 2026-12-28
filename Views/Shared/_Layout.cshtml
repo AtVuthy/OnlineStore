@@ -139,6 +139,7 @@
                                 <li><a class="dropdown-item js-nav-seller-bundles" asp-area="Seller" asp-controller="Bundles" asp-action="Index">@L["Bundles"]</a></li>
                                 <li><a class="dropdown-item js-nav-seller-flash" asp-area="Seller" asp-controller="FlashSales" asp-action="Index">@L["Flash sales"]</a></li>
                                 <li><a class="dropdown-item js-nav-seller-games" asp-area="Seller" asp-controller="Giveaways" asp-action="Index">@L["Games & prizes"]</a></li>
+                                <li><a class="dropdown-item js-nav-seller-promotions" asp-area="Seller" asp-controller="Promotions" asp-action="Index">@L["Promote my products"]</a></li>
                                 <li><a class="dropdown-item" asp-area="Seller" asp-controller="Reviews" asp-action="Index">@L["Product reviews"]</a></li>
                                 <li><a class="dropdown-item js-nav-seller-questions" asp-area="Seller" asp-controller="Questions" asp-action="Index">@L["Questions from buyers"] @if (questionsToAnswer > 0) { <span class="badge rounded-pill text-bg-danger js-questions-badge">@questionsToAnswer</span> }</a></li>
                                 <li><a class="dropdown-item js-nav-holiday" asp-area="Seller" asp-controller="Settings" asp-action="Holiday">@L["Store holiday"]</a></li>
@@ -182,6 +183,7 @@
                                 }
                                 @if (canCatalogue) {
                                 <li><a class="dropdown-item js-nav-banners" asp-area="Admin" asp-controller="Banners" asp-action="Index"><i class="bi bi-image"></i> @L["Home page banners"]</a></li>
+                                <li><a class="dropdown-item js-nav-banner-requests" asp-area="Admin" asp-controller="BannerRequests" asp-action="Index"><i class="bi bi-megaphone"></i> @L["Banner requests"]</a></li>
                                 }
                                 @if (canCatalogue) {
                                 <li><a class="dropdown-item js-nav-flash" asp-area="Admin" asp-controller="FlashSales" asp-action="Index"><i class="bi bi-lightning-charge"></i> @L["Flash sales"]</a></li>
