@@ -282,6 +282,64 @@ const day = n => { const d = new Date(Date.now() + n * 864e5); return d.toISOStr
     await go(A, '/Admin/Settings'); await A.fill('#sellerReferralBonus', '5'); await A.fill('#driverReferralBonus', '3'); await A.click('.js-loyalty-save');
   });
 
+  console.log('\n== Home page banners in five picture styles ==');
+  await step('banner styles', async () => {
+    const path = require('path');
+    const img = f => path.join(__dirname, '..', 'files', f);
+    const click = (p, sel) => Promise.all([p.waitForLoadState('load'), p.click(sel)]);
+    await go(A, '/Admin/Banners/Create');
+    await A.fill('#Title', 'Street Food Week'); await A.fill('#Subtitle', 'Four dishes from four kitchens');
+    await A.check('input[name=Style][value="4"]');
+    await A.setInputFiles('#BackgroundImage', img('p3.png'));
+    await click(A, '.js-banner-save');
+    check(/\/Admin\/Banners\/Edit\/\d+/.test(A.url()), 'a new picture-style banner opens its picture list next');
+    check(await A.locator('.js-banner-need-pictures').count() === 1, 'the admin is told to add at least 2 pictures');
+    const add = async (file, title, product, link) => {
+      await A.setInputFiles('.js-banner-add-picture input[name=Image]', img(file));
+      await A.fill('.js-banner-add-picture input[name=Title]', title);
+      if (product) await A.fill('.js-banner-add-picture input[name=ProductId]', String(product));
+      if (link) await A.fill('.js-banner-add-picture input[name=LinkUrl]', link);
+      await click(A, '.js-picture-add');
+    };
+    await add('p1.png', 'Papaya Salad', 1, '');
+    check(await A.locator('.js-banner-picture').count() === 1 && /Picture added/i.test(await flash(A)), 'first picture added');
+    await go(anon, '/');
+    check(await anon.locator('.js-banner-styled').count() === 0, 'with only 1 picture the banner is not shown yet');
+    await add('p2.png', 'Beef Skewers', '', '/Products?onSale=true');
+    await add('p3.png', 'Bad link', '', 'javascript:alert(1)');
+    check(/must be a page of this shop/i.test(await flash(A)) && await A.locator('.js-banner-picture').count() === 2, 'an unsafe picture link is refused');
+    await add('p1.png', 'No such product', 999999, '');
+    check(/no product with number/i.test(await flash(A)) && await A.locator('.js-banner-picture').count() === 2, 'an unknown product number is refused');
+    await go(anon, '/');
+    check(await anon.locator('.js-banner-styled[data-style="D"]').count() === 1 && await anon.locator('.bn-pol').count() === 2, 'style D shows its 2 pictures on the home page');
+    check(await anon.locator('.bn-bgimg').count() === 1, 'the background picture is used');
+    const hrefs = async () => anon.locator('.bn-pol').evaluateAll(a => a.map(x => x.getAttribute('href')));
+    check(JSON.stringify(await hrefs()) === JSON.stringify(['/Products/Details/1', '/Products?onSale=true']), 'a picture opens its product, another opens its link');
+    await click(A, '.js-banner-picture >> nth=1 >> form[action*="MoveImage"] >> nth=0 >> button');
+    await go(anon, '/');
+    check(JSON.stringify(await hrefs()) === JSON.stringify(['/Products?onSale=true', '/Products/Details/1']), 'moving a picture up changes the order');
+    const bannerId = A.url().match(/Edit\/(\d+)/)[1];
+    const looks = { 1: 'BigPlate', 2: 'PhotoStrip', 3: 'Panels', 5: 'RoundRow' };
+    const sel = { 1: '.bn-a-hero, .bn-a-dot', 2: '.bn-b-row a', 3: '.bn-c-panel', 5: '.bn-e-item' };
+    const letter = { 1: 'A', 2: 'B', 3: 'C', 5: 'E' };
+    for (const v of [1, 2, 3, 5]) {
+      await go(A, '/Admin/Banners/Edit/' + bannerId);
+      await A.check(`input[name=Style][value="${v}"]`);
+      await click(A, '.js-banner-save');
+      await go(anon, '/');
+      check(await anon.locator(`.js-banner-styled[data-style="${letter[v]}"]`).count() === 1 && await anon.locator(sel[v]).count() === 2, `style ${letter[v]} (${looks[v]}) shows its 2 pictures`);
+    }
+    await go(A, '/Admin/Banners');
+    check(await A.locator('.js-banner-style').innerText() === 'RoundRow', 'the banner list shows the chosen style');
+    await go(A, '/Admin/Banners/Edit/' + bannerId);
+    await click(A, '.js-banner-picture >> nth=0 >> .js-picture-delete');
+    await go(anon, '/');
+    check(await anon.locator('.js-banner-styled').count() === 0, 'removing a picture (1 left) hides the banner again');
+    await go(A, '/Admin/Banners');
+    await click(A, '.js-banner-delete >> nth=0');
+    check(await A.locator('.js-banner').count() === 0, 'the banner and its pictures are removed');
+  });
+
   console.log('\n== Every page of every role loads without errors ==');
   await step('sweep', async () => {
     const pages = {

@@ -55,9 +55,7 @@ public class HomeController(ApplicationDbContext db, IFlashSaleService flashSale
         var newest = blocks.Newest;
         var now = DateTime.UtcNow;
         // Banners the admin is showing now, and the flash sale running now (or starting soon) with a countdown.
-        ViewData["Banners"] = await db.Banners.AsNoTracking()
-            .Where(b => b.IsActive && (b.StartsAtUtc == null || b.StartsAtUtc <= now) && (b.EndsAtUtc == null || b.EndsAtUtc > now))
-            .OrderBy(b => b.SortOrder).ThenBy(b => b.BannerId).ToListAsync();
+        ViewData["Banners"] = await BannerQueries.LiveAsync(db, now);
         if (await flashSales.FeaturedAsync() is { } flash)
         {
             ViewData["FlashSale"] = flash;

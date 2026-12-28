@@ -36,8 +36,65 @@ public class Banner
 
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
+    /// <summary>How the banner looks. Classic = one wide picture with a heading (the first kind). The others show several pictures together.</summary>
+    [Display(Name = "Style")]
+    public BannerStyle Style { get; set; } = BannerStyle.Classic;
+
+    /// <summary>An optional picture behind the others (styles A, D and E).</summary>
+    [StringLength(300)]
+    public string? BackgroundImageUrl { get; set; }
+
+    /// <summary>0 = sharp, 1 = soft blur, 2 = very blurred (a stronger tint keeps the words easy to read).</summary>
+    public int BackgroundLook { get; set; } = 1;
+
+    public List<BannerImage> Images { get; set; } = [];
+
+    public const int MinImages = 2, MaxImages = 6;
+
     [NotMapped]
     public bool IsLive => IsActive && (StartsAtUtc is null || StartsAtUtc <= DateTime.UtcNow) && (EndsAtUtc is null || EndsAtUtc > DateTime.UtcNow);
+}
+
+/// <summary>The look of a home page banner (what the admin picks in Admin → Banners).</summary>
+public enum BannerStyle
+{
+    Classic = 0,
+    /// <summary>A: one big picture with small round ones around it.</summary>
+    BigPlate = 1,
+    /// <summary>B: the pictures side by side across the whole banner, with a card in the middle.</summary>
+    PhotoStrip = 2,
+    /// <summary>C: sliding panels; the one under the mouse opens wide.</summary>
+    Panels = 3,
+    /// <summary>D: tilted pictures like photos on a table.</summary>
+    Scrapbook = 4,
+    /// <summary>E: round pictures in a row with their names.</summary>
+    RoundRow = 5
+}
+
+/// <summary>One picture of a banner. It can open a seller's product (ProductId) or any page of the shop / https address (LinkUrl).</summary>
+public class BannerImage
+{
+    public int BannerImageId { get; set; }
+    public int BannerId { get; set; }
+    public Banner? Banner { get; set; }
+
+    [Required, StringLength(300)]
+    public string ImageUrl { get; set; } = "";
+
+    [StringLength(80)]
+    public string? Title { get; set; }
+
+    /// <summary>Small text under the title, e.g. the store and price.</summary>
+    [StringLength(80)]
+    public string? Subtitle { get; set; }
+
+    [StringLength(300)]
+    public string? LinkUrl { get; set; }
+
+    public int? ProductId { get; set; }
+    public Product? Product { get; set; }
+
+    public int SortOrder { get; set; }
 }
 
 /// <summary>
