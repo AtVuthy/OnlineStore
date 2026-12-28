@@ -41,6 +41,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<AdminAction> AdminActions => Set<AdminAction>();
     public DbSet<Banner> Banners => Set<Banner>();
     public DbSet<BannerImage> BannerImages => Set<BannerImage>();
+    public DbSet<BannerStat> BannerStats => Set<BannerStat>();
     public DbSet<BannerRequest> BannerRequests => Set<BannerRequest>();
     public DbSet<BannerRequestItem> BannerRequestItems => Set<BannerRequestItem>();
     public DbSet<FlashSale> FlashSales => Set<FlashSale>();
@@ -84,6 +85,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         builder.Entity<Banner>().HasIndex(b => new { b.IsActive, b.SortOrder });
         builder.Entity<BannerImage>().HasIndex(i => new { i.BannerId, i.SortOrder });
         builder.Entity<BannerImage>().HasOne(i => i.Banner).WithMany(b => b.Images).HasForeignKey(i => i.BannerId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<BannerStat>().HasIndex(s => new { s.BannerId, s.BannerImageId, s.Day }).IsUnique();
+        builder.Entity<BannerStat>().HasIndex(s => new { s.SellerId, s.Day });
+        builder.Entity<BannerStat>().HasOne(s => s.Banner).WithMany().HasForeignKey(s => s.BannerId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<BannerRequest>().HasIndex(r => new { r.Status, r.CreatedAtUtc });
         builder.Entity<BannerRequest>().HasIndex(r => new { r.SellerId, r.Status });
         builder.Entity<BannerRequest>().HasOne(r => r.Seller).WithMany().HasForeignKey(r => r.SellerId).OnDelete(DeleteBehavior.NoAction);

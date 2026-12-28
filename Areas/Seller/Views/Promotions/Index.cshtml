@@ -75,3 +75,20 @@
         }
     </div>
 </div>
+@{ var results = (List<PictureResult>)ViewData["Results"]!; }
+<h2 class="h5 mt-4">@L["How my products did in banners (last 30 days)"]</h2>
+@if (results.Count == 0) { <div class="alert alert-light border js-no-results">@L["No views yet. Numbers appear once a banner with your products is shown on the home page."]</div> }
+else
+{
+    <div class="card shadow-sm"><div class="table-responsive">
+        <table class="table align-middle mb-0 js-my-results">
+            <thead><tr><th>@L["Product"]</th><th>@L["Banner"]</th><th class="text-end">@L["Views"]</th><th class="text-end">@L["Clicks"]</th><th class="text-end">@L["Click rate"]</th></tr></thead>
+            <tbody>
+            @foreach (var r in results)
+            {
+                <tr class="js-my-result"><td>@r.Name</td><td>@r.BannerTitle</td><td class="text-end">@r.Views.ToString("N0")</td><td class="text-end">@r.Clicks.ToString("N0")</td><td class="text-end">@r.Ctr.ToString("0.#")%</td></tr>
+            }
+            </tbody>
+        </table>
+    </div></div>
+}

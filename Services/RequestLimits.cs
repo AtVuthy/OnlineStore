@@ -32,6 +32,9 @@ public class RateLimitSettings
 
     /// <summary>Questions, reports, reviews, chat messages and back-in-stock alerts per user (or IP address).</summary>
     public RateLimitRule Forms { get; set; } = new() { PermitLimit = 30, WindowSeconds = 60 };
+
+    /// <summary>"A visitor saw a banner" notes per IP address.</summary>
+    public RateLimitRule Banners { get; set; } = new() { PermitLimit = 60, WindowSeconds = 60 };
 }
 
 public class RateLimitRule
@@ -48,6 +51,7 @@ public static class RequestLimits
     public const string Coupons = "coupons";
     public const string Sms = "sms";
     public const string Forms = "forms";
+    public const string Banners = "banners";
 
     public static IServiceCollection AddRequestLimits(this IServiceCollection services, IConfiguration config)
     {
@@ -61,6 +65,7 @@ public static class RequestLimits
             Add(o, Coupons, s.Enabled, s.Coupons, ByUserOrIp);
             Add(o, Sms, s.Enabled, s.Sms, ByIp);
             Add(o, Forms, s.Enabled, s.Forms, ByUserOrIp);
+            Add(o, Banners, s.Enabled, s.Banners, ByIp);
             o.OnRejected = OnRejectedAsync;
         });
         return services;

@@ -2749,5 +2749,15 @@
   "\"{0}\" has no photo. Please upload a picture for it.": "«{0}» មិនមានរូបថតទេ។ សូមផ្ទុកឡើងរូបភាពសម្រាប់វា។",
   "That banner has room for {0} more pictures, but this request has {1} products. Choose another banner.": "បដានោះមានកន្លែងសម្រាប់រូបភាពបន្ថែម {0} ប៉ុន្តែសំណើនេះមាន {1} ផលិតផល។ សូមជ្រើសរើសបដាផ្សេង។",
   "The fee must be 0 or more.": "ថ្លៃសេវាត្រូវតែ 0 ឬច្រើនជាងនេះ។",
-  "A product of this request is no longer shown to buyers.": "ផលិតផលមួយនៃសំណើនេះលែងត្រូវបានបង្ហាញដល់អ្នកទិញហើយ។"
+  "A product of this request is no longer shown to buyers.": "ផលិតផលមួយនៃសំណើនេះលែងត្រូវបានបង្ហាញដល់អ្នកទិញហើយ។",
+  "Banner results": "លទ្ធផលបដា",
+  "How my products did in banners (last 30 days)": "លទ្ធផលផលិតផលរបស់ខ្ញុំក្នុងបដា (៣០ថ្ងៃចុងក្រោយ)",
+  "No views yet. Numbers appear once a banner with your products is shown on the home page.": "មិនទាន់មានការមើលទេ។ ចំនួននឹងបង្ហាញនៅពេលបដាដែលមានផលិតផលរបស់អ្នកបង្ហាញលើទំព័រដើម។",
+  "Banner": "បដា",
+  "Views": "ការមើល",
+  "Clicks": "ការចុច",
+  "Click rate": "អត្រាចុច",
+  "{0} days": "{0} ថ្ងៃ",
+  "How often each home page banner was seen and clicked in the last {0} days (days are counted in UTC). A view is counted once per visit, when the banner is on screen. Clicks are counted when someone opens a picture or the button.": "ចំនួនដងដែលបដានីមួយៗនៅទំព័រដើមត្រូវបានមើល និងចុច ក្នុង {0} ថ្ងៃចុងក្រោយ (ថ្ងៃរាប់តាម UTC)។ ការមើលរាប់មួយដងក្នុងមួយដំណើរមកលេង នៅពេលបដាបង្ហាញលើអេក្រង់។ ការចុចរាប់នៅពេលមាននរណាបើករូបភាព ឬប៊ូតុង។",
+  "By store": "តាមហាង"
 }

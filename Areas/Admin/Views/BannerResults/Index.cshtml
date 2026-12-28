@@ -1,0 +1,61 @@
+@model List<BannerResult>
+@{
+    ViewData["Title"] = L["Banner results"].Value;
+    var days = (int)ViewData["Days"]!;
+    var stores = (List<StoreResult>)ViewData["Stores"]!;
+    var maxViews = Math.Max(1, Model.Max(b => b.Views));
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h1 class="h3 mb-0"><i class="bi bi-bar-chart"></i> @L["Banner results"]</h1>
+    <div class="btn-group btn-group-sm" role="group" aria-label="@L["Period"]">
+        @foreach (var d in new[] { 7, 30, 90 })
+        {
+            <a class="btn btn-outline-secondary js-results-days @(d == days ? "active" : "")" asp-action="Index" asp-route-days="@d">@L["{0} days", d]</a>
+        }
+    </div>
+</div>
+<p class="text-muted">@L["How often each home page banner was seen and clicked in the last {0} days (days are counted in UTC). A view is counted once per visit, when the banner is on screen. Clicks are counted when someone opens a picture or the button.", days]</p>
+@if (Model.Count == 0) { <div class="alert alert-light border">@L["No banners yet."]</div> }
+<div class="card shadow-sm mb-4">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 js-results-table">
+            <thead><tr><th>@L["Banner"]</th><th class="text-end">@L["Views"]</th><th class="text-end">@L["Clicks"]</th><th class="text-end">@L["Click rate"]</th></tr></thead>
+            <tbody>
+            @foreach (var b in Model)
+            {
+                <tr class="js-result-banner" data-title="@b.Title" data-views="@b.Views" data-clicks="@b.Clicks">
+                    <td>
+                        <div class="fw-semibold">@b.Title @if (b.Live) { <span class="badge text-bg-success">@L["Showing now"]</span> }</div>
+                        <div class="progress mt-1" style="height:6px" role="img" aria-label="@L["Views"] @b.Views"><div class="progress-bar" style="width:@(100 * b.Views / maxViews)%"></div></div>
+                    </td>
+                    <td class="text-end">@b.Views.ToString("N0")</td><td class="text-end">@b.Clicks.ToString("N0")</td><td class="text-end">@b.Ctr.ToString("0.#")%</td>
+                </tr>
+                @foreach (var p in b.Pictures)
+                {
+                    <tr class="table-light small js-result-picture" data-product="@p.Name" data-views="@p.Views" data-clicks="@p.Clicks">
+                        <td class="ps-4">&#8627; @p.Name @if (p.Store is not null) { <span class="text-muted">&middot; @p.Store</span> }</td>
+                        <td class="text-end">@p.Views.ToString("N0")</td><td class="text-end">@p.Clicks.ToString("N0")</td><td class="text-end">@p.Ctr.ToString("0.#")%</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+@if (stores.Count > 0)
+{
+    <h2 class="h5">@L["By store"]</h2>
+    <div class="card shadow-sm mb-4">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 js-results-stores">
+                <thead><tr><th>@L["Store"]</th><th class="text-end">@L["Products"]</th><th class="text-end">@L["Views"]</th><th class="text-end">@L["Clicks"]</th><th class="text-end">@L["Click rate"]</th></tr></thead>
+                <tbody>
+                @foreach (var s in stores)
+                {
+                    <tr class="js-result-store"><td>@s.Store</td><td class="text-end">@s.Products</td><td class="text-end">@s.Views.ToString("N0")</td><td class="text-end">@s.Clicks.ToString("N0")</td><td class="text-end">@s.Ctr.ToString("0.#")%</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

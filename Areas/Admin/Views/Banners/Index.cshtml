@@ -2,7 +2,10 @@
 @{ ViewData["Title"] = L["Home page banners"].Value; }
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
     <h1 class="h3 mb-0"><i class="bi bi-image"></i> @L["Home page banners"]</h1>
-    <a class="btn btn-primary js-banner-add" asp-action="Create"><i class="bi bi-plus-lg"></i> @L["Add banner"]</a>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary js-banner-results" asp-controller="BannerResults" asp-action="Index"><i class="bi bi-bar-chart"></i> @L["Banner results"]</a>
+        <a class="btn btn-primary js-banner-add" asp-action="Create"><i class="bi bi-plus-lg"></i> @L["Add banner"]</a>
+    </div>
 </div>
 <p class="text-muted">@L["Banners take turns at the top of the home page. With no banner showing, the home page shows its normal welcome box."]</p>
 @if (Model.Count == 0)

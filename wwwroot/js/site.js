@@ -243,5 +243,22 @@
         setTimeout(() => btn.innerHTML = old, 2000);
     }));
 
+    // Home page banners: tell the shop once per visit that a banner was seen (no cookie, nothing personal).
+    (() => {
+        const slides = document.querySelectorAll('.js-banner-slide[data-banner-id]');
+        if (!slides.length || !navigator.sendBeacon) return;
+        const seen = new Set();
+        const send = () => {
+            if (document.visibilityState !== 'visible') return;
+            const id = document.querySelector('.js-banner-slide.active[data-banner-id]')?.dataset.bannerId;
+            if (!id || seen.has(id)) return;
+            seen.add(id);
+            navigator.sendBeacon(document.getElementById('homeBanners').dataset.viewUrl, new URLSearchParams({ bannerId: id }));
+        };
+        send();
+        document.addEventListener('visibilitychange', send);
+        document.getElementById('homeBanners')?.addEventListener('slid.bs.carousel', send);
+    })();
+
     window.OnlineStore = { money };
 })();
