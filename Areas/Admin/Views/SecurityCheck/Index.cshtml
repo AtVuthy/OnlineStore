@@ -1,0 +1,55 @@
+@model List<SecurityItem>
+@{
+    ViewData["Title"] = L["Security check"].Value;
+    var bad = Model.Count(i => i.Level == CheckLevel.Bad);
+    var warn = Model.Count(i => i.Level == CheckLevel.Warn);
+    var good = Model.Count(i => i.Level == CheckLevel.Good);
+    var verdict = bad > 0 ? "danger" : warn > 0 ? "warning" : "success";
+    string Icon(CheckLevel l) => l switch { CheckLevel.Good => "check-circle-fill text-success", CheckLevel.Warn => "exclamation-triangle-fill text-warning", CheckLevel.Bad => "x-octagon-fill text-danger", _ => "info-circle-fill text-secondary" };
+    var groups = new[] { ("Mode", L["Mode"].Value), ("Connection", L["Connection"].Value), ("Accounts", L["Accounts"].Value), ("Payments", L["Payments"].Value), ("Services", L["E-mail, database and backups"].Value) };
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h1 class="h3 mb-0"><i class="bi bi-shield-check"></i> @L["Security check"]</h1>
+    <a class="btn btn-outline-secondary btn-sm js-security-refresh" asp-action="Index"><i class="bi bi-arrow-repeat"></i> @L["Check again"]</a>
+</div>
+<p class="text-muted">@L["This page reads the settings and data of the running site. It changes nothing and never shows a password or key, only whether it is set."]</p>
+<div class="alert alert-@verdict js-security-verdict" data-bad="@bad" data-warn="@warn" data-good="@good">
+    <strong>@(bad > 0 ? L["Not ready for the internet"] : warn > 0 ? L["Almost there"] : L["Everything checked looks good"])</strong>
+    &middot; <span class="text-danger-emphasis">@L["{0} to fix", bad]</span> &middot; <span>@L["{0} to improve", warn]</span> &middot; <span>@L["{0} good", good]</span>
+</div>
+@foreach (var (key, title) in groups)
+{
+    var list = Model.Where(i => i.Group == key).ToList();
+    if (list.Count == 0) { continue; }
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-semibold">@title</div>
+        <ul class="list-group list-group-flush">
+            @foreach (var i in list)
+            {
+                <li class="list-group-item js-security-item" data-key="@i.Key" data-level="@i.Level">
+                    <div class="d-flex gap-2">
+                        <i class="bi bi-@Icon(i.Level) fs-5" aria-hidden="true"></i>
+                        <div>
+                            <div class="fw-semibold">@i.Title <span class="visually-hidden">(@i.Level)</span></div>
+                            <div class="small text-muted">@i.Detail</div>
+                            @if (!string.IsNullOrEmpty(i.Fix)) { <div class="small mt-1"><i class="bi bi-wrench-adjustable"></i> @i.Fix</div> }
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+    </div>
+}
+<div class="card shadow-sm mb-4">
+    <div class="card-header fw-semibold">@L["Outside the site: check these by hand"]</div>
+    <div class="card-body small">
+        <p class="text-muted mb-2">@L["The site cannot see these from the inside."]</p>
+        <ul class="mb-0 js-security-manual">
+            <li>@L["Only ports 80 and 443 are open in the Windows firewall; SQL Server (port 1433) is not reachable from the internet."]</li>
+            <li>@L["Windows and SQL Server updates are installed, and the certificate renews before it expires."]</li>
+            <li>@L["The SQL login of the site can use only this database."]</li>
+            <li>@L["A backup copy is kept off this server, and a restore was tried at least once."]</li>
+            <li>@L["Only people you trust have Windows or remote-desktop access to the server."]</li>
+        </ul>
+    </div>
+</div>

@@ -240,6 +240,9 @@
                                 <li><a class="dropdown-item js-nav-team" asp-area="Admin" asp-controller="Team" asp-action="Index"><i class="bi bi-person-gear"></i> @L["Team & access"]</a></li>
                                 }
                                 @if (isFullAdmin) {
+                                <li><a class="dropdown-item js-nav-security" asp-area="Admin" asp-controller="SecurityCheck" asp-action="Index"><i class="bi bi-shield-check"></i> @L["Security check"]</a></li>
+                                }
+                                @if (isFullAdmin) {
                                 <li><a class="dropdown-item js-nav-activity" asp-area="Admin" asp-controller="Activity" asp-action="Index"><i class="bi bi-journal-text"></i> @L["Activity log"]</a></li>
                                 }
                             </ul>

@@ -233,6 +233,7 @@ builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddScoped<IGiveawayService, GiveawayService>();
 builder.Services.AddScoped<IBannerRequestService, BannerRequestService>();
 builder.Services.AddScoped<IBannerStatsService, BannerStatsService>();
+builder.Services.AddScoped<ISecurityCheck, SecurityCheck>();
 builder.Services.AddHostedService<GiveawaySweepService>();
 builder.Services.AddScoped<IQuestionService, QuestionService>();
 builder.Services.AddScoped<ICartReminderService, CartReminderService>();
