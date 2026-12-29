@@ -460,13 +460,29 @@ const day = n => { const d = new Date(Date.now() + n * 864e5); return d.toISOStr
     await click(A, '.js-banner-delete >> nth=0');
   });
 
+  console.log('\n== Admin security check page ==');
+  await step('security check', async () => {
+    await go(A, '/Admin/SecurityCheck');
+    check(await A.locator('.js-security-verdict').count() === 1 && await A.locator('.js-security-item').count() >= 15, 'admin sees the verdict and a list of checks');
+    const level = async key => A.locator(`.js-security-item[data-key="${key}"]`).getAttribute('data-level');
+    check(await level('env') === 'Bad', 'running in Development mode is shown red');
+    check(await level('weakpw') === 'Warn', 'the demo accounts with the setup passwords are found (yellow on a developer PC)');
+    check(['Good', 'Bad'].includes(await level('ratelimit')), 'the rate limit state is reported (the test site runs with limits switched off, so red is right here)');
+    check(await A.locator('.js-security-manual li').count() >= 4, 'the by-hand checklist is shown');
+    const text = await A.locator('main, body').first().innerText();
+    check(!text.includes('Dev_Passw0rd') && !text.includes('Admin@12345'), 'no password or key is printed on the page');
+    check(await A.locator('.js-nav-security').count() === 1, 'the menu has the Security check entry');
+    { const s = await go(S, '/Admin/SecurityCheck'); check(s !== 200 || !S.url().includes('/Admin/SecurityCheck'), 'a seller cannot open the security check'); }
+    { const s = await go(anon, '/Admin/SecurityCheck'); check(s !== 200 || !anon.url().includes('/Admin/SecurityCheck'), 'a visitor cannot open the security check'); }
+  });
+
   console.log('\n== Every page of every role loads without errors ==');
   await step('sweep', async () => {
     const pages = {
       guest: ['/', '/Products', '/Products/Details/1', '/Charity', '/Account/Login', '/Account/Register', '/privacy', '/terms'],
       buyer: ['/Cart', '/Orders', '/GiftCards', '/Charity/Mine', '/Points', '/Wishlist', '/Account/Profile', '/Charity/Details/' + campaignId],
       seller: ['/Seller/Promotions', '/Seller/Earnings', '/Seller/Dashboard', '/Seller/Products', '/Seller/Products/Create', '/Seller/Bundles', '/Seller/Vat', '/Seller/Orders', '/Seller/Coupons'],
-      admin: ['/Admin/BannerRequests', '/Admin/Dashboard', '/Admin/Settings', '/Admin/Charity', '/Admin/GiftCards', '/Admin/GiftCards/Purchases', '/Admin/Vat', '/Admin/Orders', '/Admin/Users/Buyers', '/Admin/Users/Sellers', '/Admin/Payouts']
+      admin: ['/Admin/SecurityCheck', '/Admin/BannerRequests', '/Admin/Dashboard', '/Admin/Settings', '/Admin/Charity', '/Admin/GiftCards', '/Admin/GiftCards/Purchases', '/Admin/Vat', '/Admin/Orders', '/Admin/Users/Buyers', '/Admin/Users/Sellers', '/Admin/Payouts']
     };
     const who = { guest: anon, buyer: B, seller: S, admin: A };
     for (const [role, urls] of Object.entries(pages)) for (const u of urls) { const s = await go(who[role], u); check(s === 200, `${role} ${u} -> ${s}`); }
